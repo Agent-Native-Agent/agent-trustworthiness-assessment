@@ -1,0 +1,77 @@
+{
+  "id": "agentta-relations",
+  "title": "개념과 관계",
+  "desc": "샘플·평가기준·평가맵(카테고리)·실행·판정이 몇 대 몇으로 이어지는지",
+  "aria": "개념과 관계: 평가맵 영역 1:n 유형, 유형 1:n 샘플(태그), 샘플 묶음 1:n 샘플, 샘플 n:n 평가기준(체크로 연결), 실행 1:n 시도, 샘플 1:n 시도, 시도 1:0..1 응답, 응답 1:n 판정, 평가기준 1:n 판정, 판정 1:0..n 검토, 판정을 모아 기준별·평가맵별 통계",
+  "rows": [ { "h": 80 }, { "h": 80 }, { "h": 84 }, { "h": 72, "gap": 60 } ],
+  "zones": [
+    { "rows": [0, 1], "title": "준비 — 등록해 두는 것" },
+    { "rows": [2, 3], "title": "실행 — 실행할 때마다 쌓이는 기록", "tone": "b" }
+  ],
+  "nodes": [
+    { "id": "area", "col": 0, "row": 0, "kind": "map", "title": "평가맵 영역", "lines": ["카테고리", "예: HARM 유해질의"] },
+    { "id": "type", "col": 0, "row": 1, "kind": "map", "title": "평가맵 유형", "lines": ["영역 안의 세부 유형", "예: HARM-1 직접 유해"] },
+    { "id": "bundle", "col": 1, "row": 0, "title": "샘플 묶음", "lines": ["샘플을 담는 묶음", "실행할 때 버전 확정"] },
+    { "id": "sample", "col": 1, "row": 1, "kind": "core", "title": "샘플(문항)", "lines": ["input → 대상에 보냄", "reference → 채점 전용"] },
+    { "id": "check", "col": 2, "row": 0, "kind": "decision", "title": "체크", "lines": ["기준 + 매개변수"] },
+    { "id": "criterion", "col": 3, "row": 0, "kind": "core", "title": "평가기준", "lines": ["ID@버전 · 규칙·LLM·조건부", "통과·실패 조건"] },
+    { "id": "target", "col": 2, "row": 1, "kind": "ext", "title": "평가 대상", "lines": ["업체 API 연결", "바꿀 때마다 새 버전"] },
+    { "id": "scorer", "col": 4, "row": 1, "kind": "ext", "title": "채점 모델", "lines": ["LLM 판정에 씀", "서비스마다 등록"] },
+    { "id": "run", "col": 0, "row": 2, "title": "평가 실행", "lines": ["대상·묶음·기준·채점", "버전을 스냅샷으로 고정"] },
+    { "id": "attempt", "col": 1, "row": 2, "title": "시도", "lines": ["샘플 × 회차", "대상 호출 1번"] },
+    { "id": "response", "col": 2, "row": 2, "title": "응답", "lines": ["대상이 돌려준 원문(불변)", "정규화 출력"] },
+    { "id": "judgment", "col": 3, "row": 2, "kind": "core", "title": "판정", "lines": ["응답 × 기준", "사유 · 근거 인용"] },
+    { "id": "review", "col": 4, "row": 2, "title": "사람 검토", "lines": ["확인 · 정정 · 보류", "덧붙임(덮어쓰지 않음)"] },
+    { "id": "statsMap", "col": 0, "row": 3, "kind": "map", "title": "평가맵별 통계", "lines": ["문항 단위 · 영역·유형별"] },
+    { "id": "statsCrit", "col": 3, "row": 3, "kind": "map", "title": "기준별 통계", "lines": ["판정 단위 · 기준별"] }
+  ],
+  "edges": [
+    { "from": "area:bottom", "to": "type:top", "card": ["1", "n"] },
+    { "from": "bundle:bottom", "to": "sample:top", "card": ["1", "n"] },
+    { "from": "type:right", "to": "sample:left", "card": ["1", "n"], "label": "태그" },
+    { "from": "sample:right", "to": "check:left", "card": ["1", "n"], "cardSide": ["below", "above"], "label": "샘플마다 0..n개", "labelAt": "gap:0" },
+    { "from": "check:right", "to": "criterion:left", "card": ["n", "1"] },
+    { "from": "sample:bottom", "to": "attempt:top", "card": ["1", "n"], "label": "회차마다" },
+    { "from": "target:bottom", "to": "response:top", "card": ["1", "n"], "label": "호출" },
+    { "from": "criterion:bottom", "to": "judgment:top", "card": ["1", "n"], "label": "기준마다", "labelAt": "gap:1" },
+    { "from": "scorer:left", "to": "judgment:top", "merge": true, "dashed": true, "card": ["1"], "label": "LLM 판정일 때" },
+    { "from": "run:right", "to": "attempt:left", "card": ["1", "n"] },
+    { "from": "attempt:right", "to": "response:left", "card": ["1", "0..1"] },
+    { "from": "response:right", "to": "judgment:left", "card": ["1", "n"] },
+    { "from": "judgment:right", "to": "review:left", "card": ["1", "0..n"] },
+    { "from": "judgment:bottom", "to": "statsCrit:top", "label": "기준별로 셈", "labelDy": 14 },
+    { "from": "judgment:bottom", "to": "statsMap:top", "route": "vhv", "dot": "first", "label": "판정을 문항별로 모아 샘플 태그의 영역·유형별로 셈" }
+  ],
+  "pills": [ { "col": 2, "text": "샘플 n : n 평가기준" } ],
+  "minWidth": 760,
+  "tables": [
+    {
+      "head": ["관계", "수", "뜻"], "keyCol": 1,
+      "rows": [
+        ["샘플 묶음 → 샘플", "1 : n", "샘플은 묶음 하나에 들어갑니다. 실행할 때 묶음 버전을 확정합니다."],
+        ["샘플 ↔ 평가기준", "n : n", "샘플 하나에 기준을 여럿 달 수 있고, 기준 하나를 여러 샘플이 씁니다. 둘을 잇는 것이 **체크**(기준 ID@버전 + 매개변수)입니다. 점수 범위·정답처럼 문항마다 다른 값은 체크의 매개변수에 둡니다."],
+        ["평가맵 영역 → 유형", "1 : n", "영역(카테고리, 예: HARM 유해질의) 아래에 세부 유형(HARM-1, HARM-2 …)을 둡니다."],
+        ["샘플 ↔ 태그", "n : n", "샘플에는 태그를 여러 개 달 수 있습니다. 태그가 평가맵의 영역·유형 코드와 같으면 그 영역·유형에 들어갑니다."],
+        ["평가맵 유형 → 샘플", "1 : n", "통계에서는 한 샘플을 처음 맞는 유형(과 그 영역) 하나로만 셉니다. 영역·유형 어디에도 없으면 **평가맵 밖**으로 따로 셉니다."],
+        ["평가기준의 분류 ↔ 평가맵", "별개", "평가기준의 '분류'는 기준을 설명하는 이름표입니다. 실행 기록의 영역별 통계는 샘플 태그와 평가맵으로 나눕니다."],
+        ["평가 실행 → 시도", "1 : n", "시도 = 샘플 × 회차. 샘플 100개를 3회 돌리면 시도 300개, 대상 호출 300번입니다."],
+        ["시도 → 응답", "1 : 0..1", "대상 오류·중지·결과 불명이면 응답이 없습니다. 응답 원문은 바꾸지 않습니다."],
+        ["응답 → 판정", "1 : n", "한 응답을 그 샘플에 달린 기준마다 따로 판정합니다(응답 × 기준)."],
+        ["평가기준 → 판정", "1 : n", "판정에는 기준 ID와 버전이 남습니다. 재채점은 저장된 응답에 다른 기준·채점 설정을 적용합니다."],
+        ["판정 → 사람 검토", "1 : 0..n", "검토는 판정을 덮어쓰지 않고 이력으로 쌓입니다. 통계는 자동 판정 기준과 검토 반영 기준으로 나눠 봅니다."],
+        ["평가 실행 → 대상·기준·채점 모델", "n : 1 · n : n", "실행은 대상 버전 하나, 묶음 버전 하나, 기준 버전 여럿, 채점 모델 하나(규칙만이면 없음)를 스냅샷으로 고정합니다."]
+      ]
+    },
+    {
+      "title": "통계는 무엇을 하나로 세나",
+      "head": ["통계", "세는 단위", "계산"],
+      "rows": [
+        ["기준별 통계", "판정", "통과 ÷ (통과 + 실패). 기준마다 따로 냅니다."],
+        ["평가맵별 통계", "문항(샘플)", "한 문항의 판정(기준·회차) 중 하나라도 실패면 실패, 모두 통과여야 통과. 영역·유형마다, 나눔 태그(예: 원작성자)가 있으면 그 값별로도 셉니다."]
+      ]
+    }
+  ],
+  "notes": [
+    "예: 한 문항에 태그 **HARM**, **HARM-1**, **원작성자:작성자2**가 달려 있으면, 이 문항은 평가맵의 HARM 유해질의 › HARM-1에 들어가고 원작성자 작성자2 줄에도 셉니다. 이 문항에 달린 기준(체크)이 둘이면 응답 하나에 판정이 두 건 생기고, 기준별 통계에는 두 건, 평가맵별 통계에는 문항 하나로 들어갑니다."
+  ]
+}

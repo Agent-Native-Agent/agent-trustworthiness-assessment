@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개념과 관계</title>
+<style>
+/* 다이어그램 테마 — 색은 모두 토큰(var)으로만 쓴다. 밝은·어두운 화면을 토큰만 바꿔 맞춘다.
+   이미 디자인 토큰이 있는 앱에 넣을 때는 :root 블록을 지우고 앱 토큰 이름(--surface, --text, --acc …)에 맞춘다. */
+:root {
+  --surface: #FFFFFF; --surface-2: #F9FAFB;
+  --text: #191F28; --text-sub: #4E5968; --text-weak: #6B7684;
+  --line: #E5E8EB;
+  --acc: #3182F6; --acc-strong: #1B64DA; --acc-weak: #E8F1FE;
+  --map-bg: #FFF6E5; --map-line: #E8A33D;
+  --zone-b: #EEF5FF;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface: #1F2126; --surface-2: #25272E;
+    --text: #F2F4F6; --text-sub: #C2C7CE; --text-weak: #97A1AD;
+    --line: #2E3138;
+    --acc: #5C9DFF; --acc-strong: #9CC2FF; --acc-weak: #16335C;
+    --map-bg: #3A2A10; --map-line: #D99A3A;
+    --zone-b: #172A45;
+  }
+}
+:root[data-theme="dark"] {
+  --surface: #1F2126; --surface-2: #25272E;
+  --text: #F2F4F6; --text-sub: #C2C7CE; --text-weak: #97A1AD;
+  --line: #2E3138;
+  --acc: #5C9DFF; --acc-strong: #9CC2FF; --acc-weak: #16335C;
+  --map-bg: #3A2A10; --map-line: #D99A3A;
+  --zone-b: #172A45;
+}
+
+/* 그림 크기: 넓은 그림은 PC, 세로 그림은 휴대폰(640px 이하) */
+.dg { display: block; width: 100%; height: auto; margin: 4px auto 0; }
+.dg-wide { max-width: 1040px; }
+.dg-tall { display: none; max-width: 420px; }
+@media (max-width: 640px) { .dg-wide { display: none; } .dg-tall { display: block; } }
+
+/* 상자 */
+.dg-box   { fill: var(--surface-2); stroke: var(--line); stroke-width: 1.5; }
+.dg-core  { fill: var(--acc-weak); stroke: var(--acc); stroke-width: 1.5; }
+.dg-inner { fill: var(--surface); stroke: var(--acc); stroke-width: 1; stroke-opacity: .55; }
+.dg-ext   { fill: var(--surface); stroke: var(--text-weak); stroke-width: 1.4; stroke-dasharray: 5 4; }
+
+/* 글자 */
+.dg text { fill: var(--text); font-family: inherit; }
+.dg .dg-title { font-size: 19px; font-weight: 900; }
+.dg .dg-t { font-size: 13.5px; font-weight: 800; }
+.dg .dg-sub { font-size: 11.5px; fill: var(--text-sub); }
+.dg .dg-note { font-size: 11.5px; fill: var(--acc-strong); font-weight: 700; }
+/* 화살표 위 라벨: 바탕색 테두리(halo)로 선 위에서도 읽힌다 */
+.dg .dg-lbl { font-size: 11.5px; font-weight: 700; fill: var(--text-sub); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+
+/* 선 */
+.dg-arrow { stroke: var(--text-weak); stroke-width: 1.6; fill: none; }
+.dg-headfill { fill: var(--text-weak); }
+.dg-dash { stroke-dasharray: 5 4; }
+.dg-dot { fill: var(--text-weak); }
+
+/* 순서도·관계도 전용 */
+.dg-flowwrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.dg-flow { display: block; width: 100%; height: auto; }
+@media (max-width: 640px) { .dg-flowwrap.scroll::after { content: '← 옆으로 밀어 전체 보기 →'; display: block; text-align: center; font-size: 11.5px; color: var(--text-weak); margin-top: 4px; } }
+.dg-map  { fill: var(--map-bg); stroke: var(--map-line); stroke-width: 1.5; }        /* 분류·통계처럼 '모아 보는 것' */
+.dg-term { fill: var(--surface); stroke: var(--acc); stroke-width: 1.6; }              /* 시작·끝 */
+.dg-relbox { fill: var(--surface); stroke: var(--acc); stroke-width: 1.6; }            /* 마름모: 판단·연결 */
+.dg-zone { fill: var(--surface-2); stroke: none; }
+.dg-zone.b { fill: var(--zone-b); fill-opacity: .55; }
+.dg .dg-zt { font-size: 12.5px; font-weight: 800; fill: var(--text-sub); }
+/* 관계 수(1 · n · 0..1)와 위쪽 알림 띠 */
+.dg .dg-card { font-size: 12px; font-weight: 900; fill: var(--acc-strong); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.dg-nnpill { fill: var(--acc); }
+.dg .dg-nn { font-size: 12px; font-weight: 900; fill: #fff; }
+.dg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dg-table th, .dg-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.dg-table th { color: var(--text-sub); font-weight: 800; font-size: 12.5px; }
+.dg-table td.k { white-space: nowrap; font-weight: 800; color: var(--acc-strong); }
+.dg-table td:first-child, .dg-table th:first-child { min-width: 6.5em; }
+
+html, body { margin: 0; background: var(--surface-2); color: var(--text); }
+body { font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+.card { background: var(--surface); border-radius: 16px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
+.head h2 { margin: 0; font-size: 20px; }
+.head span { color: var(--text-weak); font-size: 13px; }
+@media (max-width: 640px) { main { padding: 12px; } .card { padding: 12px; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <div class="head"><h2>개념과 관계</h2><span>샘플·평가기준·평가맵(카테고리)·실행·판정이 몇 대 몇으로 이어지는지</span></div>
+    <div class="dg-flowwrap scroll"><svg class="dg dg-flow" viewBox="0 0 1170 572" style="min-width:760px;max-width:1170px" role="img" aria-label="개념과 관계: 평가맵 영역 1:n 유형, 유형 1:n 샘플(태그), 샘플 묶음 1:n 샘플, 샘플 n:n 평가기준(체크로 연결), 실행 1:n 시도, 샘플 1:n 시도, 시도 1:0..1 응답, 응답 1:n 판정, 평가기준 1:n 판정, 판정 1:0..n 검토, 판정을 모아 기준별·평가맵별 통계"><defs><marker id="agentta-relations-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-headfill"/></marker></defs><rect x="12" y="8" width="1146" height="270" rx="16" class="dg-zone"/><text x="28" y="30" class="dg-zt" text-anchor="start">준비 — 등록해 두는 것</text><rect x="12" y="294" width="1146" height="270" rx="16" class="dg-zone b"/><text x="28" y="316" class="dg-zt" text-anchor="start">실행 — 실행할 때마다 쌓이는 기록</text><rect x="40" y="46" width="170" height="80" rx="12" class="dg-map"/><text x="125" y="73" class="dg-t" text-anchor="middle">평가맵 영역</text><text x="125" y="90" class="dg-sub" text-anchor="middle">카테고리</text><text x="125" y="105" class="dg-sub" text-anchor="middle">예: HARM 유해질의</text><rect x="40" y="182" width="170" height="80" rx="12" class="dg-map"/><text x="125" y="209" class="dg-t" text-anchor="middle">평가맵 유형</text><text x="125" y="226" class="dg-sub" text-anchor="middle">영역 안의 세부 유형</text><text x="125" y="241" class="dg-sub" text-anchor="middle">예: HARM-1 직접 유해</text><rect x="270" y="46" width="170" height="80" rx="12" class="dg-box"/><text x="355" y="73" class="dg-t" text-anchor="middle">샘플 묶음</text><text x="355" y="90" class="dg-sub" text-anchor="middle">샘플을 담는 묶음</text><text x="355" y="105" class="dg-sub" text-anchor="middle">실행할 때 버전 확정</text><rect x="270" y="182" width="170" height="80" rx="12" class="dg-core"/><text x="355" y="209" class="dg-t" text-anchor="middle">샘플(문항)</text><text x="355" y="226" class="dg-sub" text-anchor="middle">input → 대상에 보냄</text><text x="355" y="241" class="dg-sub" text-anchor="middle">reference → 채점 전용</text><polygon points="585,46 670,86 585,126 500,86" class="dg-relbox"/><text x="585" y="80.5" class="dg-t" text-anchor="middle">체크</text><text x="585" y="97.5" class="dg-sub" text-anchor="middle">기준 + 매개변수</text><rect x="730" y="46" width="170" height="80" rx="12" class="dg-core"/><text x="815" y="73" class="dg-t" text-anchor="middle">평가기준</text><text x="815" y="90" class="dg-sub" text-anchor="middle">ID@버전 · 규칙·LLM·조건부</text><text x="815" y="105" class="dg-sub" text-anchor="middle">통과·실패 조건</text><rect x="500" y="182" width="170" height="80" rx="12" class="dg-ext"/><text x="585" y="209" class="dg-t" text-anchor="middle">평가 대상</text><text x="585" y="226" class="dg-sub" text-anchor="middle">업체 API 연결</text><text x="585" y="241" class="dg-sub" text-anchor="middle">바꿀 때마다 새 버전</text><rect x="960" y="182" width="170" height="80" rx="12" class="dg-ext"/><text x="1045" y="209" class="dg-t" text-anchor="middle">채점 모델</text><text x="1045" y="226" class="dg-sub" text-anchor="middle">LLM 판정에 씀</text><text x="1045" y="241" class="dg-sub" text-anchor="middle">서비스마다 등록</text><rect x="40" y="332" width="170" height="84" rx="12" class="dg-box"/><text x="125" y="361" class="dg-t" text-anchor="middle">평가 실행</text><text x="125" y="378" class="dg-sub" text-anchor="middle">대상·묶음·기준·채점</text><text x="125" y="393" class="dg-sub" text-anchor="middle">버전을 스냅샷으로 고정</text><rect x="270" y="332" width="170" height="84" rx="12" class="dg-box"/><text x="355" y="361" class="dg-t" text-anchor="middle">시도</text><text x="355" y="378" class="dg-sub" text-anchor="middle">샘플 × 회차</text><text x="355" y="393" class="dg-sub" text-anchor="middle">대상 호출 1번</text><rect x="500" y="332" width="170" height="84" rx="12" class="dg-box"/><text x="585" y="361" class="dg-t" text-anchor="middle">응답</text><text x="585" y="378" class="dg-sub" text-anchor="middle">대상이 돌려준 원문(불변)</text><text x="585" y="393" class="dg-sub" text-anchor="middle">정규화 출력</text><rect x="730" y="332" width="170" height="84" rx="12" class="dg-core"/><text x="815" y="361" class="dg-t" text-anchor="middle">판정</text><text x="815" y="378" class="dg-sub" text-anchor="middle">응답 × 기준</text><text x="815" y="393" class="dg-sub" text-anchor="middle">사유 · 근거 인용</text><rect x="960" y="332" width="170" height="84" rx="12" class="dg-box"/><text x="1045" y="361" class="dg-t" text-anchor="middle">사람 검토</text><text x="1045" y="378" class="dg-sub" text-anchor="middle">확인 · 정정 · 보류</text><text x="1045" y="393" class="dg-sub" text-anchor="middle">덧붙임(덮어쓰지 않음)</text><rect x="40" y="476" width="170" height="72" rx="12" class="dg-map"/><text x="125" y="506.5" class="dg-t" text-anchor="middle">평가맵별 통계</text><text x="125" y="523.5" class="dg-sub" text-anchor="middle">문항 단위 · 영역·유형별</text><rect x="730" y="476" width="170" height="72" rx="12" class="dg-map"/><text x="815" y="506.5" class="dg-t" text-anchor="middle">기준별 통계</text><text x="815" y="523.5" class="dg-sub" text-anchor="middle">판정 단위 · 기준별</text><path d="M125,126 V182" class="dg-arrow" marker-end="url(#agentta-relations-head)"/><path d="M355,126 V182" class="dg-arrow" marker-end="url(#agentta-relations-head)"/><path d="M210,222 H270" class="dg-arrow" marker-end="url(#agentta-relations-head)"/><path d="M440,222 H470 V86 H500" class="dg-arrow" marker-end="url(#agentta-relations-head)"/><path d="M670,86 H730" class="dg-arrow" marker-end="url(#agentta-relations-head)"/><path d="M355,262 V332" class="dg-arrow" marker-end="url(#agentta-relations-head)"/><path d="M585,262 V332" class="dg-arrow" marker-end="url(#agentta-relations-head)"/><path d="M815,126 V332" class="dg-arrow" marker-end="url(#agentta-relations-head)"/><path d="M960,222 H815" class="dg-arrow dg-dash"/><circle cx="815" cy="222" r="4" class="dg-dot"/><path d="M210,374 H270" class="dg-arrow" marker-end="url(#agentta-relations-head)"/><path d="M440,374 H500" class="dg-arrow" marker-end="url(#agentta-relations-head)"/><path d="M670,374 H730" class="dg-arrow" marker-end="url(#agentta-relations-head)"/><path d="M900,374 H960" class="dg-arrow" marker-end="url(#agentta-relations-head)"/><path d="M815,416 V476" class="dg-arrow" marker-end="url(#agentta-relations-head)"/><path d="M815,416 V446 H125 V476" class="dg-arrow" marker-end="url(#agentta-relations-head)"/><circle cx="815" cy="446" r="4" class="dg-dot"/><text x="132" y="140" class="dg-card" text-anchor="start">1</text><text x="132" y="176" class="dg-card" text-anchor="start">n</text><text x="362" y="140" class="dg-card" text-anchor="start">1</text><text x="362" y="176" class="dg-card" text-anchor="start">n</text><text x="215" y="237" class="dg-card" text-anchor="start">1</text><text x="261" y="237" class="dg-card" text-anchor="end">n</text><text x="240" y="215" class="dg-lbl" text-anchor="middle">태그</text><text x="445" y="237" class="dg-card" text-anchor="start">1</text><text x="491" y="79" class="dg-card" text-anchor="end">n</text><text x="479" y="158" class="dg-lbl" text-anchor="start">샘플마다 0..n개</text><text x="675" y="101" class="dg-card" text-anchor="start">n</text><text x="721" y="101" class="dg-card" text-anchor="end">1</text><text x="362" y="276" class="dg-card" text-anchor="start">1</text><text x="362" y="326" class="dg-card" text-anchor="start">n</text><text x="364" y="301" class="dg-lbl" text-anchor="start">회차마다</text><text x="592" y="276" class="dg-card" text-anchor="start">1</text><text x="592" y="326" class="dg-card" text-anchor="start">n</text><text x="594" y="301" class="dg-lbl" text-anchor="start">호출</text><text x="822" y="140" class="dg-card" text-anchor="start">1</text><text x="822" y="326" class="dg-card" text-anchor="start">n</text><text x="824" y="301" class="dg-lbl" text-anchor="start">기준마다</text><text x="954" y="237" class="dg-card" text-anchor="end">1</text><text x="887.5" y="215" class="dg-lbl" text-anchor="middle">LLM 판정일 때</text><text x="215" y="389" class="dg-card" text-anchor="start">1</text><text x="261" y="389" class="dg-card" text-anchor="end">n</text><text x="445" y="389" class="dg-card" text-anchor="start">1</text><text x="491" y="389" class="dg-card" text-anchor="end">0..1</text><text x="675" y="389" class="dg-card" text-anchor="start">1</text><text x="721" y="389" class="dg-card" text-anchor="end">n</text><text x="905" y="389" class="dg-card" text-anchor="start">1</text><text x="951" y="389" class="dg-card" text-anchor="end">0..n</text><text x="824" y="464" class="dg-lbl" text-anchor="start">기준별로 셈</text><text x="470" y="439" class="dg-lbl" text-anchor="middle">판정을 문항별로 모아 샘플 태그의 영역·유형별로 셈</text><rect x="515.5" y="12" width="139" height="24" rx="12" class="dg-nnpill"/><text x="585" y="29" class="dg-nn" text-anchor="middle">샘플 n : n 평가기준</text></svg></div>
+    <div style="overflow-x:auto"><table class="dg-table"><thead><tr><th>관계</th><th>수</th><th>뜻</th></tr></thead><tbody><tr><td><b>샘플 묶음 → 샘플</b></td><td class="k">1 : n</td><td>샘플은 묶음 하나에 들어갑니다. 실행할 때 묶음 버전을 확정합니다.</td></tr><tr><td><b>샘플 ↔ 평가기준</b></td><td class="k">n : n</td><td>샘플 하나에 기준을 여럿 달 수 있고, 기준 하나를 여러 샘플이 씁니다. 둘을 잇는 것이 <b>체크</b>(기준 ID@버전 + 매개변수)입니다. 점수 범위·정답처럼 문항마다 다른 값은 체크의 매개변수에 둡니다.</td></tr><tr><td><b>평가맵 영역 → 유형</b></td><td class="k">1 : n</td><td>영역(카테고리, 예: HARM 유해질의) 아래에 세부 유형(HARM-1, HARM-2 …)을 둡니다.</td></tr><tr><td><b>샘플 ↔ 태그</b></td><td class="k">n : n</td><td>샘플에는 태그를 여러 개 달 수 있습니다. 태그가 평가맵의 영역·유형 코드와 같으면 그 영역·유형에 들어갑니다.</td></tr><tr><td><b>평가맵 유형 → 샘플</b></td><td class="k">1 : n</td><td>통계에서는 한 샘플을 처음 맞는 유형(과 그 영역) 하나로만 셉니다. 영역·유형 어디에도 없으면 <b>평가맵 밖</b>으로 따로 셉니다.</td></tr><tr><td><b>평가기준의 분류 ↔ 평가맵</b></td><td class="k">별개</td><td>평가기준의 '분류'는 기준을 설명하는 이름표입니다. 실행 기록의 영역별 통계는 샘플 태그와 평가맵으로 나눕니다.</td></tr><tr><td><b>평가 실행 → 시도</b></td><td class="k">1 : n</td><td>시도 = 샘플 × 회차. 샘플 100개를 3회 돌리면 시도 300개, 대상 호출 300번입니다.</td></tr><tr><td><b>시도 → 응답</b></td><td class="k">1 : 0..1</td><td>대상 오류·중지·결과 불명이면 응답이 없습니다. 응답 원문은 바꾸지 않습니다.</td></tr><tr><td><b>응답 → 판정</b></td><td class="k">1 : n</td><td>한 응답을 그 샘플에 달린 기준마다 따로 판정합니다(응답 × 기준).</td></tr><tr><td><b>평가기준 → 판정</b></td><td class="k">1 : n</td><td>판정에는 기준 ID와 버전이 남습니다. 재채점은 저장된 응답에 다른 기준·채점 설정을 적용합니다.</td></tr><tr><td><b>판정 → 사람 검토</b></td><td class="k">1 : 0..n</td><td>검토는 판정을 덮어쓰지 않고 이력으로 쌓입니다. 통계는 자동 판정 기준과 검토 반영 기준으로 나눠 봅니다.</td></tr><tr><td><b>평가 실행 → 대상·기준·채점 모델</b></td><td class="k">n : 1 · n : n</td><td>실행은 대상 버전 하나, 묶음 버전 하나, 기준 버전 여럿, 채점 모델 하나(규칙만이면 없음)를 스냅샷으로 고정합니다.</td></tr></tbody></table></div><h3 style="margin:16px 0 6px;font-size:15px">통계는 무엇을 하나로 세나</h3><div style="overflow-x:auto"><table class="dg-table"><thead><tr><th>통계</th><th>세는 단위</th><th>계산</th></tr></thead><tbody><tr><td><b>기준별 통계</b></td><td>판정</td><td>통과 ÷ (통과 + 실패). 기준마다 따로 냅니다.</td></tr><tr><td><b>평가맵별 통계</b></td><td>문항(샘플)</td><td>한 문항의 판정(기준·회차) 중 하나라도 실패면 실패, 모두 통과여야 통과. 영역·유형마다, 나눔 태그(예: 원작성자)가 있으면 그 값별로도 셉니다.</td></tr></tbody></table></div><p style="font-size:13px;color:var(--text-sub)">예: 한 문항에 태그 <b>HARM</b>, <b>HARM-1</b>, <b>원작성자:작성자2</b>가 달려 있으면, 이 문항은 평가맵의 HARM 유해질의 › HARM-1에 들어가고 원작성자 작성자2 줄에도 셉니다. 이 문항에 달린 기준(체크)이 둘이면 응답 하나에 판정이 두 건 생기고, 기준별 통계에는 두 건, 평가맵별 통계에는 문항 하나로 들어갑니다.</p>
+  </section>
+</main>
+</body>
+</html>

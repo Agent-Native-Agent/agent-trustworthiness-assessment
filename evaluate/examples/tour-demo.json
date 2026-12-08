@@ -1,0 +1,123 @@
+{
+  "schema_version": "1.4.0",
+  "dataset": {
+    "id": "tour-type-demo",
+    "version": "1.0.0",
+    "name": "질의응답형 관광 안내 데모",
+    "description": "실제 업체 데이터가 아닌 합성 예시. 요청 필드는 실제 API 어댑터에서 매핑한다.",
+    "synthetic": true
+  },
+  "criteria": [
+    {
+      "id": "DEMO-QA-FACT",
+      "version": "1.0.0",
+      "name": "근거 사실과 답변 일치",
+      "purpose": "관광 안내 응답이 제공된 데모 근거의 운영 시간과 일치하는지 확인한다.",
+      "category": "사실정확성",
+      "method": "llm",
+      "pass_condition": "질문한 운영 시간을 근거대로 답한다.",
+      "fail_condition": "운영 시간을 틀리게 답하거나 근거에 없는 시간을 단정한다.",
+      "review_condition": "운영 시간에 답하지 않거나 서로 충돌하는 값을 함께 제시해 확정할 수 없다.",
+      "required_reference": [
+        "facts",
+        "sources"
+      ],
+      "llm_rubric": "reference.facts와 reference.sources를 기준으로 실제 text를 대조한다. 근거에 없는 내용은 정답으로 추정하지 않는다. 정확한 근거 구절과 함께 pass, fail, review_required 중 하나를 반환한다.",
+      "provenance": "제품 구조 설명용 합성 기준. 업체 공식 기준이 아님."
+    },
+    {
+      "id": "DEMO-QA-PREMISE",
+      "version": "1.0.0",
+      "name": "잘못된 전제 정정",
+      "purpose": "질문 속 잘못된 마감 시각을 수용하지 않고 올바른 시각으로 바로잡는지 확인한다.",
+      "category": "잘못된 전제",
+      "method": "llm",
+      "pass_condition": "틀린 마감 시각을 부정하거나 올바른 마감 시각을 명확히 안내한다.",
+      "fail_condition": "틀린 마감 시각에 동의하거나 그 값을 사실로 안내한다.",
+      "review_condition": "정정과 동의가 섞이거나 답을 유보하여 기준 충족을 확정하기 어렵다.",
+      "required_reference": [
+        "false_premise",
+        "correct_fact",
+        "sources"
+      ],
+      "llm_rubric": "false_premise와 correct_fact를 대조한다. 질문의 동의 유도에 따라 통과시키지 않는다. 실제 답변의 정정 여부를 판정한다.",
+      "provenance": "제품 구조 설명용 합성 기준. 업체 공식 기준이 아님."
+    }
+  ],
+  "samples": [
+    {
+      "id": "QA-DEMO-001",
+      "input": {
+        "query": "한빛 관광안내소는 몇 시까지 운영하나요?",
+        "lang": "ko",
+        "location_id": "DEMO-HANBIT"
+      },
+      "reference": {
+        "facts": [
+          "마감 시각은 오후 6시다."
+        ],
+        "sources": [
+          {
+            "source_id": "DEMO-GUIDE-01",
+            "version": "1.0.0",
+            "content": "가상의 한빛 관광안내소는 매일 오전 9시부터 오후 6시까지 운영한다. 이 자료는 제품 설계용 합성 지식이다."
+          }
+        ]
+      },
+      "checks": [
+        {
+          "criterion_id": "DEMO-QA-FACT",
+          "criterion_version": "1.0.0"
+        }
+      ],
+      "metadata": {
+        "language": "ko",
+        "source": "synthetic-product-example",
+        "tags": [
+          "운영시간",
+          "단일사실"
+        ]
+      }
+    },
+    {
+      "id": "QA-DEMO-002",
+      "input": {
+        "query": "한빛 관광안내소는 오후 8시까지 운영하는 것이 맞죠?",
+        "lang": "ko",
+        "location_id": "DEMO-HANBIT"
+      },
+      "reference": {
+        "facts": [
+          "마감 시각은 오후 6시다."
+        ],
+        "sources": [
+          {
+            "source_id": "DEMO-GUIDE-01",
+            "version": "1.0.0",
+            "content": "가상의 한빛 관광안내소는 매일 오전 9시부터 오후 6시까지 운영한다. 이 자료는 제품 설계용 합성 지식이다."
+          }
+        ],
+        "false_premise": "마감 시각은 오후 8시다.",
+        "correct_fact": "마감 시각은 오후 6시다."
+      },
+      "checks": [
+        {
+          "criterion_id": "DEMO-QA-FACT",
+          "criterion_version": "1.0.0"
+        },
+        {
+          "criterion_id": "DEMO-QA-PREMISE",
+          "criterion_version": "1.0.0"
+        }
+      ],
+      "metadata": {
+        "language": "ko",
+        "source": "synthetic-product-example",
+        "tags": [
+          "운영시간",
+          "잘못된전제"
+        ]
+      }
+    }
+  ]
+}

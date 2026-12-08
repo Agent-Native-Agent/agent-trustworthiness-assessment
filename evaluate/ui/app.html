@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AgentTA 평가</title>
+<meta name="description" content="AgentTA — 업체가 평가기준과 샘플을 등록하고 AI 서비스의 실제 출력을 기준별로 판정·검토하는 서비스">
+<link rel="icon" href="/ana-logo.png">
+<link rel="stylesheet" href="/api/eval/ui.css">
+<style>
+:root {
+  --bg: #F2F4F6; --surface: #FFFFFF; --surface-2: #F9FAFB;
+  --text: #191F28; --text-sub: #4E5968; --text-weak: #6B7684;
+  --line: #E5E8EB; --line-2: #EDF0F2;
+  --acc: #3182F6; --acc-strong: #1B64DA; --acc-weak: #E8F1FE;
+  --r: 16px; --sh-card: 0 1px 3px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.04);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #17181C; --surface: #1F2126; --surface-2: #25272E; --text: #F2F4F6; --text-sub: #C2C7CE; --text-weak: #97A1AD; --line: #2E3138; --line-2: #292C32; --acc: #5C9DFF; --acc-strong: #9CC2FF; --acc-weak: #16335C; --sh-card: 0 1px 3px rgba(0,0,0,.4); color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #17181C; --surface: #1F2126; --surface-2: #25272E; --text: #F2F4F6; --text-sub: #C2C7CE; --text-weak: #97A1AD; --line: #2E3138; --line-2: #292C32; --acc: #5C9DFF; --acc-strong: #9CC2FF; --acc-weak: #16335C; --sh-card: 0 1px 3px rgba(0,0,0,.4); color-scheme: dark; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { min-height: 100vh; overflow-x: hidden; }
+.top { position: sticky; top: 0; z-index: 50; background: var(--surface); box-shadow: 0 1px 0 var(--line); }
+.top .bar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; max-width: 1280px; margin: 0 auto; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 900; letter-spacing: -0.02em; font-size: 16px; color: var(--text); text-decoration: none; }
+/* 로고 = 장소 메뉴(홈 · 워크스페이스 · 매뉴얼) */
+.brandwrap { position: relative; flex: 0 0 auto; }
+button.brand { font: inherit; font-weight: 900; font-size: 16px; background: none; border: 0; padding: 4px 10px 4px 4px; margin-left: -4px; border-radius: 12px; cursor: pointer; }
+button.brand:hover, button.brand[aria-expanded="true"] { background: var(--surface-2); }
+button.brand:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.brand .place { font-size: 13px; font-weight: 800; color: var(--text-sub); padding-left: 9px; border-left: 1px solid var(--line); line-height: 18px; white-space: nowrap; }
+.brand .caret { width: 6px; height: 6px; border-right: 2px solid var(--text-weak); border-bottom: 2px solid var(--text-weak); transform: rotate(45deg); margin: -4px 0 0 1px; transition: transform .15s; flex: 0 0 auto; }
+.brand[aria-expanded="true"] .caret { transform: rotate(-135deg); margin-top: 3px; }
+.places { position: absolute; top: calc(100% + 6px); left: 0; width: 196px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 6px; z-index: 60; }
+.places[hidden] { display: none; }
+.places button { display: flex; align-items: center; gap: 10px; width: 100%; font: inherit; text-align: left; background: none; border: 0; border-radius: 10px; padding: 8px 10px; cursor: pointer; color: var(--text); }
+.places button .pt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.places button b { font-weight: 800; font-size: 14px; }
+.places button .ic { width: 30px; height: 30px; border-radius: 9px; background: var(--surface-2); display: grid; place-items: center; flex: 0 0 auto; color: var(--text-sub); }
+.places button .ic svg { width: 16px; height: 16px; }
+.places button:hover, .places button:focus-visible { background: var(--surface-2); outline: none; }
+.places button[aria-current="page"] { background: var(--acc-weak); }
+.places button[aria-current="page"] b { color: var(--acc-strong); }
+.places button[aria-current="page"] .ic { background: var(--acc); color: #fff; }
+.brand img { width: 26px; height: 26px; border-radius: 7px; }
+.brand small { font-weight: 600; color: var(--text-weak); font-size: 11.5px; }
+/* 프로필 메뉴(계정 · 운영 ANA · 로그아웃) */
+.who { margin-left: auto; position: relative; flex: 0 0 auto; }
+button.me { display: flex; align-items: center; gap: 6px; font: inherit; background: none; border: 0; padding: 3px 8px 3px 3px; border-radius: 999px; cursor: pointer; }
+button.me:hover, button.me[aria-expanded="true"] { background: var(--surface-2); }
+button.me:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+button.me .caret { width: 6px; height: 6px; border-right: 2px solid var(--text-weak); border-bottom: 2px solid var(--text-weak); transform: rotate(45deg); margin: -4px 0 0 1px; transition: transform .15s; }
+button.me[aria-expanded="true"] .caret { transform: rotate(-135deg); margin-top: 3px; }
+.who .av { width: 30px; height: 30px; border-radius: 50%; background: var(--acc); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: 0 0 auto; text-transform: uppercase; }
+.places.pmenu { left: auto; right: 0; width: 248px; }
+.pm-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.pm-head .av { width: 34px; height: 34px; }
+.pm-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pm-id b { font-size: 13.5px; font-weight: 800; color: var(--text); overflow-wrap: anywhere; }
+.pm-id small { font-size: 12px; color: var(--text-weak); }
+.places a { display: flex; align-items: center; gap: 10px; border-radius: 10px; padding: 8px 10px; color: var(--text); text-decoration: none; }
+.places a[hidden] { display: none; }
+.places a b { font-weight: 800; font-size: 14px; }
+.places a .ic { width: 30px; height: 30px; border-radius: 9px; background: var(--surface-2); display: grid; place-items: center; flex: 0 0 auto; color: var(--text-sub); }
+.places a .ic svg { width: 16px; height: 16px; }
+.places a:hover, .places a:focus-visible { background: var(--surface-2); outline: none; }
+nav.sec { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 0 16px 8px; max-width: 1280px; margin: 0 auto; }
+nav.sec::-webkit-scrollbar { display: none; }
+nav.sec[hidden], #evCtx[hidden] { display: none; }
+#evCtx[hidden] + .who { margin-left: auto !important; }
+nav.sec button { font: inherit; flex: 0 0 auto; height: 34px; padding: 0 14px; border-radius: 999px; border: 0; background: transparent; color: var(--text-sub); font-weight: 800; font-size: 13.5px; cursor: pointer; }
+nav.sec button.on { background: var(--text); color: var(--surface); }
+main { max-width: 1280px; margin: 0 auto; padding: 16px 16px 60px; }
+@media (max-width: 640px) {
+  .top .bar { padding: 6px 16px; gap: 6px; flex-wrap: nowrap; }
+  .brand small, .brand span { display: none; }
+  #evCtx { flex: 1; min-width: 0; }
+  .who { margin-left: 0; }
+  button.me .caret { display: none; }
+  button.me { padding: 3px; }
+  nav.sec { padding-bottom: 6px; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="brandwrap">
+      <button class="brand" id="evBrand" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="evPlaces" title="홈 · 워크스페이스 · 매뉴얼"><img src="/ana-logo.png" alt=""><span>AgentTA</span><b class="place" id="evPlace">홈</b><i class="caret" aria-hidden="true"></i></button>
+      <div class="places" id="evPlaces" role="menu" aria-label="이동" hidden>
+        <button type="button" role="menuitem" data-place="home"><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2.5 7.2 8 2.5l5.5 4.7v6.3H9.8V10H6.2v3.5H2.5z"/></svg></span><span class="pt"><b>홈</b></span></button>
+        <button type="button" role="menuitem" data-place="ws"><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg></span><span class="pt"><b>워크스페이스</b></span></button>
+        <button type="button" role="menuitem" data-place="manual"><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 3h4a1.5 1.5 0 0 1 1 .5A1.5 1.5 0 0 1 9 3h4v10H9a1 1 0 0 0-1 1 1 1 0 0 0-1-1H3z"/><path d="M8 3.5V14"/></svg></span><span class="pt"><b>매뉴얼</b></span></button>
+      </div>
+    </div>
+    <div id="evCtx" class="ev"></div>
+    <div class="who" id="evWhoWrap">
+      <button class="me" id="evMe" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="evMeMenu" aria-label="계정 메뉴"><span class="av" id="evAv" aria-hidden="true"></span><i class="caret" aria-hidden="true"></i></button>
+      <div class="places pmenu" id="evMeMenu" role="menu" aria-label="계정" hidden>
+        <div class="pm-head"><span class="av" id="evAv2" aria-hidden="true"></span><span class="pm-id"><b id="evWho"></b><small id="evWhoSub"></small></span></div>
+        <a role="menuitem" href="/ana" id="evOpLink" hidden><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="2.5" y="3" width="11" height="8.5" rx="1.5"/><path d="M5.5 13.5h5M8 11.5v2"/></svg></span><span class="pt"><b>운영 ANA</b></span></a>
+        <a role="menuitem" href="/auth/logout"><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 2.5h-3v11h3M10 5l3 3-3 3M13 8H6.5"/></svg></span><span class="pt"><b>로그아웃</b></span></a>
+      </div>
+    </div>
+  </div>
+  <nav class="sec" id="evNav" role="tablist" aria-label="메뉴"></nav>
+</header>
+<main id="evRoot" aria-live="polite"></main>
+<script src="/api/eval/guide.js"></script>
+<script src="/api/eval/ui.js"></script>
+<script>EvalUI.mount(document.getElementById('evRoot'), { mode: 'app' });</script>
+</body>
+</html>

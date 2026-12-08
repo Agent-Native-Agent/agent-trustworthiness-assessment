@@ -1,0 +1,15 @@
+/* AgentTA 사본 추가: 그림 위 · 설명 아래(@배치: 아래) */
+.s-con.s-below{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:1.1cqw;height:100%;min-height:0}
+.s-con.s-below.has-sub{grid-template-rows:auto auto minmax(0,1fr) auto}
+.s-below .s-dg{padding:.6cqw 1cqw}
+.s-ptsb{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2cqw;counter-reset:p}
+.s-ptsb li{counter-increment:p;position:relative;background:var(--surface-2);border-radius:1cqw;padding:1cqw 1.3cqw 1cqw 4.6cqw;font-size:calc(1.5cqw * var(--fs));line-height:1.45;color:var(--text-sub);min-width:0}
+.s-ptsb li::before{content:counter(p);position:absolute;left:1.3cqw;top:1.1cqw;width:2.4cqw;height:2.4cqw;border-radius:50%;background:var(--acc-weak);color:var(--acc-text);font:800 1.3cqw/2.4cqw ui-monospace,monospace;text-align:center}
+.s-ptsb li b{display:block;color:var(--text);font-weight:800;font-size:calc(1.65cqw * var(--fs));margin-bottom:.15cqw}
+/* 그림 + 오른쪽 설명: 그림 칸을 넓히고 설명 글을 조금 작게(그림이 중심) */
+.s-body.wide{grid-template-columns:minmax(0,3.1fr) minmax(0,1fr);gap:1.8cqw}
+.s-body.wide .s-dg{padding:.6cqw}
+.s-body.wide .s-brief .s-lead{font-size:calc(2.05cqw * var(--fs));line-height:1.35}
+.s-body.wide .s-brief .s-pts{gap:calc(1.3cqw * var(--fs))}
+.s-body.wide .s-brief .s-pts li{font-size:calc(1.55cqw * var(--fs));line-height:1.42;grid-template-columns:calc(2.3cqw * var(--fs)) 1fr}
+.s-body.wide .s-brief .s-pts li::before{width:calc(2.3cqw * var(--fs));height:calc(2.3cqw * var(--fs));font-size:calc(1.25cqw * var(--fs));line-height:calc(2.3cqw * var(--fs))}

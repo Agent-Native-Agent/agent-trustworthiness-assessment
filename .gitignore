@@ -1,0 +1,21 @@
+# ANA runtime state — never commit conversation ledgers / board data / pane ids
+.ana/
+transcript.jsonl
+data/
+*.jsonl
+.ana_pane_id
+
+# deps / os
+node_modules/
+.DS_Store
+*.log
+dist/
+
+# local / private
+CLAUDE.local.md
+.claude/settings.local.json
+.env
+.env.*
+*.sqlite
+*.sqlite-*
+secrets*.json

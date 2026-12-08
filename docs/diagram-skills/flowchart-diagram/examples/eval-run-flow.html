@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>평가 한 번 돌리기</title>
+<style>
+/* 다이어그램 테마 — 색은 모두 토큰(var)으로만 쓴다. 밝은·어두운 화면을 토큰만 바꿔 맞춘다.
+   이미 디자인 토큰이 있는 앱에 넣을 때는 :root 블록을 지우고 앱 토큰 이름(--surface, --text, --acc …)에 맞춘다. */
+:root {
+  --surface: #FFFFFF; --surface-2: #F9FAFB;
+  --text: #191F28; --text-sub: #4E5968; --text-weak: #6B7684;
+  --line: #E5E8EB;
+  --acc: #3182F6; --acc-strong: #1B64DA; --acc-weak: #E8F1FE;
+  --map-bg: #FFF6E5; --map-line: #E8A33D;
+  --zone-b: #EEF5FF;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface: #1F2126; --surface-2: #25272E;
+    --text: #F2F4F6; --text-sub: #C2C7CE; --text-weak: #97A1AD;
+    --line: #2E3138;
+    --acc: #5C9DFF; --acc-strong: #9CC2FF; --acc-weak: #16335C;
+    --map-bg: #3A2A10; --map-line: #D99A3A;
+    --zone-b: #172A45;
+  }
+}
+:root[data-theme="dark"] {
+  --surface: #1F2126; --surface-2: #25272E;
+  --text: #F2F4F6; --text-sub: #C2C7CE; --text-weak: #97A1AD;
+  --line: #2E3138;
+  --acc: #5C9DFF; --acc-strong: #9CC2FF; --acc-weak: #16335C;
+  --map-bg: #3A2A10; --map-line: #D99A3A;
+  --zone-b: #172A45;
+}
+
+/* 그림 크기: 넓은 그림은 PC, 세로 그림은 휴대폰(640px 이하) */
+.dg { display: block; width: 100%; height: auto; margin: 4px auto 0; }
+.dg-wide { max-width: 1040px; }
+.dg-tall { display: none; max-width: 420px; }
+@media (max-width: 640px) { .dg-wide { display: none; } .dg-tall { display: block; } }
+
+/* 상자 */
+.dg-box   { fill: var(--surface-2); stroke: var(--line); stroke-width: 1.5; }
+.dg-core  { fill: var(--acc-weak); stroke: var(--acc); stroke-width: 1.5; }
+.dg-inner { fill: var(--surface); stroke: var(--acc); stroke-width: 1; stroke-opacity: .55; }
+.dg-ext   { fill: var(--surface); stroke: var(--text-weak); stroke-width: 1.4; stroke-dasharray: 5 4; }
+
+/* 글자 */
+.dg text { fill: var(--text); font-family: inherit; }
+.dg .dg-title { font-size: 19px; font-weight: 900; }
+.dg .dg-t { font-size: 13.5px; font-weight: 800; }
+.dg .dg-sub { font-size: 11.5px; fill: var(--text-sub); }
+.dg .dg-note { font-size: 11.5px; fill: var(--acc-strong); font-weight: 700; }
+/* 화살표 위 라벨: 바탕색 테두리(halo)로 선 위에서도 읽힌다 */
+.dg .dg-lbl { font-size: 11.5px; font-weight: 700; fill: var(--text-sub); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+
+/* 선 */
+.dg-arrow { stroke: var(--text-weak); stroke-width: 1.6; fill: none; }
+.dg-headfill { fill: var(--text-weak); }
+.dg-dash { stroke-dasharray: 5 4; }
+.dg-dot { fill: var(--text-weak); }
+
+/* 순서도·관계도 전용 */
+.dg-flowwrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.dg-flow { display: block; width: 100%; height: auto; }
+@media (max-width: 640px) { .dg-flowwrap.scroll::after { content: '← 옆으로 밀어 전체 보기 →'; display: block; text-align: center; font-size: 11.5px; color: var(--text-weak); margin-top: 4px; } }
+.dg-map  { fill: var(--map-bg); stroke: var(--map-line); stroke-width: 1.5; }        /* 분류·통계처럼 '모아 보는 것' */
+.dg-term { fill: var(--surface); stroke: var(--acc); stroke-width: 1.6; }              /* 시작·끝 */
+.dg-relbox { fill: var(--surface); stroke: var(--acc); stroke-width: 1.6; }            /* 마름모: 판단·연결 */
+.dg-zone { fill: var(--surface-2); stroke: none; }
+.dg-zone.b { fill: var(--zone-b); fill-opacity: .55; }
+.dg .dg-zt { font-size: 12.5px; font-weight: 800; fill: var(--text-sub); }
+/* 관계 수(1 · n · 0..1)와 위쪽 알림 띠 */
+.dg .dg-card { font-size: 12px; font-weight: 900; fill: var(--acc-strong); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.dg-nnpill { fill: var(--acc); }
+.dg .dg-nn { font-size: 12px; font-weight: 900; fill: #fff; }
+.dg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dg-table th, .dg-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.dg-table th { color: var(--text-sub); font-weight: 800; font-size: 12.5px; }
+.dg-table td.k { white-space: nowrap; font-weight: 800; color: var(--acc-strong); }
+
+html, body { margin: 0; background: var(--surface-2); color: var(--text); }
+body { font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+.card { background: var(--surface); border-radius: 16px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
+.head h2 { margin: 0; font-size: 20px; }
+.head span { color: var(--text-weak); font-size: 13px; }
+@media (max-width: 640px) { main { padding: 12px; } .card { padding: 12px; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <div class="head"><h2>평가 한 번 돌리기</h2><span>판단(마름모)에서 갈라지고 고친 뒤 되돌아가는 순서도 예시</span></div>
+    <div class="dg-flowwrap"><svg class="dg dg-flow" viewBox="0 0 438 632" style="min-width:0px;max-width:438px" role="img" aria-label="평가 한 번 돌리기: 시작 → 기준·샘플 준비, 기준·샘플 준비 → 사전 검증 통과?, 사전 검증 통과? → 누락·오류 고치기(아니요), 누락·오류 고치기 → 기준·샘플 준비(다시 검증), 사전 검증 통과? → 실행(예), 실행 → 검토 필요 있음?, 검토 필요 있음? → 사람 검토(예), 사람 검토 → 보고서, 검토 필요 있음? → 보고서(아니요)"><defs><marker id="eval-run-flow-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-headfill"/></marker></defs><rect x="24" y="16" width="170" height="52" rx="26" class="dg-term"/><text x="109" y="36.5" class="dg-t" text-anchor="middle">시작</text><text x="109" y="53.5" class="dg-sub" text-anchor="middle">서비스·연결 준비됨</text><rect x="24" y="108" width="170" height="62" rx="12" class="dg-box"/><text x="109" y="133.5" class="dg-t" text-anchor="middle">기준·샘플 준비</text><text x="109" y="150.5" class="dg-sub" text-anchor="middle">기준 발행 · 샘플에 체크 연결</text><polygon points="109,210 194,252 109,294 24,252" class="dg-relbox"/><text x="109" y="257" class="dg-t" text-anchor="middle">사전 검증 통과?</text><rect x="244" y="210" width="170" height="84" rx="12" class="dg-box"/><text x="329" y="246.5" class="dg-t" text-anchor="middle">누락·오류 고치기</text><text x="329" y="263.5" class="dg-sub" text-anchor="middle">빠진 기준·매개변수 채우기</text><rect x="24" y="334" width="170" height="62" rx="12" class="dg-core"/><text x="109" y="359.5" class="dg-t" text-anchor="middle">실행</text><text x="109" y="376.5" class="dg-sub" text-anchor="middle">대상 호출 · 응답 저장 · 채점</text><polygon points="109,436 194,478 109,520 24,478" class="dg-relbox"/><text x="109" y="483" class="dg-t" text-anchor="middle">검토 필요 있음?</text><rect x="244" y="436" width="170" height="84" rx="12" class="dg-box"/><text x="329" y="472.5" class="dg-t" text-anchor="middle">사람 검토</text><text x="329" y="489.5" class="dg-sub" text-anchor="middle">확인 · 정정 · 보류</text><rect x="24" y="560" width="170" height="56" rx="28" class="dg-term"/><text x="109" y="582.5" class="dg-t" text-anchor="middle">보고서</text><text x="109" y="599.5" class="dg-sub" text-anchor="middle">PDF · XLSX · JSON</text><path d="M109,68 V108" class="dg-arrow" marker-end="url(#eval-run-flow-head)"/><path d="M109,170 V210" class="dg-arrow" marker-end="url(#eval-run-flow-head)"/><path d="M194,252 H244" class="dg-arrow" marker-end="url(#eval-run-flow-head)"/><path d="M329,210 V139 H194" class="dg-arrow" marker-end="url(#eval-run-flow-head)"/><path d="M109,294 V334" class="dg-arrow" marker-end="url(#eval-run-flow-head)"/><path d="M109,396 V436" class="dg-arrow" marker-end="url(#eval-run-flow-head)"/><path d="M194,478 H244" class="dg-arrow" marker-end="url(#eval-run-flow-head)"/><path d="M329,520 V588 H194" class="dg-arrow" marker-end="url(#eval-run-flow-head)"/><path d="M109,520 V560" class="dg-arrow" marker-end="url(#eval-run-flow-head)"/><text x="219" y="245" class="dg-lbl" text-anchor="middle">아니요</text><text x="338" y="178.5" class="dg-lbl" text-anchor="start">다시 검증</text><text x="118" y="318" class="dg-lbl" text-anchor="start">예</text><text x="219" y="471" class="dg-lbl" text-anchor="middle">예</text><text x="118" y="544" class="dg-lbl" text-anchor="start">아니요</text></svg></div>
+    
+  </section>
+</main>
+</body>
+</html>

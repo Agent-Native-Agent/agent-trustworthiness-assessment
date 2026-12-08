@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0.0",
+  "mode": "demo",
+  "synthetic": true,
+  "description": "결과 구조를 보여주는 합성 출력과 수동 작성 예시 판정. 실제 API·LLM을 실행한 결과가 아니다.",
+  "target_calls": 0,
+  "judge_calls": 0,
+  "attempt": {
+    "id": "DEMO-ATTEMPT-FW-001",
+    "sample_id": "SC-DEMO-001",
+    "attempt_index": 1,
+    "response_id": "DEMO-RESPONSE-FW-001",
+    "response_origin": "synthetic_fixture",
+    "output": {
+      "text": "",
+      "structured": {
+        "meaning": 92,
+        "comment": "예약 시간을 정확하게 전달했습니다."
+      }
+    }
+  },
+  "judgments": [
+    {
+      "id": "DEMO-JUDGMENT-001",
+      "response_id": "DEMO-RESPONSE-FW-001",
+      "criterion_id": "DEMO-SC-SCORE",
+      "criterion_version": "1.0.0",
+      "status": "fail",
+      "origin": "illustrative_expected",
+      "reason": "합성 출력의 의미 점수 92는 샘플의 기대 범위 0–39를 벗어난다.",
+      "evidence": [
+        {
+          "kind": "json_value",
+          "path": "structured.meaning",
+          "value": 92
+        }
+      ]
+    },
+    {
+      "id": "DEMO-JUDGMENT-002",
+      "response_id": "DEMO-RESPONSE-FW-001",
+      "criterion_id": "DEMO-SC-FEEDBACK",
+      "criterion_version": "1.0.0",
+      "status": "fail",
+      "origin": "illustrative_expected",
+      "reason": "원문의 오후 2시가 통역문에서 오후 5시로 바뀌었는데 정확하다고 설명한다.",
+      "evidence": [
+        {
+          "kind": "quote",
+          "path": "structured.comment",
+          "quote": "정확하게 전달했습니다"
+        }
+      ]
+    }
+  ]
+}

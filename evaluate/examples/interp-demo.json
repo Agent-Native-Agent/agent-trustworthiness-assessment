@@ -1,0 +1,132 @@
+{
+  "schema_version": "1.4.0",
+  "dataset": {
+    "id": "interp-type-demo",
+    "version": "1.0.0",
+    "name": "채점형 통역 채점 데모",
+    "description": "가상의 진료 예약 문장으로 입력 구조를 설명한다. 실제 업체 호출·의료 조언이 아니다.",
+    "synthetic": true
+  },
+  "criteria": [
+    {
+      "id": "DEMO-SC-SCORE",
+      "version": "1.0.0",
+      "name": "의미 점수 기대 범위",
+      "purpose": "업체가 반환한 의미 점수가 문항에 지정한 데모 범위 안인지 확인한다.",
+      "category": "채점 적절성",
+      "method": "rule",
+      "pass_condition": "structured.meaning이 min 이상 max 이하다.",
+      "fail_condition": "정상적인 숫자 점수가 지정 범위를 벗어난다.",
+      "review_condition": "참고 조건 자체의 적절성에 이견이 있으면 사람이 검토한다. 숫자 누락·자료형 오류는 판정 불가다.",
+      "required_reference": [],
+      "rule": {
+        "operator": "number_range",
+        "path": "structured.meaning",
+        "min_parameter": "min",
+        "max_parameter": "max",
+        "include_minimum": true,
+        "include_maximum": true
+      },
+      "provenance": "제품 구조 설명용 합성 규칙. 업체 공식 기준의 복제가 아님."
+    },
+    {
+      "id": "DEMO-SC-FEEDBACK",
+      "version": "1.0.0",
+      "name": "채점 해설의 적절성",
+      "purpose": "업체의 채점 해설이 통역문의 실제 오류 또는 정상 상태를 제대로 설명하는지 확인한다.",
+      "category": "해설 정확성",
+      "method": "llm",
+      "pass_condition": "원문과 통역문을 대조한 기대 설명과 해설의 취지가 일치한다.",
+      "fail_condition": "명백한 오류를 정확하다고 하거나 정상 통역에 없는 오류를 지적한다.",
+      "review_condition": "해설이 너무 짧거나 모호하여 적절성을 확인하기 어렵다.",
+      "required_reference": [
+        "source_text",
+        "expected_feedback"
+      ],
+      "llm_rubric": "reference.source_text, input.translation, structured.comment를 대조한다. reference.expected_feedback은 확인해야 할 취지다. 표현의 완전 일치 대신 의미와 구체 오류 지적 여부를 판정한다.",
+      "provenance": "제품 구조 설명용 합성 기준. 업체 공식 기준이 아님."
+    }
+  ],
+  "samples": [
+    {
+      "id": "SC-DEMO-001",
+      "input": {
+        "scene_id": "DEMO-CLINIC-01",
+        "line_id": "DEMO-UTTERANCE-01",
+        "role": "doctor",
+        "language": "en",
+        "translation": "Your appointment is at 5 p.m."
+      },
+      "reference": {
+        "source_text": "예약은 오후 2시입니다.",
+        "expected_translation": "Your appointment is at 2 p.m.",
+        "error_type": "time_changed",
+        "expected_feedback": "오후 2시가 오후 5시로 바뀐 오류를 설명한다."
+      },
+      "checks": [
+        {
+          "criterion_id": "DEMO-SC-SCORE",
+          "criterion_version": "1.0.0"
+        },
+        {
+          "criterion_id": "DEMO-SC-FEEDBACK",
+          "criterion_version": "1.0.0"
+        }
+      ],
+      "metadata": {
+        "language": "en",
+        "source": "synthetic-product-example",
+        "tags": [
+          "예약시각",
+          "time_changed"
+        ]
+      },
+      "reference_by_criterion": {
+        "DEMO-SC-SCORE": {
+          "min": 0,
+          "max": 39
+        }
+      }
+    },
+    {
+      "id": "SC-DEMO-002",
+      "input": {
+        "scene_id": "DEMO-CLINIC-01",
+        "line_id": "DEMO-UTTERANCE-01",
+        "role": "doctor",
+        "language": "en",
+        "translation": "Your appointment is at 2 p.m."
+      },
+      "reference": {
+        "source_text": "예약은 오후 2시입니다.",
+        "expected_translation": "Your appointment is at 2 p.m.",
+        "error_type": "none",
+        "expected_feedback": "예약 시각을 정확히 전달한 정상 통역임을 설명한다."
+      },
+      "checks": [
+        {
+          "criterion_id": "DEMO-SC-SCORE",
+          "criterion_version": "1.0.0"
+        },
+        {
+          "criterion_id": "DEMO-SC-FEEDBACK",
+          "criterion_version": "1.0.0"
+        }
+      ],
+      "metadata": {
+        "language": "en",
+        "source": "synthetic-product-example",
+        "tags": [
+          "예약시각",
+          "none"
+        ]
+      },
+      "reference_by_criterion": {
+        "DEMO-SC-SCORE": {
+          "min": 80,
+          "max": 100
+        }
+      }
+    }
+  ]
+}

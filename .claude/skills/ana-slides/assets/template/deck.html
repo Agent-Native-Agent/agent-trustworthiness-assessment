@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deck</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../slide-kit.css">
+</head><body>
+<div id="deck"></div>
+<script src="../diagram-kit.js"></script>
+<script src="diagrams.js"></script>
+<!-- 개요: anahub.io "내 발표"와 같은 문법. 이 블록만 고치면 된다 -->
+<script type="text/markdown" id="outline">
+---
+title: 발표 제목
+subtitle: 한 줄 부제 — 무엇을 어떤 구조로
+speaker: 이름 · 소속 직함
+event: 행사명
+date: 2026-12-10
+logos: ../ana-logo.png, ../aifactory-logo.png
+brandlogo: ../ana-logo.png
+---
+@태그: 핵심어 1, 핵심어 2, 핵심어 3
+
+# 개요
+## 전체 구조
+업무는 각 ANA가 실행하고, 공통 서비스와 공통 의미 기준으로 연결
+@그림:overview
+
+::: 설명
+문서용 상세 설명. 발표 화면에는 나오지 않는다.
+:::
+
+# 1. 문제 정의
+기존 방식의 한계와 해결 과제
+## 기존 방식의 한계
+- **분산 시스템** 부서별 시스템과 데이터가 따로 존재
+- **수작업 연계** 엑셀 · 메일로 옮겨 적는 이중 입력
+- **변경 지연** 작은 화면 수정도 외주 · 개발 대기
+> 연구비 변경 한 건에 시스템 세 곳 수정
+
+## 결론
+업무는 분산, 연결 규약은 공유
+- **의미** 공통 의미 기준
+- **기능** 공통 서비스
+- **실행** 업무별 ANA
+</script>
+<script src="../deck.js"></script>
+</body></html>

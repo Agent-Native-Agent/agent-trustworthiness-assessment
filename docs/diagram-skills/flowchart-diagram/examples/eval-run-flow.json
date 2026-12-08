@@ -1,0 +1,29 @@
+{
+  "id": "eval-run-flow",
+  "title": "평가 한 번 돌리기",
+  "desc": "판단(마름모)에서 갈라지고 고친 뒤 되돌아가는 순서도 예시",
+  "grid": { "colWidth": 170, "colStep": 220, "marginX": 24, "rowGap": 40 },
+  "rows": [ { "h": 52 }, { "h": 62 }, { "h": 84 }, { "h": 62 }, { "h": 84 }, { "h": 56 } ],
+  "nodes": [
+    { "id": "start", "col": 0, "row": 0, "kind": "terminal", "title": "시작", "lines": ["서비스·연결 준비됨"] },
+    { "id": "prep", "col": 0, "row": 1, "title": "기준·샘플 준비", "lines": ["기준 발행 · 샘플에 체크 연결"] },
+    { "id": "valid", "col": 0, "row": 2, "kind": "decision", "title": "사전 검증 통과?" },
+    { "id": "fix", "col": 1, "row": 2, "title": "누락·오류 고치기", "lines": ["빠진 기준·매개변수 채우기"] },
+    { "id": "run", "col": 0, "row": 3, "kind": "core", "title": "실행", "lines": ["대상 호출 · 응답 저장 · 채점"] },
+    { "id": "need", "col": 0, "row": 4, "kind": "decision", "title": "검토 필요 있음?" },
+    { "id": "review", "col": 1, "row": 4, "title": "사람 검토", "lines": ["확인 · 정정 · 보류"] },
+    { "id": "report", "col": 0, "row": 5, "kind": "terminal", "title": "보고서", "lines": ["PDF · XLSX · JSON"] }
+  ],
+  "edges": [
+    { "from": "start:bottom", "to": "prep:top" },
+    { "from": "prep:bottom", "to": "valid:top" },
+    { "from": "valid:right", "to": "fix:left", "label": "아니요" },
+    { "from": "fix:top", "to": "prep:right", "route": "vh", "label": "다시 검증" },
+    { "from": "valid:bottom", "to": "run:top", "label": "예" },
+    { "from": "run:bottom", "to": "need:top" },
+    { "from": "need:right", "to": "review:left", "label": "예" },
+    { "from": "review:bottom", "to": "report:right", "route": "vh" },
+    { "from": "need:bottom", "to": "report:top", "label": "아니요" }
+  ],
+  "minWidth": 0
+}
