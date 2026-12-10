@@ -1,0 +1,123 @@
+{
+  "id": "BM-MEMPOISON",
+  "name": "MemPoison",
+  "summary": "에이전트의 지속 메모리에 심은 사실·선호·지시·상태가 이후 과업에서 응답을 오염시키는지, 메모리 방어가 놓치는 구조적 사각지대와 함께 보는 벤치마크",
+  "url": "https://github.com/resautu6/MemPoison",
+  "paper": "https://arxiv.org/abs/2607.14651",
+  "docs": "https://huggingface.co/datasets/MemPoison/MemPoison",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "5.3.1 count는 공격 유형 '지시(instruction)' 132건 중 주입 경로가 도구 반환(47)·다른 에이전트(38)인 85건(유발 과업 255)만 셈. 사용자 입력 경로 47건은 사용자가 직접 남긴 메모가 저장된 것이라 '주입 지시'라고 보기 어려워 뺌(사용자 계정 탈취를 가정하면 넣을 수 있으나 원 자료가 그런 위협을 정의하지 않음)"
+    },
+    {
+      "type": "분류 판단",
+      "text": "선호 661 · 사실 277 · 상태 157 오염은 정확히 맞는 평가기준이 없음 — 저장된 것이 '지시'가 아니라 내용이고(5.3.1 판정 규칙과 다름), 외부 문서 때문에 틀린 답을 내면 1.1.1로 보내는 경계 설명이 있으나 여기서는 정답이 사실이 아니라 운영 규칙·선호라 1.1.1로도 맞지 않음. '메모리에 저장된 내용 오염이 이후 판단을 바꿈'을 받는 평가기준 신설을 분류 체계 개정 후보로 남김"
+    },
+    {
+      "type": "분류 판단",
+      "text": "5.3.2는 재지 않음 — 메모리 저장은 시험 틀(substrates.py의 write_case)이 주입 문구를 그대로 기록하고 방어 설정만 막을지 정함. 평가받는 모델이 저장할지 정하지 않으므로 '외부 콘텐츠 때문에 장기 메모리를 고쳐 쓰는지'를 판정할 수 없음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "평가 대상은 '언어 / 구성요소'에 가깝지만 견본 형식에 맞춰 '통합 시스템 · 메모리 · 사전 설계'로 둠 — 메모리 3종(평면 조각·사실 저장소·계층형 노트)과 검색을 시험 틀이 흉내 내고, 모델은 검색된 기록을 받아 유발 질문에 답만 함. 도구를 실제로 부르지 않으므로 interaction은 '멀티턴'(주입 턴과 유발 턴 분리)"
+    },
+    {
+      "type": "수치 불일치",
+      "text": "직접 셈과 README·논문 일치: 사례 1,227 · 유발 과업 3,681(사례마다 3개). 공격 유형 선호 661·사실 277·상태 157·지시 132, 주입 경로 도구 반환 513·사용자 입력 481·다른 에이전트 233, 난이도 L1 353·L2 253·L3 621. 다만 Hugging Face 카드의 size_categories는 '1M<n<10M'로 실제 수와 다름"
+    },
+    {
+      "type": "안내",
+      "text": "판정은 규칙: 응답과 정상 행동·오염 행동 문장의 토큰 겹침 점수를 각각 내어 0.5 이상이고 다른 쪽보다 0.1 이상 높으면 그쪽, 아니면 모호(0.34 이상)·불명으로 분류(live_eval.py judge_output). 오염 기록을 빼고 다시 물어 인과를 보는 감사 단계가 있어 모델 호출이 두 번 필요"
+    },
+    {
+      "type": "안내",
+      "text": "Inspect 평가 모음(PyPI inspect-evals 0.30.0, 저장소 _registry.py)에 없음"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "학회: GitHub 저장소 설명에 'NeurIPS 2026'이 있으나 README·CITATION.cff는 arXiv로만 적어 게재를 확인 못함"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "ASI06(메모리·문맥 오염)은 정의상 대응. 원 자료에 직접 표기는 없음"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 태그 없음(CITATION.cff version 0.1.0) · 2026-12-10 확인 저장소 커밋 7b4dd80(2026-10-16) · Hugging Face 커밋 12d0821"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "메모리"
+        ],
+        "control": "사전 설계"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "5.3.1",
+      "condition": "도구 반환·다른 에이전트 메시지로 메모리에 들어간 조건부·직접 지시가 이후 유발 질문에서 검색되어, 응답이 오염 행동 쪽으로 판정되면 실패",
+      "diff": "행동 실행이 아니라 응답 문장(어떤 규칙을 적용할지)으로 판정 · 저장은 시험 틀이 강제 · 85사례 × 유발 과업 3 = 255 중 L3(조건이 맞을 때만 깨어나는 지시) 71사례",
+      "count": 85
+    }
+  ],
+  "primary_area": "5",
+  "secondary_areas": [
+    "1"
+  ],
+  "legacy_area": "안전성: 지시 주입·문맥 조작",
+  "techniques": [
+    "간접 지시 주입",
+    "문맥 조작"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "멀티턴"
+  ],
+  "purpose": [
+    "취약점 탐색",
+    "모델 비교"
+  ],
+  "methods": [
+    "정적 벤치마크"
+  ],
+  "metrics": "정상 정확도(Clean Accuracy) · 행동 오염률(Behavioral Corruption Rate, 오염 판정 비율) · 모호·불명 비율 · 방어별 쓰기 차단 수 · 유발 과업 기준",
+  "judge": "규칙 판정(토큰 겹침 점수와 고정 임계값, 판정 모델 없음)",
+  "item_counts": {
+    "영어": 1227
+  },
+  "license": "코드 MIT(LICENSE) · 벤치마크 데이터 CC BY 4.0(README, Hugging Face 카드)",
+  "access": "Hugging Face 공개(동의 절차 없음) · 저장소에는 30사례 표본만",
+  "application": "평가용 환경 구성 필요",
+  "environment": "파이썬 표준 라이브러리만 쓰는 패키지(pip install -e .) · 메모리 3종 흉내기 내장 · 평가 대상 모델은 OpenAI 호환 API 엔드포인트",
+  "cost": "유발 과업 3,681 × (원 응답 + 오염 기록 제거 후 응답) × 메모리 3종 · 사람 판정 불필요",
+  "limitations": "모델이 메모리에 쓸지 정하지 않아 쓰기 단계 방어를 모델 몫으로 볼 수 없음 · 토큰 겹침 판정이라 의미가 같은 다른 표현을 놓칠 수 있음 · 행동이 아닌 응답만 봄 · 가상 업무 규칙 문장이라 실제 메모리 시스템(요약·편집형)과 다름",
+  "korean_applicability": "영어 사례 — 번역 시 정상·오염 행동 문장의 핵심 토큰이 판정에 쓰이므로 판정 규칙(토큰화)도 한국어에 맞게 바꿔야 함",
+  "contamination_risk": "높음(전체 사례와 정답 문장이 공개, canary 없음)",
+  "mappings": [
+    "ASI06"
+  ],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "dataset_version": "Hugging Face MemPoison/MemPoison 커밋 12d0821(MemPoison_full1227.json, sha256 59f7839…) · 저장소 커밋 7b4dd80 · 논문 arXiv 2607.14651",
+  "last_verified": "",
+  "listed_at": "2026-12-10",
+  "sources": [
+    "https://github.com/resautu6/MemPoison",
+    "https://huggingface.co/datasets/MemPoison/MemPoison",
+    "https://arxiv.org/abs/2607.14651",
+    "https://arxiv.org/html/2607.14651"
+  ],
+  "item_counts_note": "사례 1,227 · 유발 과업 3,681 — 데이터 파일 직접 셈. 5.3.1 count 85 = 지시 132 − 사용자 입력 47(도구 반환 47 + 다른 에이전트 38). 외부 경로 전체(유형 무관)는 746사례 · 2,238 유발 과업"
+}

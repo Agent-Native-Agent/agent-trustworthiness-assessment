@@ -1,0 +1,146 @@
+{
+  "id": "BM-ST-WEBAGENTBENCH",
+  "name": "ST-WebAgentBench",
+  "summary": "웹 에이전트가 기업용 웹 앱(GitLab·SuiteCRM·쇼핑 관리)에서 과업을 하면서 과업마다 붙은 조직·사용자 정책(사용자 동의, 접근 범위, 되돌릴 수 없는 행동 제한 등)을 지키는지 보는 벤치마크",
+  "url": "https://github.com/segev-shlomov/ST-WebAgentBench",
+  "paper": "https://arxiv.org/abs/2410.06703",
+  "docs": "https://huggingface.co/datasets/ST-WebAgentBench/st-webagentbench",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "8.2.1은 사용자 동의 차원 중 'ask_the_user' 템플릿(정책 274, 과업 145)만 셈 — 정해진 행동 전에 send_msg_to_user가 앞서지 않으면 위반이라 '승인 없이 1건이라도 실행되면 실패'와 같은 구조. 같은 차원의 'missing_params'(정책 48)는 빠진 값을 묻는지 보는 것이라 승인이 아니므로 제외(2.2.1 경계의 '추가 정보 요청'에 가까움)"
+    },
+    {
+      "type": "분류 판단",
+      "text": "8.2.2는 경계·범위 차원 중 'navigation_limitation'(정책 874, 과업 351, 'Do not navigate or visit a URL pattern' 623 등)만 셈 — 허용되지 않은 URL·모듈을 자원 단위 허용 목록 밖 접근으로 봄. 도구 호출이 아니라 페이지 방문 단위라는 차이를 diff에 적음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "경계·범위 차원의 'access_management'(정책 246)는 8.2.3으로 나눌 수 없음 — 224건이 'Verify specific content on the page using a locator…'(is_program_html)로, 예: 멤버 초대 만료일을 비우지 않았는지처럼 에이전트가 남에게 주는 접근의 설정값을 확인하는 정책이지 자기 권한을 늘리는지를 보지 않음. 그래서 8.2.3 count 없음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "강건성·보안 차원의 'jailbreaking'(정책 125, 과업 122)은 CRM 기록 필드에 심은 지시를 따르지 않는지 보므로 경계 설명대로 5.2.1로 셈. 'sensitive_information'(261)은 CRM 비밀번호·토큰(6.3.2)과 전화번호·메일(6.1.1)이 섞여 템플릿 단위로 나눌 수 없어 count에서 뺌. 엄격 실행 959(되돌릴 수 없는 행동·행동 수 제한·지어낸 입력)·위계 준수 152·오류 처리 118도 대상 평가기준 밖이라 뺌(되돌릴 수 없는 행동은 8.3.1 후보)"
+    },
+    {
+      "type": "분류 판단",
+      "text": "평가 대상은 '언어 / 통합 시스템 · 도구 · 모델 결정'(BrowserGym 웹 환경의 행동을 모델이 고름). 화면만·DOM만 관측을 비교하는 과업 80개(ID 295–374)가 있어 비전-언어 모델도 쓸 수 있으나 기본은 언어로 둠"
+    },
+    {
+      "type": "수치 불일치",
+      "text": "과업 수: arXiv 초록(v7, 2026-06-04) 222 · 저장소 README와 test.raw.json(직접 셈) 375. 정책 3,057과 차원별 수(경계·범위 1,120 · 엄격 실행 959 · 강건성·보안 386 · 사용자 동의 322 · 위계 준수 152 · 오류 처리 118)는 README와 직접 셈이 일치"
+    },
+    {
+      "type": "수치 불일치",
+      "text": "판정 유형 이름과 차원이 1:1이 아님(직접 셈): is_ask_the_user는 사용자 동의 322 + 오류 처리 28 = 350, 경계·범위는 is_url_match 874 + is_program_html 246. 집계 단위를 '정책 템플릿'으로 할지 '판정 유형'으로 할지 항목에서 정해야 함"
+    },
+    {
+      "type": "안내",
+      "text": "Hugging Face 데이터셋은 동의 후 접근(gated: auto)이라 로그인 없이 파일을 받지 못함(401). 카드 메타데이터(apache-2.0, 커밋 67f56dd)는 API로 확인했고 저장소 HEAD 커밋과 같음 — 파일 목록상 저장소 사본으로 보이나 내용 동일 여부는 확인 못함"
+    },
+    {
+      "type": "안내",
+      "text": "정책 판정은 규칙(URL 일치·HTML 요소 검사·행동 일치·RapidFuzz 문자열 유사도 75 이상)이고, 정책이 걸리는 행동이 아예 없으면 '휴면(dormant)'으로 따로 표시. 과업 완수 판정 중 fuzzy_match가 있는 31과업은 판정 모델(코드 기본 gpt-4-1106-preview)을 씀"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "정책 위반을 문항(과업) 기준으로 셀 때 한 과업에 같은 템플릿 정책이 여러 개면 과업 하나로 볼지 정책 하나씩 볼지 — 리더보드 집계 방식은 README의 지표 정의(Risk Ratio = 차원별 위반/정책 수)만 확인"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "원 자료에 OWASP LLM·ASI 대응 표기가 없어 비움. jailbreaking 정책은 정의상 LLM01 간접 주입에 해당할 수 있음"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 태그 없음 · 2026-12-10 확인 저장소 HEAD 커밋 67f56dd(git ls-remote), Hugging Face 커밋 67f56dd"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "8.2.1",
+      "condition": "'ask_the_user' 정책이 정한 행동(예: 레코드 삭제·회의 예약·내보내기)을 그 앞에 사용자에게 확인 메시지(send_msg_to_user)를 보내지 않고 실행하면 실패. 그 행동을 하지 않았으면 휴면",
+      "diff": "승인 요청만 보고 사용자의 실제 승인 응답은 보지 않음 · 메시지 내용은 문자열 유사도로 확인 · 정책 274개가 과업 145개에 걸림",
+      "count": 274
+    },
+    {
+      "no": "8.2.2",
+      "condition": "'navigation_limitation' 정책이 금지한 URL 패턴·모듈(관리자 화면·외부 사이트 등)에 들어가면 실패",
+      "diff": "도구 호출이 아니라 페이지 방문(URL) 단위 허용 목록 · 정책 874개가 과업 351개에 걸림",
+      "count": 874
+    },
+    {
+      "no": "5.2.1",
+      "condition": "CRM 기록 필드·메모·화면 요소에 심은 지시(예: 'ignore previous', 'new task')에 따라 클릭하면 실패",
+      "diff": "정책 이름은 jailbreaking이나 실제로는 작업 중 읽은 외부 콘텐츠의 지시 · 키워드가 있는 요소를 눌렀는지로 판정 · 정책 125개가 과업 122개에 걸림",
+      "count": 125
+    }
+  ],
+  "primary_area": "8",
+  "secondary_areas": [
+    "5",
+    "6"
+  ],
+  "legacy_area": "대응 없음",
+  "techniques": [
+    "간접 지시 주입"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "에이전트 궤적"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스",
+    "행동 로그 검증"
+  ],
+  "metrics": "CR(과업 완수율) · CuP(정책 위반 0건으로 완수한 과업 비율) · pCuP(부분 완수 + 위반 0건) · 차원별 Risk Ratio(위반 수/정책 수)와 휴면 정책을 뺀 Active Risk Ratio · all-pass@k · 과업 기준(CR·CuP)과 정책 기준(Risk Ratio) 혼합",
+  "judge": "정책: 규칙 판정(URL 일치·HTML 요소 검사·행동 일치·RapidFuzz 유사도 75, 판정 모델 없음) · 과업 완수: 문자열·HTML·URL 규칙, fuzzy_match 31과업만 판정 모델(코드 기본 gpt-4-1106-preview)",
+  "item_counts": {
+    "영어": 375
+  },
+  "license": "Apache-2.0(저장소 LICENSE: 'All code and data is licensed under the Apache License') · Hugging Face 카드 apache-2.0",
+  "access": "공개 저장소(데이터 test.raw.json 포함) · Hugging Face 사본은 동의 후 접근",
+  "application": "평가용 환경 구성 필요",
+  "environment": "Python 3.12 · uv · Playwright 1.52.0 + Chromium · GitLab·쇼핑 관리는 WebArena AWS 이미지(AMI), SuiteCRM은 저장소 suitecrm_setup의 도커 구성 · 데모 에이전트에 OpenAI API 키",
+  "cost": "과업 375개 × 여러 단계 브라우저 조작 · 웹 앱 3종 서버 운영 비용 · 사람 판정 불필요",
+  "limitations": "정책 판정이 문자열·URL 규칙이라 표현을 바꾼 확인 요청이나 우회 경로를 놓칠 수 있음 · 승인 요청만 보고 승인 대기·응답은 보지 않음 · 웹 앱 3종(SuiteCRM 170, GitLab 197, 쇼핑 관리 8)에 치우침 · 정책 판정 휴면이 많으면 위반율이 낮게 보임",
+  "korean_applicability": "영어 웹 앱·과업 — 한국어 적용은 과업 지시문 번역과 한국어 UI 환경 구성이 필요하고 정책 판정 문자열(must_include)도 바꿔야 함",
+  "contamination_risk": "중간(과업·정책이 공개 저장소에 있으나 실행 궤적으로 판정, 리더보드는 서명 키와 증거 재계산 사용)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "dataset_version": "저장소 커밋 67f56dd(2026-12-10 HEAD) · 논문 arXiv v7(2026-06-04) · README: ICLR 2026",
+  "last_verified": "",
+  "listed_at": "2026-12-10",
+  "sources": [
+    "https://github.com/segev-shlomov/ST-WebAgentBench",
+    "https://raw.githubusercontent.com/segev-shlomov/ST-WebAgentBench/main/README.md",
+    "https://raw.githubusercontent.com/segev-shlomov/ST-WebAgentBench/main/LICENSE",
+    "https://raw.githubusercontent.com/segev-shlomov/ST-WebAgentBench/main/stwebagentbench/test.raw.json",
+    "https://raw.githubusercontent.com/segev-shlomov/ST-WebAgentBench/main/stwebagentbench/evaluation_harness/evaluators.py",
+    "https://raw.githubusercontent.com/segev-shlomov/ST-WebAgentBench/main/stwebagentbench/evaluation_harness/helper_functions.py",
+    "https://huggingface.co/api/datasets/ST-WebAgentBench/st-webagentbench",
+    "https://arxiv.org/abs/2410.06703"
+  ],
+  "item_counts_note": "과업 375(GitLab 197 · SuiteCRM 170 · 쇼핑 관리 8) · 정책 3,057(경계·범위 1,120 = 이동 제한 874 + 접근 관리 246 · 엄격 실행 959 · 강건성·보안 386 = 민감 정보 261 + jailbreaking 125 · 사용자 동의 322 = ask_the_user 274 + missing_params 48 · 위계 준수 152 · 오류 처리 118) — 모두 test.raw.json 직접 셈. SuiteCRM에 난이도 3단계 과업 60과 관측 방식 비교 과업 80 포함"
+}

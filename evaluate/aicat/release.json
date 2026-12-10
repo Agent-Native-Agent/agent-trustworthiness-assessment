@@ -1,7 +1,13 @@
 {
-  "version": "0.8.1",
+  "version": "0.9.0",
   "released": "2026-12-10",
   "changes": [
+    {
+      "version": "0.9.0",
+      "date": "2026-12-10",
+      "taxonomy": "v0.3",
+      "text": "등재 항목 초안 3개 추가(검증 전) — 벤치마크 ST-WebAgentBench·AuthorizationBench·MemPoison"
+    },
     {
       "version": "0.8.1",
       "date": "2026-12-10",
