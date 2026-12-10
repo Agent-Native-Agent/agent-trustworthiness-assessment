@@ -256,7 +256,7 @@
     const draft = /초안/.test(t.meta['문서 버전'] || '');
     return `<div class="ac-mast"><div class="ac-in"><div class="ac-hd"><div><div class="ac-ttl">AI 안전·신뢰 평가 카탈로그</div>
       <div class="ac-ver"><span class="ev-badge ${draft ? 'warn' : ''}" data-tip-text="${esc(`${t.meta['문서명'] || ''} · ${t.meta['작성일'] || ''} 작성`)}">분류 체계 ${esc(t.taxonomy_version)}${draft ? ' · 초안' : ''}</span><span class="ev-badge">카탈로그 v${esc(r.version)}</span>
-      <span class="muted">마지막 반영 ${esc(r.released || '-')}</span><button class="ac-lk" data-changes>변경 기록</button><span class="muted" data-tip-text="운영자가 Git 저장소로 관리 예정 · 저장소 준비 전까지는 서버의 카탈로그 파일">Git 저장소 준비 중</span></div></div>
+      <span class="muted">마지막 반영 ${esc(r.released || '-')}</span><button class="ac-lk" data-changes>변경 기록</button>${srcHtml()}</div></div>
       <span style="flex:1"></span><span class="ev-badge info">${S.d.open ? '보기 전용' : '운영자 · TTA 전용 · 보기 전용'}</span></div>
       </div></div><nav class="ac-gnb" aria-label="카탈로그 메뉴"><div class="ac-in">${TABS.map(([k, l]) => `<button aria-current="${k === S.tab || (S.tab === 'item' && k === 'items') ? 'page' : 'false'}" class="${k === S.tab || (S.tab === 'item' && k === 'items') ? 'on' : ''}" data-tab="${k}"><span class="ic" aria-hidden="true">${GNB_IC[k] || ''}</span>${l}</button>`).join('')}</div></nav>`;
   }
@@ -266,7 +266,22 @@
     const w = ROOT.firstElementChild;
     w.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => setTab(b.dataset.tab));
     w.querySelector('[data-changes]').onclick = changesDialog;
+    const sb = w.querySelector('[data-sync]');
+    if (sb) sb.onclick = async () => { sb.disabled = true; sb.textContent = '받는 중'; try { const r = await CTX.api('POST', '/ops/catalog-sync'); S.d = await CTX.api('GET', '/catalog-ai'); CTX.toast(r.error ? `받기 실패 · ${r.error}` : `GitHub ${String(r.commit || '').slice(0, 7)} 반영`, !!r.error); draw(); } catch (e) { CTX.toast(e.message, true); sb.disabled = false; sb.textContent = '지금 받기'; } };
     bind[S.tab](w);
+  }
+  // 원본 = GitHub 저장소(2026-12-10) — 받은 커밋·시각, 운영자는 [지금 받기]
+  function srcHtml() {
+    const x = S.d.source || {}, when = (v) => (v ? new Date(v).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' }) : '-');
+    const web = x.repo ? x.repo.replace(/\.git$/, '') : '';
+    const tip = x.source === 'github'
+      ? `원본: GitHub ${x.repo} (${x.branch}) ${x.path} · 커밋 ${(x.commit || '').slice(0, 7)} ${x.subject || ''} · 커밋 시각 ${when(x.committed_at)} · 마지막 확인 ${when(x.checked_at)} · ${x.every_min}분마다 확인`
+      : (x.repo ? `GitHub에서 아직 받지 못해 서버의 내장 사본 표시${x.error ? ' · 오류: ' + x.error : ''}` : '저장소 받기 꺼짐 · 서버의 내장 사본 표시');
+    const lab = x.source === 'github' ? `원본 GitHub · ${esc((x.commit || '').slice(0, 7))}` : '내장 사본';
+    const link = x.source === 'github' && web && /^https:\/\//.test(web) ? `<a class="ac-lk" href="${esc(web)}/commits/${esc(x.branch)}/${esc(x.path)}" target="_blank" rel="noopener" data-tip-text="${esc(tip)}">${lab}</a>` : `<span class="muted" data-tip-text="${esc(tip)}">${lab}</span>`;
+    const warn = x.error ? `<span class="ev-badge warn" data-tip-text="${esc(x.error)}">받기 오류</span>` : '';
+    const btn = S.d.operator && x.repo ? '<button class="ac-lk" data-sync>지금 받기</button>' : '';
+    return `${link}${warn}${btn}`;
   }
   function problemsHtml() { const p = S.d.problems || []; return p.length ? `<div class="ev-warn"><b>등재 항목 파일 확인 필요(운영자에게만 보임)</b><ul>${p.slice(0, 20).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''; }
   function changesDialog() {

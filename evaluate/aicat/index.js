@@ -1,14 +1,19 @@
 'use strict';
 // evaluate/aicat/index.js — AI 안전·신뢰 평가 카탈로그(2026-12-09 지시). 업체용 화면 로고 메뉴의 '카탈로그'.
 //  · 볼 수 있는 사람: 운영자 + 카탈로그 열람 목록(<데이터>/catalog-viewers.json {"emails":[…]}, TTA 담당자 — 운영자가 정함)
-//  · 보기 전용. 고치는 것은 운영자가 Git으로(저장소는 준비 중 — 그때까지 이 폴더의 파일)
+//  · 보기 전용. 원본 = GitHub 저장소의 evaluate/aicat(2026-12-10 지시 "GitHub을 원본으로"). 서버는 <데이터>/catalog-repo에
+//    얕은 클론으로 받아 그 파일을 읽는다(10분마다 · 운영자 [지금 받기]). 받기 전이거나 받은 파일이 깨졌으면 이 폴더의 내장 사본.
+//    ANA_CATALOG_REPO(저장소 주소, 'off'면 받지 않음) · ANA_CATALOG_BRANCH(main) · ANA_CATALOG_SYNC_MIN(10)
 //  · 분류 체계 = taxonomy.json(build.cjs가 taxonomy-v*.md에서 만듦), 카탈로그 판 = release.json, 등재 항목 = items/*.json(6.2·6.3절 스키마)
 //  · 기존 평가 서비스의 공통 표준 평가부문·평가영역(evaluate/catalog.js)·서비스와는 연결하지 않는다(지시 "지금 서비스와의 관계는 아직 맺지마")
 const fs = require('node:fs');
+const { execFile } = require('node:child_process');
 const path = require('node:path');
 const X = require('../xlsx.js');
 
-const DIR = __dirname;
+const BUILTIN = __dirname;   // 내장 사본(받기 전·받은 파일이 깨졌을 때)
+const DEFAULT_REPO = 'https://github.com/Agent-Native-Agent/agent-trustworthiness-assessment.git';
+const SUB = 'evaluate/aicat';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 
@@ -21,7 +26,7 @@ function columnOf(t) {
   return 'LLM';
 }
 
-function createAicat({ dataDir, isOperator = () => false, audit = () => {}, HttpError }) {
+function createAicat({ dataDir, isOperator = () => false, audit = () => {}, HttpError, env = process.env, sync: autoSync = true, log = console }) {
   const VFILE = path.join(dataDir, 'catalog-viewers.json');
   const bad = (msg, code = 400) => new HttpError(code, msg);
   let vcache = null, vmt = 0;
@@ -34,9 +39,59 @@ function createAicat({ dataDir, isOperator = () => false, audit = () => {}, Http
   const canView = (email) => isOperator(email) || isOpen() || viewers().includes(String(email || '').toLowerCase());
   const need = (email) => { if (!canView(email)) throw bad('찾을 수 없음', 404); };
 
+  // ---- 원본(GitHub) 받기 ----
+  const REPO = String(env.ANA_CATALOG_REPO == null ? DEFAULT_REPO : env.ANA_CATALOG_REPO).trim();
+  const OFF = !REPO || REPO === 'off';
+  const BRANCH = String(env.ANA_CATALOG_BRANCH || 'main').trim();
+  const EVERY = Math.max(1, Number(env.ANA_CATALOG_SYNC_MIN) || 10) * 60000;
+  const RDIR = path.join(dataDir, 'catalog-repo');
+  const RSUB = path.join(RDIR, ...SUB.split('/'));
+  const SFILE = path.join(dataDir, 'catalog-sync.json');
+  let st = readJson(SFILE, {});   // {commit, committed_at, subject, synced_at, checked_at, error, error_at}
+  const saveSt = () => { try { fs.writeFileSync(SFILE, JSON.stringify(st, null, 2)); } catch {} };
+  const git = (args, cwd, ms = 120000) => new Promise((res, rej) => execFile('git', args, { cwd, timeout: ms, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, maxBuffer: 4 << 20 }, (e, out, err) => (e ? rej(new Error(String(err || e.message).trim().split('\n').slice(-1)[0] || e.message)) : res(String(out).trim()))));
+  let running = null;
+  function syncNow(by = 'timer') {
+    if (OFF) return Promise.resolve(status());
+    if (running) return running;
+    running = (async () => {
+      const prev = st.commit || '';
+      try {
+        if (!fs.existsSync(path.join(RDIR, '.git'))) {
+          fs.rmSync(RDIR, { recursive: true, force: true });
+          await git(['clone', '--depth', '1', '--branch', BRANCH, '--filter=blob:none', '--sparse', REPO, RDIR], dataDir);
+          await git(['sparse-checkout', 'set', SUB], RDIR);
+        } else {
+          await git(['remote', 'set-url', 'origin', REPO], RDIR);
+          await git(['fetch', '--depth', '1', 'origin', BRANCH], RDIR);
+          await git(['reset', '--hard', 'FETCH_HEAD'], RDIR);
+        }
+        const [commit, at, subject] = (await git(['log', '-1', '--format=%H%n%cI%n%s'], RDIR)).split('\n');
+        st = { ...st, commit, committed_at: at, subject: (subject || '').slice(0, 200), checked_at: new Date().toISOString(), error: null, error_at: null };
+        if (commit !== prev) { st.synced_at = st.checked_at; audit(by === 'timer' ? 'ana' : by, 'aicat.sync', `${prev.slice(0, 7) || '-'} → ${commit.slice(0, 7)}`); }
+      } catch (e) {
+        st = { ...st, checked_at: new Date().toISOString(), error: String(e.message || e).slice(0, 300), error_at: new Date().toISOString() };
+        log.error && log.error('[aicat] 카탈로그 받기 실패:', st.error);
+      }
+      saveSt();
+      return status();
+    })().finally(() => { running = null; });
+    return running;
+  }
+  let timer = null;
+  if (autoSync && !OFF) { setTimeout(() => syncNow('timer'), 3000).unref?.(); timer = setInterval(() => syncNow('timer'), EVERY); timer.unref?.(); }
+  // 읽을 폴더: 받은 사본(분류 체계 파일이 읽히면) → 아니면 내장 사본
+  function srcDir() { return !OFF && readJson(path.join(RSUB, 'taxonomy.json'), null) ? RSUB : BUILTIN; }
+  function status() {
+    const dir = srcDir();
+    return { source: dir === RSUB ? 'github' : 'builtin', repo: OFF ? null : REPO.replace(/\/\/[^@/]*@/, '//'), branch: BRANCH, path: SUB, every_min: EVERY / 60000,
+      commit: st.commit || null, committed_at: st.committed_at || null, subject: st.subject || null, synced_at: st.synced_at || null, checked_at: st.checked_at || null, error: st.error || null, error_at: st.error_at || null };
+  }
+
   // 파일이 바뀌면 다시 읽는다(분류 체계·판·항목)
   let cache = null, sig = '';
   function stamp() {
+    const DIR = srcDir();
     const fsx = ['taxonomy.json', 'release.json'].map((f) => path.join(DIR, f));
     const idir = path.join(DIR, 'items');
     let items = []; try { items = fs.readdirSync(idir).filter((f) => f.endsWith('.json')).map((f) => path.join(idir, f)); } catch {}
@@ -45,7 +100,9 @@ function createAicat({ dataDir, isOperator = () => false, audit = () => {}, Http
   function load() {
     const s = stamp();
     if (cache && s === sig) return cache;
-    const tax = readJson(path.join(DIR, 'taxonomy.json'), null);
+    let DIR = srcDir();
+    let tax = readJson(path.join(DIR, 'taxonomy.json'), null);
+    if (!tax || !Array.isArray(tax.majors)) { DIR = BUILTIN; tax = readJson(path.join(DIR, 'taxonomy.json'), null); }
     if (!tax) throw bad('분류 체계 파일 없음', 500);
     const rel = readJson(path.join(DIR, 'release.json'), { version: '0.0.0', released: '', changes: [] });
     const crit = new Map(); for (const m of tax.majors) for (const c of m.criteria) crit.set(c.no, { ...c, major: m.no });
@@ -69,7 +126,7 @@ function createAicat({ dataDir, isOperator = () => false, audit = () => {}, Http
   function data(email) {
     need(email);
     const { tax, rel, items, problems } = load();
-    return { taxonomy: tax, release: rel, items, problems: isOperator(email) ? problems : [], operator: !!isOperator(email), open: isOpen() };
+    return { taxonomy: tax, release: rel, items, problems: isOperator(email) ? problems : [], operator: !!isOperator(email), open: isOpen(), source: status() };
   }
   // 지금 걸러진 등재 항목을 XLSX로(화면이 고른 id 목록)
   function exportItems(email, { ids } = {}) {
@@ -108,7 +165,10 @@ function createAicat({ dataDir, isOperator = () => false, audit = () => {}, Http
     audit(email, 'aicat.viewer.remove', e);
     return listViewers(email);
   }
-  return { canView, data, exportItems, listViewers, addViewer, removeViewer, columnOf };
+  // 운영자: 지금 받기
+  async function syncRequest(email) { if (!isOperator(email)) throw bad('찾을 수 없음', 404); if (OFF) throw bad('카탈로그 저장소 받기 꺼짐(ANA_CATALOG_REPO=off)'); return syncNow(email); }
+  const stop = () => { if (timer) clearInterval(timer); };
+  return { canView, data, exportItems, listViewers, addViewer, removeViewer, columnOf, syncNow, syncRequest, status, stop };
 }
 
 module.exports = { createAicat, columnOf };

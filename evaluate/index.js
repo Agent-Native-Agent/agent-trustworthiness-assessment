@@ -38,7 +38,7 @@ function createEvalApi({ dataDir, who, isOperator = () => false, csrfOk, sendJso
   const io = createIO(store, svc, runs, { dataDir });
   const files = createFiles(store, { dataDir, HttpError, limits: fileLimits, freeBytes });   // 운영자 파일함
   const ops = createOps(store, { runner, files, HttpError, dataDir, operatorsFile, envOperators, raiseRequest, log, diskStat, errors });   // 운영 관리(현황판·고객사·실행 감시·…)
-  const aicat = createAicat({ dataDir, isOperator, HttpError, audit: (by, action, target) => store.audit('', by, action, target, '') });
+  const aicat = createAicat({ dataDir, isOperator, HttpError, audit: (by, action, target) => store.audit('', by, action, target, ''), sync: watch, log });   // 원본 = GitHub(2026-12-10) — 시험(watch:false)은 받지 않음
   if (watch) ops.startWatch();
   setTimeout(() => { try { runner.recover(); } catch (e) { log.error('[eval] recover', e); } onGraph(); }, 500);
 
@@ -149,6 +149,7 @@ function createEvalApi({ dataDir, who, isOperator = () => false, csrfOk, sendJso
   // 카탈로그(보기 전용) — 운영자·열람 목록만, 그 밖에는 404
   route('GET', '/catalog-ai', ({ email }) => aicat.data(email));
   route('POST', '/catalog-ai/export', ({ email, body }) => ({ $file: aicat.exportItems(email, body || {}), type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', name: `ai-eval-catalog-items-${new Date().toISOString().slice(0, 10)}.xlsx` }));
+  route('POST', '/ops/catalog-sync', ({ email }) => aicat.syncRequest(email));   // 카탈로그 원본(GitHub) 지금 받기 — 운영자
   route('GET', '/ops/catalog-viewers', ({ email }) => aicat.listViewers(email));
   route('POST', '/ops/catalog-viewers', ({ email, body }) => aicat.addViewer(email, body || {}));
   route('DELETE', '/ops/catalog-viewers/:who', ({ email, m }) => aicat.removeViewer(email, decodeURIComponent(m.who)));

@@ -12,8 +12,29 @@
 | `items/*.json` | 등재 항목. 한 파일에 항목 하나(분류 기준안 6.2절 벤치마크 · 6.3절 평가 도구 스키마) |
 | `examples/` | 항목 형식 예시(화면에 나오지 않음) |
 
+## 원본과 변경 절차
+
+**원본은 GitHub 저장소 [Agent-Native-Agent/agent-trustworthiness-assessment](https://github.com/Agent-Native-Agent/agent-trustworthiness-assessment)의 `evaluate/aicat/`** 이다(2026-12-10 지시). 카탈로그의 모든 변경은 이 저장소의 커밋으로 하고, 변경 이력은 커밋 이력이 된다.
+
+1. 저장소에서 파일을 고친다 — GitHub 웹에서 바로 고치거나, 브랜치를 만들어 PR로 검토받은 뒤 `main`에 합친다.
+   - 항목 등재·수정: `items/<id>.json`
+   - 항목 검증 완료: 그 파일의 `review`를 빼고 `last_verified`를 채움
+   - 분류 체계 개정: 새 `taxonomy-v<판>.md`를 두고 `node evaluate/aicat/build.cjs evaluate/aicat/taxonomy-v<판>.md`로 `taxonomy.json`을 다시 만듦
+   - 언제나: `release.json`의 판(`version`)·날짜(`released`)·변경 기록(`changes`)을 올림
+2. 커밋 메시지에 무엇을 왜 바꿨는지 적는다(예: `카탈로그 0.8.2 — BM-XSTEST 검증 완료`).
+3. 서버는 `main`의 `evaluate/aicat/`를 10분마다 받아 반영한다. 바로 반영하려면 카탈로그 화면의 **[지금 받기]**(운영자). 화면 머리의 '원본 GitHub · <커밋>'을 누르면 이 폴더의 커밋 이력이 열린다.
+
+변경 이력은 세 곳에서 본다: 커밋 이력(누가·언제·어느 줄), `release.json`의 변경 기록(판 단위 요약 — 화면 [변경 기록]), 항목 파일의 검증 상태(`review`·`last_verified`). 서버가 새 커밋을 받을 때마다 감사 기록 `aicat.sync`(이전 커밋 → 새 커밋)가 남는다.
+
+서버 동작:
+
+- `<데이터>/catalog-repo`에 저장소를 얕게(`evaluate/aicat`만) 받아 그 파일을 읽는다. 받은 상태는 `<데이터>/catalog-sync.json`.
+- 아직 받지 못했거나 받은 `taxonomy.json`이 깨졌으면 이 폴더(서버에 설치된 코드와 함께 온 사본)를 보여 준다. 받기 오류는 화면 머리에 '받기 오류'로 표시.
+- 환경 변수: `ANA_CATALOG_REPO`(저장소 주소, `off`면 받지 않음) · `ANA_CATALOG_BRANCH`(기본 `main`) · `ANA_CATALOG_SYNC_MIN`(기본 10분). 공개 저장소라 인증이 필요 없다.
+
+## 기타
+
 - 분류 체계를 고치면: 새 md를 두고 `node evaluate/aicat/build.cjs evaluate/aicat/taxonomy-v<판>.md`, `release.json`의 판·날짜·변경 기록을 올린다.
 - 항목을 등재하면: `items/<id>.json`을 더하고 `release.json`을 올린다. 평가맵 열(LLM·VLA·Agent)은 저장하지 않고 `target`의 세 축에서 자동 판정한다.
-- 서버를 다시 켜지 않아도 파일이 바뀌면 다음 요청부터 반영된다. 항목 파일 오류는 운영자 화면 위에만 보인다.
+- 서버를 다시 켜지 않아도 받은 파일이 바뀌면 다음 요청부터 반영된다. 항목 파일 오류는 운영자 화면 위에만 보인다.
 - 열람 목록: `<데이터>/catalog-viewers.json` · API `GET/POST /api/eval/v1/ops/catalog-viewers`, `DELETE …/:email`(운영자만, 감사 기록 aicat.viewer.add/remove).
-- Git 저장소(운영자 관리)가 생기면 `items/`를 저장소에서 받아 오게 바꾼다(YAML이면 읽기 추가 필요).
