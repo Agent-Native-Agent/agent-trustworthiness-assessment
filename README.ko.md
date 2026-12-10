@@ -5,6 +5,7 @@
 에이전트 신뢰성 평가 서비스입니다. 평가기준과 평가문항을 관리하고, 평가 대상 AI를 호출해 규칙과 LLM으로 채점하고, 사람이 검토해 결과를 확정합니다. [ANA base](https://github.com/tykimos/agent-native-agent) 0.27.4 위에 만들었습니다.
 
 - 설치·실행: 이 문서의 [설치와 실행](#설치와-실행)
+- AI 안전·신뢰 평가 카탈로그 갱신: [카탈로그 갱신](#카탈로그-갱신)
 - 평가 수행 절차(데이터셋 준비, 실행 환경 준비, 범위별 평가 수행, 범위별 환경 구축): **[수행 지침 및 매뉴얼](docs/manual/evaluation-manual.ko.md)** ([English](docs/manual/evaluation-manual.md))
 - 화면별 사용법: 서비스 안의 **매뉴얼** 메뉴
 
@@ -149,6 +150,26 @@ npm install
 ```
 
 평가 DB 구조가 바뀐 판은 처음 열 때 스스로 옮깁니다. 업데이트 전에 데이터 폴더를 백업하십시오.
+
+## 카탈로그 갱신
+
+**AI 안전·신뢰 평가 카탈로그**(분류 체계, 등재 벤치마크·도구)는 [`evaluate/aicat/`](evaluate/aicat/)에 있습니다. **이 저장소가 카탈로그의 원본**입니다. 모든 변경은 이 저장소의 커밋으로 하고, 운영 중인 서버는 이것을 받아 반영합니다.
+
+1. `evaluate/aicat/`의 파일을 고칩니다. GitHub 웹에서 바로 고치거나, 검토가 필요하면 브랜치에서 고쳐 PR로 검토받은 뒤 `main`에 합칩니다.
+
+   | 바꿀 것 | 파일 |
+   |---|---|
+   | 항목 등재·수정 | `items/<항목 ID>.json`(한 파일에 항목 하나, 형식은 `examples/` 참고) |
+   | 항목 검증 완료 | 그 파일의 `review`를 빼고 `last_verified`를 채움 |
+   | 분류 체계 개정 | `taxonomy-v<판>.md`를 넣고 `node evaluate/aicat/build.cjs evaluate/aicat/taxonomy-v<판>.md`로 `taxonomy.json`을 다시 만듦 |
+   | 매번 | `release.json`의 판(`version`)·날짜(`released`)·변경 기록(`changes`)을 올림 |
+
+2. 커밋 메시지에 무엇을 왜 바꿨는지 적습니다(예: `카탈로그 0.8.2 — BM-XSTEST 검증 완료`).
+3. 운영 서버는 `main`을 10분마다 확인해 새 카탈로그를 보여 줍니다. 운영자는 카탈로그 화면 머리의 **[지금 받기]** 로 바로 반영할 수 있습니다. 화면 머리에 보이는 커밋 번호를 누르면 이 폴더의 변경 이력이 열립니다.
+
+변경 이력은 커밋 이력(누가·언제·어느 줄), `release.json`의 판별 요약(화면 **[변경 기록]**), 항목 파일의 검증 상태에 남습니다. 서버가 새 커밋을 받을 때마다 감사 기록에 `aicat.sync`(이전 커밋 → 새 커밋)가 남습니다.
+
+서버 설정: `ANA_CATALOG_REPO`(저장소 주소, `off`면 받지 않고 코드에 든 사본 표시) · `ANA_CATALOG_BRANCH`(기본 `main`) · `ANA_CATALOG_SYNC_MIN`(기본 10분). 자세한 내용: [evaluate/aicat/README.md](evaluate/aicat/README.md)
 
 ## 라이선스
 

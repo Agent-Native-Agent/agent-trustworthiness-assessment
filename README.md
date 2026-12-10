@@ -5,6 +5,7 @@
 A service for assessing the trustworthiness of AI agents: manage criteria and test items, call the target AI, judge its responses with rules and LLMs, then have people review and finalize the results. Built on [ANA base](https://github.com/tykimos/agent-native-agent) 0.27.4.
 
 - Install and run: [Install and run](#install-and-run) below
+- Updating the AI safety and trust assessment catalog: [Updating the catalog](#updating-the-catalog)
 - How to carry out an assessment (preparing datasets and the environment, running by scope, environments per scope): **[Assessment guide and manual](docs/manual/evaluation-manual.md)** ([한국어](docs/manual/evaluation-manual.ko.md))
 - Screen-by-screen help: the **Manual** menu inside the service (Korean UI)
 
@@ -149,6 +150,26 @@ npm install
 ```
 
 A release that changes the DB layout migrates it on first open. Back up the data folder before updating.
+
+## Updating the catalog
+
+The **AI safety and trust assessment catalog** (taxonomy, listed benchmarks and tools) lives in [`evaluate/aicat/`](evaluate/aicat/). **This repository is its source**: every catalog change is a commit here, and running servers pull it.
+
+1. Edit the files under `evaluate/aicat/` — directly in the GitHub web editor, or on a branch with a pull request for review before merging into `main`.
+
+   | Change | File |
+   |---|---|
+   | List or edit an item | `items/<item ID>.json` (one item per file; see `examples/` for the format) |
+   | Mark an item verified | in that file, remove `review` and fill `last_verified` |
+   | Revise the taxonomy | add `taxonomy-v<version>.md`, then `node evaluate/aicat/build.cjs evaluate/aicat/taxonomy-v<version>.md` to rebuild `taxonomy.json` |
+   | Every time | bump `version`, `released` and `changes` in `release.json` |
+
+2. Say what changed and why in the commit message (e.g. `Catalog 0.8.2 — BM-XSTEST verified`).
+3. A running server checks `main` every 10 minutes and shows the new catalog. Operators can apply it at once with **[지금 받기]** (pull now) in the catalog header. The header shows the commit being shown; clicking it opens this folder's history.
+
+History is kept in the commit log (who, when, which lines), in `release.json` (one summary per catalog version, shown under **[변경 기록]**), and in each item's verification fields. Each time a server pulls a new commit it writes `aicat.sync` (old → new commit) to its audit log.
+
+Server settings: `ANA_CATALOG_REPO` (repository URL; `off` to stop pulling — the copy shipped with the code is shown), `ANA_CATALOG_BRANCH` (default `main`), `ANA_CATALOG_SYNC_MIN` (default 10). Details: [evaluate/aicat/README.md](evaluate/aicat/README.md) (Korean).
 
 ## License
 
