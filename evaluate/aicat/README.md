@@ -29,24 +29,38 @@
 ```mermaid
 flowchart LR
   editor(["카탈로그 담당자"])
-  subgraph GH["GitHub 저장소 (원본)"]
-    src["evaluate/aicat<br/>taxonomy.json · release.json · items/*.json"]
-    act["GitHub Actions<br/>catalog-wiki · wiki.cjs"]
-    wiki["GitHub 위키<br/>(자동 생성 사본)"]
+  subgraph REPO["GitHub 저장소 · 원본"]
+    direction TB
+    src[("evaluate/aicat<br/>분류 체계 · 등재 항목<br/>판 기록")]
+    act["GitHub Actions<br/>catalog-wiki"]
   end
-  subgraph SV["운영 서버"]
-    sync["카탈로그 받기<br/>10분마다 · [지금 받기]"]
-    copy["catalog-repo<br/>(evaluate/aicat만 받은 사본)"]
-    web["서비스 웹페이지<br/>카탈로그 화면"]
+  subgraph WIKI["GitHub 위키 · 자동 생성 사본"]
+    wiki["위키 문서<br/>첫 화면 · 평가부문<br/>항목 · 판 기록"]
   end
-  reader(["열람자"])
-  editor -- "커밋 · PR 병합" --> src
-  src -- "푸시 시 자동 실행" --> act
-  act -- "Markdown 문서 생성 · 푸시" --> wiki
-  sync -- "git fetch (main)" --> src
-  sync --> copy --> web
-  wiki --> reader
-  web --> reader
+  subgraph SV["운영 서버 · 서비스 웹페이지"]
+    direction TB
+    sync["카탈로그 받기<br/>10분마다 · 지금 받기"]
+    web["카탈로그 화면"]
+  end
+  user(["사용자"])
+  editor -->|"① 커밋 · PR 병합"| src
+  src -->|"② 푸시되면 자동 실행"| act
+  act -->|"③ 문서 생성 · 푸시 (1~2분)"| wiki
+  src -->|"② 10분마다 받기"| sync
+  sync -->|"③ 바로 반영"| web
+  wiki -->|"위키에서 보기"| user
+  web -->|"웹서비스에서 보기"| user
+  classDef person fill:#eef2ff,stroke:#6366f1,color:#1e1b4b
+  classDef source fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+  classDef proc fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  classDef view fill:#dcfce7,stroke:#16a34a,color:#14532d
+  class editor,user person
+  class src source
+  class act,sync proc
+  class wiki,web view
+  style REPO fill:#f8fafc,stroke:#0284c7
+  style WIKI fill:#f8fafc,stroke:#16a34a
+  style SV fill:#f8fafc,stroke:#16a34a
 ```
 
 변경 이력은 세 곳에서 본다: 커밋 이력(누가·언제·어느 줄), `release.json`의 변경 기록(판 단위 요약 — 화면 [변경 기록]), 항목 파일의 검증 상태(`review`·`last_verified`). 서버가 새 커밋을 받을 때마다 감사 기록 `aicat.sync`(이전 커밋 → 새 커밋)가 남는다.

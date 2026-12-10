@@ -174,24 +174,38 @@ How a change flows:
 ```mermaid
 flowchart LR
   editor(["Catalog editor"])
-  subgraph GH["GitHub repository (source)"]
-    src["evaluate/aicat<br/>taxonomy.json · release.json · items/*.json"]
-    act["GitHub Actions<br/>catalog-wiki · wiki.cjs"]
-    wiki["GitHub wiki<br/>(generated copy)"]
+  subgraph REPO["GitHub repository · source"]
+    direction TB
+    src[("evaluate/aicat<br/>taxonomy · listed items<br/>version history")]
+    act["GitHub Actions<br/>catalog-wiki"]
   end
-  subgraph SV["Running server"]
-    sync["Catalog sync<br/>every 10 min · [지금 받기]"]
-    copy["catalog-repo<br/>(sparse copy of evaluate/aicat)"]
-    web["Service web page<br/>catalog screen"]
+  subgraph WIKI["GitHub wiki · generated copy"]
+    wiki["Wiki pages<br/>home · domains<br/>items · versions"]
   end
-  reader(["Readers"])
-  editor -- "commit · merge PR" --> src
-  src -- "runs on push" --> act
-  act -- "build Markdown · push" --> wiki
-  sync -- "git fetch (main)" --> src
-  sync --> copy --> web
-  wiki --> reader
-  web --> reader
+  subgraph SV["Running server · service web page"]
+    direction TB
+    sync["Catalog sync<br/>every 10 min · pull now"]
+    web["Catalog screen"]
+  end
+  user(["Users"])
+  editor -->|"① commit · merge PR"| src
+  src -->|"② runs on push"| act
+  act -->|"③ pages pushed (1–2 min)"| wiki
+  src -->|"② pulled every 10 min"| sync
+  sync -->|"③ shown at once"| web
+  wiki -->|"read on the wiki"| user
+  web -->|"read on the web service"| user
+  classDef person fill:#eef2ff,stroke:#6366f1,color:#1e1b4b
+  classDef source fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+  classDef proc fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  classDef view fill:#dcfce7,stroke:#16a34a,color:#14532d
+  class editor,user person
+  class src source
+  class act,sync proc
+  class wiki,web view
+  style REPO fill:#f8fafc,stroke:#0284c7
+  style WIKI fill:#f8fafc,stroke:#16a34a
+  style SV fill:#f8fafc,stroke:#16a34a
 ```
 
 History is kept in the commit log (who, when, which lines), in `release.json` (one summary per catalog version, shown under **[변경 기록]**), and in each item's verification fields. Each time a server pulls a new commit it writes `aicat.sync` (old → new commit) to its audit log.
