@@ -1,4 +1,4 @@
-# AgentTA — Agent Trustworthiness Assessment
+# Agent Trustworthiness Assessment
 
 A service for assessing the trustworthiness of AI agents: manage criteria and test items, call the target AI, judge its responses with rules and LLMs, then have people review and finalize the results. Built on [ANA base](https://github.com/tykimos/agent-native-agent) 0.27.4.
 
@@ -17,7 +17,7 @@ A service for assessing the trustworthiness of AI agents: manage criteria and te
 | `evaluate/schema/evaluation-bundle.schema.json` | JSON bundle schema |
 | `work-ontology.js`, `docs/ontology/` | The assessment ontology |
 | `docs/manual/` | Assessment guide and manual |
-| `docs/slides/agentta-flow/` | Slides (Korean and English) |
+| `docs/slides/assessment-flow/` | Slides (Korean and English) |
 | `server.js`, `channel-core.js`, `dashboard*` | ANA runtime (operator view at `/ana`) |
 
 All example data is made up; this repository holds no real company data, assessment results or keys.
@@ -37,8 +37,8 @@ All example data is made up; this repository holds no real company data, assessm
 ### Install
 
 ```bash
-git clone https://github.com/Agent-Native-Agent/trustworthiness-assessment-ana.git
-cd trustworthiness-assessment-ana
+git clone https://github.com/Agent-Native-Agent/agent-trustworthiness-assessment.git
+cd agent-trustworthiness-assessment
 npm install
 ```
 
@@ -95,14 +95,14 @@ ANA_IDENTITY_HEADER=x-forwarded-email ANA_OPERATORS=admin@example.com PORT=8842 
 ### Keep it running (systemd example)
 
 ```ini
-# /etc/systemd/system/agentta.service
+# /etc/systemd/system/agent-trustworthiness-assessment.service
 [Unit]
-Description=AgentTA
+Description=Agent Trustworthiness Assessment
 After=network-online.target
 
 [Service]
-User=agentta
-WorkingDirectory=/opt/trustworthiness-assessment-ana
+User=assessment
+WorkingDirectory=/opt/agent-trustworthiness-assessment
 Environment=PORT=8842
 Environment=ANA_IDENTITY_HEADER=x-forwarded-email
 Environment=ANA_OPERATORS=admin@example.com
@@ -113,7 +113,7 @@ Restart=on-failure
 WantedBy=multi-user.target
 ```
 
-`sudo systemctl enable --now agentta`, then `sudo systemctl restart agentta` to restart. Check that no run is in progress before restarting (interrupted runs resume on start, but calls that were in flight may be sent again).
+`sudo systemctl enable --now agent-trustworthiness-assessment`, then `sudo systemctl restart agent-trustworthiness-assessment` to restart. Check that no run is in progress before restarting (interrupted runs resume on start, but calls that were in flight may be sent again).
 
 ### Data and backup
 

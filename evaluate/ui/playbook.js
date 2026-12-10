@@ -44,7 +44,7 @@
 .pb .pb-dl a { font-size: 13.5px; padding: 8px 12px; border-radius: var(--r-sm); background: var(--acc-weak); color: var(--acc-strong); text-decoration: none; font-weight: 600; }
 .pb .pb-bar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; min-width: 60px; }
 .pb .pb-bar > span { display: block; height: 100%; background: var(--acc); }
-/* 발표자료 — ana-slides 스킬로 만든 docs/slides/agentta-flow(ko · en)를 /api/slides 로 띄운다 */
+/* 발표자료 — ana-slides 스킬로 만든 docs/slides/assessment-flow(ko · en)를 /api/slides 로 띄운다 */
 .pd-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 4px 0 12px; }
 .pd-top .sp { flex: 1; }
 .pd-lang { display: inline-flex; background: var(--surface-2); border-radius: 12px; padding: 3px; }
@@ -249,9 +249,9 @@ ${tbl(['평가영역', '평가기준'], C16)}
 
   // ========================= 발표자료 =========================
   // .claude/skills/ana-slides 로 만든
-  // docs/slides/agentta-flow/{ko,en}/deck.html(개요) + diagrams.js(그림 18개) + deck.pdf 를 운영자 전용 /api/slides 로 띄운다.
-  // 발표 고치기: 개요·그림을 고친 뒤 node .claude/skills/ana-slides/scripts/render.cjs docs/slides/agentta-flow/<ko|en>/deck.html <출력> --pdf 로 검사·PDF.
-  const DECKS = { ko: '/api/slides/agentta-flow/ko/', en: '/api/slides/agentta-flow/en/' };
+  // docs/slides/assessment-flow/{ko,en}/deck.html(개요) + diagrams.js(그림 18개) + deck.pdf 를 운영자 전용 /api/slides 로 띄운다.
+  // 발표 고치기: 개요·그림을 고친 뒤 node .claude/skills/ana-slides/scripts/render.cjs docs/slides/assessment-flow/<ko|en>/deck.html <출력> --pdf 로 검사·PDF.
+  const DECKS = { ko: '/api/slides/assessment-flow/ko/', en: '/api/slides/assessment-flow/en/' };
   let LANG = 'ko';
   try { const l = localStorage.getItem('ana-deck-lang'); if (DECKS[l]) LANG = l; } catch {}
   function deckHtml() {

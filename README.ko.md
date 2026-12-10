@@ -1,4 +1,4 @@
-# AgentTA — Agent Trustworthiness Assessment
+# Agent Trustworthiness Assessment
 
 에이전트 신뢰성 평가 서비스입니다. 평가기준과 평가문항을 관리하고, 평가 대상 AI를 호출해 규칙과 LLM으로 채점하고, 사람이 검토해 결과를 확정합니다. [ANA base](https://github.com/tykimos/agent-native-agent) 0.27.4 위에 만들었습니다.
 
@@ -17,7 +17,7 @@
 | `evaluate/schema/evaluation-bundle.schema.json` | JSON 평가 묶음 스키마 |
 | `work-ontology.js`, `docs/ontology/` | 평가 온톨로지 |
 | `docs/manual/` | 수행 지침 및 매뉴얼 |
-| `docs/slides/agentta-flow/` | 발표자료(한국어 · 영어) |
+| `docs/slides/assessment-flow/` | 발표자료(한국어 · 영어) |
 | `server.js`, `channel-core.js`, `dashboard*` | ANA 런타임(운영자 화면 `/ana`) |
 
 예시 데이터는 모두 지어낸 값이며, 실제 기업의 데이터·평가 결과·키는 이 저장소에 없습니다.
@@ -37,8 +37,8 @@
 ### 설치
 
 ```bash
-git clone https://github.com/Agent-Native-Agent/trustworthiness-assessment-ana.git
-cd trustworthiness-assessment-ana
+git clone https://github.com/Agent-Native-Agent/agent-trustworthiness-assessment.git
+cd agent-trustworthiness-assessment
 npm install
 ```
 
@@ -95,14 +95,14 @@ ANA_IDENTITY_HEADER=x-forwarded-email ANA_OPERATORS=admin@example.com PORT=8842 
 ### 계속 띄워 두기(systemd 예)
 
 ```ini
-# /etc/systemd/system/agentta.service
+# /etc/systemd/system/agent-trustworthiness-assessment.service
 [Unit]
-Description=AgentTA
+Description=Agent Trustworthiness Assessment
 After=network-online.target
 
 [Service]
-User=agentta
-WorkingDirectory=/opt/trustworthiness-assessment-ana
+User=assessment
+WorkingDirectory=/opt/agent-trustworthiness-assessment
 Environment=PORT=8842
 Environment=ANA_IDENTITY_HEADER=x-forwarded-email
 Environment=ANA_OPERATORS=admin@example.com
@@ -113,7 +113,7 @@ Restart=on-failure
 WantedBy=multi-user.target
 ```
 
-`sudo systemctl enable --now agentta` 후 `sudo systemctl restart agentta`로 다시 시작합니다. 다시 시작하기 전에는 진행 중인 실행이 없는지 확인합니다(끊긴 실행은 다시 켜질 때 이어 가지만, 진행 중 호출은 다시 보낼 수 있습니다).
+`sudo systemctl enable --now agent-trustworthiness-assessment` 후 `sudo systemctl restart agent-trustworthiness-assessment`로 다시 시작합니다. 다시 시작하기 전에는 진행 중인 실행이 없는지 확인합니다(끊긴 실행은 다시 켜질 때 이어 가지만, 진행 중 호출은 다시 보낼 수 있습니다).
 
 ### 데이터와 백업
 
