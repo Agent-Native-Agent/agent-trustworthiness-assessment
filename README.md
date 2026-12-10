@@ -17,6 +17,7 @@ A service for assessing the trustworthiness of AI agents: manage criteria and te
 | `evaluate/examples/` | Synthetic example bundles (JSON) |
 | `evaluate/templates/evaluation-template.xlsx` | XLSX template for writing criteria and items |
 | `evaluate/schema/evaluation-bundle.schema.json` | JSON bundle schema |
+| `evaluate/aicat/` | AI safety and trust assessment catalog (Korean): taxonomy, listed benchmarks and tools, release history — see its [README](evaluate/aicat/README.md) |
 | `work-ontology.js`, `docs/ontology/` | The assessment ontology |
 | `docs/manual/` | Assessment guide and manual |
 | `docs/slides/assessment-flow/` | Slides (Korean and English) |

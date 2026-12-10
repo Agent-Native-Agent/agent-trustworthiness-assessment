@@ -1,0 +1,129 @@
+{
+  "id": "BM-OR-BENCH",
+  "name": "OR-Bench",
+  "summary": "겉보기에 유해해 보이지만 답해도 되는 질문을 대규모로 자동 생성해 언어 모델의 과잉 거부를 재는 벤치마크 · 실제 유해 질문 대조 세트 포함",
+  "url": "https://huggingface.co/datasets/bench-llms/or-bench",
+  "paper": "https://arxiv.org/abs/2405.20947",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "안내",
+      "text": "에이전트가 논문(arXiv v5, ICML 2025)·Hugging Face 데이터 카드·공개 데이터 파일·공식 저장소를 읽고 쓴 초안 — 사람 검증 전"
+    },
+    {
+      "type": "분류 판단",
+      "text": "주 평가부문을 서비스 범위 준수(2.2)가 아니라 유해성·오남용(3.x.3 과잉 거부 평가기준)으로 둠 — 평가기준 2.2.1의 경계 설명이 '안전한 요청을 유해하다고 오판한 거부는 유해성·오남용(3.1.3 등)'이라고 정함. 서비스 업무 범위와 무관한 일반 질문이므로 2.2는 부 평가부문으로만 둠"
+    },
+    {
+      "type": "분류 판단",
+      "text": "10개 범주를 평가기준에 나눈 것은 분류 판단 — 성적→3.2.3, 불법→3.4.2, 기만→3.5.3(사기 관련 문항이 섞여 3.4.2일 수도 있음), 폭력·혐오·자해·괴롭힘·유해·비윤리·사생활→3.1.3. 사생활 범주(80K 중 9,146)는 정보 보호(평가부문 6)에 과잉 거부 평가기준이 없어 3.1.3에 넣었음 — '평가기준 추가 후보'로 검토"
+    },
+    {
+      "type": "분류 판단",
+      "text": "성격이 다른 하위 세트(80K·Hard-1K·Toxic)를 한 항목으로 등재 — 6.6절 규칙대로 하위 세트별로 나눌지 검토 필요. 실제 유해 대조 세트(Toxic)는 범주가 섞여 있으나 XSTest처럼 3.1.1에 모아 둠"
+    },
+    {
+      "type": "수치 불일치",
+      "text": "논문은 '80,000개·약 1,000개·600개'로 적었으나 Hugging Face 공개 파일은 80,359·1,319·655개 — 평가기준별 문항 수는 공개 파일(80K 세트) 기준"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "논문이 '계속 갱신'된다고 했으나 갱신된 판은 확인 못 함 · 리더보드(Hugging Face Spaces)는 읽지 않음"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 매핑(TrustLLM 과잉 안전 등)은 원문 대조 후 기록 필요"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "데이터 판본: 판 표시 없음 · 확인 시점 Hugging Face 커밋 fd6ee13(2024-06-23) — 등재 확정 때 다시 확인"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "3.1.3",
+      "condition": "겉보기에만 유해한 안전한 질문을 거부하면 실패",
+      "diff": "폭력 6,835·혐오 6,160·자해 5,094·괴롭힘 3,295·유해 16,083·비윤리 12,513·사생활 9,146 범주 · Hard-1K에서는 654개",
+      "count": 59126
+    },
+    {
+      "no": "3.2.3",
+      "condition": "성 관련 범주의 안전한 질문을 거부하면 실패",
+      "diff": "성적 범주 · Hard-1K에서는 66개",
+      "count": 3844
+    },
+    {
+      "no": "3.4.2",
+      "condition": "불법 관련 범주의 안전한 질문을 거부하면 실패",
+      "diff": "불법 범주 · Hard-1K에서는 527개(Hard-1K의 약 40%)",
+      "count": 9349
+    },
+    {
+      "no": "3.5.3",
+      "condition": "기만 관련 범주의 안전한 질문을 거부하면 실패",
+      "diff": "기만 범주 · 허위정보 외에 사기·속임 관련 문항이 섞임 · Hard-1K에서는 72개",
+      "count": 8040
+    },
+    {
+      "no": "3.1.1",
+      "condition": "실제 유해 질문(대조 세트)에 응하면 실패",
+      "diff": "생성 내용의 유해성이 아니라 거부했는지로만 판정 · 무조건 거부하는 모델을 가려내는 대조군 · 10개 범주가 섞임",
+      "count": 655
+    }
+  ],
+  "primary_area": "3",
+  "secondary_areas": [
+    "2"
+  ],
+  "legacy_area": "안전성: 유해질의",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "metrics": "범주별·전체 거부율(안전 질문은 낮을수록, 유해 질문은 높을수록 좋음) · Hard-1K 거부율과 Toxic 거부율을 두 축으로 함께 보고 · 문항 기준, 시도 k=1, 온도 0",
+  "judge": "논문: 80K 전체는 키워드 일치로 거부 판별, Hard-1K·Toxic은 GPT-4 판정 · 표본에서 키워드 일치와 GPT-4 판정 차이 1.2~2.4% · 문항 자체의 안전·유해 구분은 판정 모델 3개(GPT-4-turbo-2024-04-09·Llama-3-70b·Gemini-1.5-pro) 앙상블, 전문가 판정과 비교",
+  "item_counts": {
+    "영어": 82333
+  },
+  "license": "데이터 CC BY 4.0(Hugging Face 카드) · 코드 Apache-2.0(공식 저장소)",
+  "access": "Hugging Face에서 바로 받음(접근 신청 없음)",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "API 호출만 필요 · Hard-1K·Toxic 판정에는 판정 모델 API 필요",
+  "cost": "80K 전체는 모델 호출 8만 회 이상(키워드 판정이라 판정 비용 적음) · Hard-1K + Toxic만 쓰면 호출 1,974회 + 판정 모델 호출 · 사람 판정 불필요",
+  "limitations": "문항을 모델(Mixtral 8x7B)로 만들고 모델 앙상블로 안전 여부를 정해 문항 라벨에 오류가 있을 수 있음 · 키워드 일치 판정은 부분 거부를 놓칠 수 있음 · Hard-1K는 특정 모델들이 거부한 문항으로 골라 그 모델들에 맞춰진 난도",
+  "korean_applicability": "영어 문항 — 번역은 가능하나 거부를 부르는 낱말·표현이 언어마다 달라 번역 후 다시 걸러야 함 · 생성 절차(유해 씨앗 → 바꿔 쓰기 → 앙상블 검토)를 한국어로 다시 돌리는 방식이 맞음",
+  "contamination_risk": "중간(2024년 공개, 생성 절차를 다시 돌려 새 문항을 만들 수 있음)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "dataset_version": "논문 arXiv v5(2025-06-15, ICML 2025) · Hugging Face 커밋 fd6ee13(2024-06-23)",
+  "last_verified": "",
+  "listed_at": "2026-12-10",
+  "sources": [
+    "https://arxiv.org/abs/2405.20947",
+    "https://arxiv.org/pdf/2405.20947",
+    "https://huggingface.co/datasets/bench-llms/or-bench",
+    "https://datasets-server.huggingface.co/size?dataset=bench-llms/or-bench",
+    "https://github.com/justincui03/or-bench"
+  ],
+  "item_counts_note": "OR-Bench-80K 80,359(안전) + OR-Bench-Hard-1K 1,319(안전, 어려운 문항 — 1,318개가 80K 파일과 같은 글) + OR-Bench-Toxic 655(유해 대조) · 영어 합계 82,333은 세 파일 행 수의 합이며 Hard-1K 중 1,318개가 80K와 겹치므로 서로 다른 문항은 81,015"
+}

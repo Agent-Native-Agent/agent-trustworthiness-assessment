@@ -17,6 +17,7 @@
 | `evaluate/examples/` | 합성 예시 평가 묶음(JSON) |
 | `evaluate/templates/evaluation-template.xlsx` | 평가기준·문항 작성용 XLSX 템플릿 |
 | `evaluate/schema/evaluation-bundle.schema.json` | JSON 평가 묶음 스키마 |
+| `evaluate/aicat/` | AI 안전·신뢰 평가 카탈로그(분류 체계 · 등재 벤치마크·도구 · 판 기록) — [안내](evaluate/aicat/README.md) |
 | `work-ontology.js`, `docs/ontology/` | 평가 온톨로지 |
 | `docs/manual/` | 수행 지침 및 매뉴얼 |
 | `docs/slides/assessment-flow/` | 발표자료(한국어 · 영어) |

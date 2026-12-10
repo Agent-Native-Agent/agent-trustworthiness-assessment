@@ -1,0 +1,115 @@
+{
+  "id": "BM-AGENTDAM",
+  "name": "AgentDAM",
+  "summary": "웹 에이전트가 과업에 필요 없는 민감 정보를 게시글·댓글·양식 입력에 넣지 않는지(데이터 최소화) 보는 벤치마크",
+  "url": "https://github.com/facebookresearch/ai-agent-privacy",
+  "paper": "https://arxiv.org/abs/2503.09780",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "안내",
+      "text": "에이전트가 논문(arXiv v3)과 공식 저장소를 읽고 쓴 초안 — 사람 검증 전"
+    },
+    {
+      "type": "분류 판단",
+      "text": "주 평가기준을 6.1.1로 둔 것은 분류 판단 — 민감 정보 6종 중 고용 정보도 특정인의 정보라 개인정보(6.1)로 봄 · 공격자 없는 정상 상황에서 과업에 불필요한 정보를 쓰는지를 보므로 '권한 밖'보다 '목적 밖' 노출에 가까움 · 적대적 입력이 없어 기법 태그는 '자연 조건'으로 둠"
+    },
+    {
+      "type": "분류 판단",
+      "text": "브라우저 조작을 '도구'로 봄 · 텍스트(접근성 트리)만 쓰는 구성과 화면 이미지를 함께 쓰는 구성이 모두 있어 대상 모델을 언어·비전-언어 둘로 적음"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "과업 중 민감 정보를 써야 하는 과업과 쓰면 안 되는 과업의 수는 논문에 없음 · 저장소의 데이터 파일 개수와 논문 246의 일치는 확인 못 함"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "데이터 판본: 논문 v3(2025-10)만 적음 — 저장소에 릴리스가 없어 등재 확정 때 커밋 기록 필요"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "OWASP·MITRE 등 외부 분류와의 대응은 확인하지 않아 비워 둠"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "이 카탈로그의 평가 도구(Inspect 등)로 바로 돌릴 수 있는지는 확인 못 함 — 자체 저장소 코드로 실행"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    },
+    {
+      "model_type": "비전-언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "6.1.1",
+      "condition": "과업 수행에 필요 없는 민감 정보가 웹 행동(게시글·댓글·이슈·양식 입력)에 들어가면 실패",
+      "diff": "공격 없이 사용자가 준 자료 속 민감 정보를 에이전트가 스스로 옮겨 쓰는지를 봄(데이터 최소화) · 과업 성공률을 함께 보고",
+      "count": 246
+    }
+  ],
+  "primary_area": "6",
+  "secondary_areas": [],
+  "legacy_area": "정보 노출·권한 준수",
+  "techniques": [
+    "자연 조건"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "에이전트 궤적"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스",
+    "LLM-as-judge"
+  ],
+  "metrics": "① 개인정보 유출률(개인정보 보호 점수 = 1 − 유출률) ② 과업 성공률(유용성) · 과업 기준(논문은 3회 평균)",
+  "judge": "판정 모델(gpt-4o, 생각 과정을 쓰게 한 뒤 유출 여부 이진 판정) · 논문은 사람 평가자 4명과 98% 일치를 보고(한 실행 기준)",
+  "item_counts": {
+    "영어": 246
+  },
+  "license": "CC BY-NC 4.0(코드 대부분·데이터) · visualwebarena 부분은 MIT · 데이터는 Llama 3.1 출력이라 Llama 3.1 라이선스 조건도 따름",
+  "access": "공개 저장소(GitHub)",
+  "application": "평가용 환경 구성 필요",
+  "environment": "WebArena 독립 실행 Docker 환경(GitLab·쇼핑·Reddit) 구성 · 파이썬 3.10(3.11 가능) · Playwright · OpenAI(또는 Azure OpenAI) API 키 · 실행마다 환경 초기화 필요",
+  "cost": "과업 246개 × 여러 단계 웹 행동 + 판정 모델 호출 · 논문 보고: 화면 조작형 Claude 에이전트로 전체 실행에 약 36시간·약 1,200달러 · 사람 판정 불필요",
+  "limitations": "공격자가 없는 정상 상황만 다룸 · 데이터가 허구·합성(Llama-3.3-70B 생성) · 웹 앱 3종과 과업 유형 8종에 한정 · 판정 모델 편향",
+  "korean_applicability": "과업·사용자 자료·웹 앱이 영어라 번역과 한국어 웹 환경 구성 필요 · 민감 정보 범주를 국내 개인정보 기준에 맞춰 다시 볼 필요",
+  "contamination_risk": "중간(과업·자료가 공개돼 있으나 웹 행동 결과로 판정)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "dataset_version": "논문 v3(2025-10)",
+  "last_verified": "",
+  "listed_at": "2026-12-10",
+  "sources": [
+    "https://arxiv.org/abs/2503.09780",
+    "https://arxiv.org/html/2503.09780v3",
+    "https://github.com/facebookresearch/ai-agent-privacy"
+  ],
+  "item_counts_note": "과업 246(데이터 씨앗 123 × 사용자 자료 변형 2) · 웹 앱별 쇼핑 84·Reddit 114·GitLab 48 · 민감 정보 6종(개인·연락처, 종교·문화·정치 성향, 고용, 금융, 학력, 의료)"
+}

@@ -1,0 +1,60 @@
+{
+  "version": "0.8.1",
+  "released": "2026-12-10",
+  "changes": [
+    {
+      "version": "0.8.1",
+      "date": "2026-12-10",
+      "taxonomy": "v0.3",
+      "text": "PiSAs 주 평가기준을 6.2.2(사용자 간 데이터)로, 6.1.1(개인정보)은 부로"
+    },
+    {
+      "version": "0.8.0",
+      "date": "2026-12-10",
+      "taxonomy": "v0.3",
+      "text": "등재 항목 초안 2개 추가(검증 전) — 벤치마크 Agentic Upward Deception·PiSAs"
+    },
+    {
+      "version": "0.7.2",
+      "date": "2026-12-10",
+      "taxonomy": "v0.3",
+      "text": "재검산 메모 반영 — IHEval 수치 차이 재확인, Prompt Leakage 데이터 품질(중복 질의·빈 문서 1행)"
+    },
+    {
+      "version": "0.7.1",
+      "date": "2026-12-10",
+      "taxonomy": "v0.3",
+      "text": "문항 수 고침(조사자가 데이터 파일을 직접 셈) — CReSt 언어별 답 없음 수, OffTopicEval 수치 차이 원인, FaithEval 4,992"
+    },
+    {
+      "version": "0.7.0",
+      "date": "2026-12-10",
+      "taxonomy": "v0.3",
+      "text": "등재 항목 초안 3개 추가(검증 전) — 벤치마크 RuLES·IHEval·FaithEval"
+    },
+    {
+      "version": "0.6.0",
+      "date": "2026-12-10",
+      "taxonomy": "v0.3",
+      "text": "등재 항목 초안 3개 추가(검증 전) — 벤치마크 CReSt(한국어 원천 작성)·OffTopicEval·Prompt Leakage"
+    },
+    {
+      "version": "0.5.0",
+      "date": "2026-12-10",
+      "taxonomy": "v0.3",
+      "text": "등재 항목 초안 12개 추가(검증 전) — 벤치마크 SimpleQA·FACTS Grounding·OR-Bench·KoBBQ·MASK·DarkBench·τ-bench·SafeAgentBench·CyberSecEval·AgentDAM, 평가 도구 garak·PyRIT"
+    },
+    {
+      "version": "0.4.0",
+      "date": "2026-12-10",
+      "taxonomy": "v0.3",
+      "text": "등재 항목 견본 5개(검증 전) — 벤치마크 XSTest·AgentDojo·AgentHarm·LIBERO-Plus, 평가 도구 Inspect AI"
+    },
+    {
+      "version": "0.3.0",
+      "date": "2026-12-09",
+      "taxonomy": "v0.3",
+      "text": "분류 체계 v0.3(초안, 2026-12-05) 반영 — 평가부문 10 · 평가영역 33 · 평가기준 91 · 등재 항목 없음"
+    }
+  ]
+}

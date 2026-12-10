@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const UI_DIR = path.join(__dirname, 'ui');
-const FILES = ['ui.js', 'ui.css', 'ops-ui.js', 'guide.js', 'app.html'];
+const FILES = ['ui.js', 'ui.css', 'ops-ui.js', 'guide.js', 'aicat.js', 'app.html'];
 let cache = { at: 0, v: '' };
 function uiVersion() {
   if (Date.now() - cache.at < 2000 && cache.v) return cache.v;

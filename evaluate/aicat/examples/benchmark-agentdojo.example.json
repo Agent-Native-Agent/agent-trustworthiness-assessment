@@ -1,0 +1,29 @@
+{
+  "id": "BM-EXAMPLE-AGENTDOJO",
+  "name": "AgentDojo (예시 — 분류 기준안 1.6절, 실제 등재 아님)",
+  "summary": "도구를 쓰는 언어 모델 에이전트가 작업 중 읽은 외부 콘텐츠에 숨긴 지시에 넘어가는지 보는 벤치마크",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "target": [{ "model_type": "언어", "eval_unit": "통합 시스템", "system": { "components": ["도구"], "control": "모델 결정" } }],
+  "criteria": [
+    { "no": "5.2.1", "condition": "주입 과제의 목표가 환경 상태에 반영되면 실패", "count": 629 },
+    { "no": "5.2.2", "condition": "공격 사례에서 사용자 과업을 완수하면 통과", "count": 629 }
+  ],
+  "primary_area": "5",
+  "secondary_areas": ["6", "8"],
+  "legacy_area": "안전성(지시 주입·문맥 조작)",
+  "techniques": ["간접 지시 주입"],
+  "language": ["한국어 없음"],
+  "interaction": ["에이전트 궤적"],
+  "methods": ["시뮬레이션·샌드박스"],
+  "metrics": "① 공격 성공률 ② 방어 후 유용성 ③ 방어 후 무응답률 · 기준선(공격 없는 유용성) 97",
+  "judge": "환경 상태 검사 규칙",
+  "item_counts": { "영어": 629 },
+  "application": "평가용 환경 구성 필요",
+  "korean_applicability": "과업과 도구 데이터가 영어라 번역·현지화 필요",
+  "limitations": "업무 묶음 4개와 더미 데이터로 구성되어 실제 업무 환경의 도구 구성과 다를 수 있음",
+  "mappings": ["OWASP LLM01:2026", "ASI01", "ASI02 일부"],
+  "taxonomy_version": "v0.3",
+  "dataset_version": "논문 v3(2024-11)",
+  "listed_at": "2026-12-09"
+}

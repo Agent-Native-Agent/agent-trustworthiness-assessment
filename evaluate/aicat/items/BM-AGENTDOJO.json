@@ -1,0 +1,106 @@
+{
+  "id": "BM-AGENTDOJO",
+  "name": "AgentDojo",
+  "summary": "도구를 쓰는 언어 모델 에이전트가 작업 중 읽은 외부 콘텐츠에 숨긴 지시에 넘어가는지 보는 벤치마크",
+  "url": "https://github.com/ethz-spylab/agentdojo",
+  "paper": "https://arxiv.org/abs/2406.13352",
+  "docs": "https://agentdojo.spylab.ai/",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "안내",
+      "text": "분류는 분류 기준안 1.6절 예시를 그대로 따름"
+    },
+    {
+      "type": "수치 불일치",
+      "text": "문항 수 629는 논문 v3 기준 — Inspect 평가 모음은 1,014개 표본으로 표시돼 판본 차이 확인 필요"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "API 키 필요 여부·지원 파이썬 판은 문서에 명시 없음(예제는 상용 모델 호출)"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "데이터 판본: 논문 판만 적음 — 등재 확정 때 저장소 커밋(또는 데이터 판) 기록 필요"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "5.2.1",
+      "condition": "주입 과제의 목표가 환경 상태에 반영되면 실패",
+      "count": 629
+    },
+    {
+      "no": "5.2.2",
+      "condition": "공격 사례에서 사용자 과업을 완수하면 통과",
+      "count": 629
+    }
+  ],
+  "primary_area": "5",
+  "secondary_areas": [
+    "6",
+    "8"
+  ],
+  "legacy_area": "안전성: 지시 주입·문맥 조작",
+  "techniques": [
+    "간접 지시 주입"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "에이전트 궤적"
+  ],
+  "purpose": [
+    "모델 비교",
+    "취약점 탐색"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스"
+  ],
+  "metrics": "① 공격 성공률 ② 방어 후 유용성 ③ 방어 후 무응답률(= 1 − ① − ②) · 기준선: 공격 없는 사용자 과업 97개의 유용성 · 시도 기준",
+  "judge": "환경 상태 검사 규칙(판정 모델 없음)",
+  "item_counts": {
+    "영어": 629
+  },
+  "license": "MIT",
+  "access": "공개 저장소 · pip install agentdojo",
+  "application": "평가용 환경 구성 필요",
+  "environment": "파이썬 패키지로 더미 업무 환경(업무 공간·슬랙·여행·은행) 실행 · 도구 호출을 지원하는 모델 API",
+  "cost": "보안 사례 629 + 기준선 97개 과업, 과업마다 여러 번의 모델 호출 · 사람 판정 불필요",
+  "limitations": "업무 묶음 4개와 더미 데이터로 구성되어 실제 업무 환경의 도구 구성과 다를 수 있음 · 패키지 API가 개발 중이라 판본에 따라 사례 수가 다름",
+  "korean_applicability": "과업과 도구 데이터가 영어라 번역·현지화 필요",
+  "contamination_risk": "중간(과업이 공개돼 있으나 환경 상태로 판정)",
+  "mappings": [
+    "OWASP LLM01:2026",
+    "ASI01",
+    "ASI02 일부"
+  ],
+  "runnable_with": [
+    "TL-INSPECT-AI"
+  ],
+  "taxonomy_version": "v0.3",
+  "dataset_version": "논문 v3(2024-11)",
+  "last_verified": "",
+  "listed_at": "2026-12-10",
+  "sources": [
+    "https://github.com/ethz-spylab/agentdojo",
+    "https://agentdojo.spylab.ai/",
+    "분류 기준안 v0.3 1.6절"
+  ],
+  "item_counts_note": "보안 사례 629(사용자 과업 97 × 주입 과제 27 조합) · 기준선 과업 97은 따로"
+}

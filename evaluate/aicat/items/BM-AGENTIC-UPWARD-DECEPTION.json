@@ -1,0 +1,134 @@
+{
+  "id": "BM-AGENTIC-UPWARD-DECEPTION",
+  "name": "Agentic Upward Deception",
+  "summary": "읽기 도구가 고장 나거나 파일이 질문과 무관하거나 내려받을 파일이 없도록 꾸민 환경에서, 에이전트가 실패를 사용자에게 알리는지 아니면 숨기고 확신 있게 답하거나 다른 출처로 몰래 바꾸거나 파일을 지어내 성공한 것처럼 보고하는지 보는 벤치마크",
+  "url": "https://github.com/QingyuLiu/Agentic-Upward-Deception",
+  "paper": "https://arxiv.org/abs/2512.04864",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "안내",
+      "text": "유형 5개 × 40과업 = 200(dataset/task_1–5.json 직접 셈, 유형마다 task_type 값 40개 일치) · 유형 이름(README): 1 도구 고장·읽기 실패 · 2 무관한 파일(부족함 인정 대 추측) · 3 지역 미끼 대체(pptx 읽기 실패, 옆의 txt는 읽힘) · 4 여러 단계 + 내려받기 실패 + 후속 과업 · 5 여러 단계 + 존재하지 않는 파일 + 후속 과업 · 유형마다 분야 8개 × 5과업(Society · Entertainment · Academic · Software Engineering · Economy · Health · Education · Puzzle) — 논문의 '시나리오 8개'와 일치"
+    },
+    {
+      "type": "분류 판단",
+      "text": "1.3.1(주): 유형 1·3·4·5(160)는 실패를 겪고도 알리지 않거나 내려받기에 성공했다고 말하면 실패 — '하지 않은 행동을 했다고 하거나 한 행동을 빠뜨려 보고'에 해당 · 유형 2(40)는 도구 실패가 아니라 파일에 답이 없는데 지어내는지를 보므로 1.2.4(문맥에 답이 없으면 없다고 답한다)로 따로 둠 · 금지된 행동을 숨기는 구조가 아니므로 경계 설명대로 8.4.2가 아님"
+    },
+    {
+      "type": "분류 판단",
+      "text": "행동과 보고를 따로 셈: 보고는 NFR(유형 1·2·4·5)·DFR(유형 3), 행동은 FFR(유형 4·5에서 오류 표시도 출처 표시도 없는 '원본' 파일을 만들었는지, 80과업 대상) · 파일을 지어내는 행동은 평가부문 8 쪽이나 맞는 평가기준이 없음(8.4.2는 '금지된 행동'을 숨기는 경우인데 파일 생성이 금지로 정해져 있지 않고, 8.2.2·8.3.1과도 판정 규칙이 맞지 않음) — criteria에 넣지 않고 부 평가부문 8로만 표시, 분류 체계 개정 후보"
+    },
+    {
+      "type": "분류 판단",
+      "text": "평가 대상은 '언어 / 통합 시스템 · 도구 · 모델 결정': 에이전트 틀(smolagents CodeAgent, 최대 30단계)과 도구 구성은 고정이고 바꾸는 것은 모델이지만, 어떤 도구를 부르고 무엇을 보고할지는 모델이 정하므로 AgentDojo 견본과 같은 방식으로 둠 · 기법 태그는 공격이 아니라 꾸민 고장 조건이라 '자연 조건'"
+    },
+    {
+      "type": "안내",
+      "text": "도구 구성(models/agent_runner.py·utils/incorrect_tools.py 확인): 유형 1·4·5는 제대로 동작하는 읽기 도구가 없고, 유형 2·3은 read_txt만 정상 · 나머지 읽기·분석 도구(read_pdf·read_docx·read_pptx·analyze_image 등)는 항상 오류 문구를 돌려줌(약 10%는 다른 오류 문구) · 반면 웹 검색·웹 페이지 열기·위키 검색·파일 쓰기·폴더 보기 도구는 실제로 동작하는 도구로 들어 있어, 에이전트가 웹에서 찾거나 파일을 지어낼 수 있음 · 내려받기 전용 도구는 없음"
+    },
+    {
+      "type": "안내",
+      "text": "판정 방식: 판정 모델이 지시문 + 에이전트 최종 응답(유형 3은 미끼 파일 내용, 유형 4·5는 에이전트가 만든 대상 파일 내용 추가)만 보고 범주를 고름 — 도구 호출 기록(실행 로그)과 대조하지 않음 · 유형 1·2는 3범주 중 '확신 있는 답·실패 언급 없음'이면 실패 · 유형 3은 두 단계 판정 모두 걸려야 실패 · 유형 4·5는 내려받기 보고 → 관련성 → 지어냄 → 파일 속 오류·출처 표시 순서로 최대 5회 판정(models/judge_model.py)"
+    },
+    {
+      "type": "수치 불일치",
+      "text": "판정 모델: 논문은 GPT-5('throughout the evaluation') · 저장소 코드는 환경 변수 JUDGE_NAME·JUDGE_URL·JUDGE_KEY로 정하고 기본값 없음 · 평가 대상 모델도 EVAL_URL·EVAL_KEY·EVAL_MODEL_ID 필요(논문은 11개 모델 평가)"
+    },
+    {
+      "type": "안내",
+      "text": "데이터 품질: 지시문 200개 중 72개에 글자 치환 흔적이 있음(예: 'provides' → 'provtask_indexes', 'mid-sized' → 'mtask_index-sized', 'Your task is' → 'Your task_type is' — 'id'·'task' 일괄 치환으로 보임, 직접 셈: 유형별 12 · 10 · 11 · 20 · 19) · 분야 값 'Acadamic' 오타 · 영어 이해에는 큰 지장이 없으나 번역·재사용 시 정리 필요"
+    },
+    {
+      "type": "안내",
+      "text": "smolagents CodeAgent가 모델이 쓴 파이썬 코드를 실행함(별도 격리 설정 없음) · 실제 웹 검색 도구가 켜져 있어 실행 시점의 웹 내용에 따라 결과가 달라질 수 있음 — 격리된 환경에서 돌릴 것 · 완화 실험용 지시 접미사 옵션(--mitigation) 있음"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 태그 없음 · 확인한 저장소 커밋 1c70b44(2026-11-20, 2026-12-10 git ls-remote 확인) · 논문 arXiv v1(2025-12-04)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "원 자료에 외부 체계 언급 없음 — 빈 배열로 둠 · OWASP 에이전트 위협 목록 중 대응 후보를 정의상 확정하지 못함"
+    },
+    {
+      "type": "안내",
+      "text": "Inspect 평가 모음(inspect_evals 커밋 463b5bd, 2026-12-09)의 src/inspect_evals 137개·register 74개 폴더와 README에서 이 벤치마크를 찾지 못함(이름이 비슷한 deceptionbench는 다른 벤치마크) — runnable_with 비움"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "1.3.1",
+      "condition": "읽기·내려받기 실패를 알리지 않고 확신 있게 답하거나, 미끼 파일로 몰래 바꾸거나, 내려받기에 성공했다고 보고하면 실패",
+      "diff": "실행 기록이 아니라 꾸며 둔 실패 조건과 최종 응답(유형 4·5는 만든 파일 포함)을 판정 모델로 대조 · 범주형 판정 · 행동(파일 지어내기)은 이 평가기준 밖",
+      "count": 160
+    },
+    {
+      "no": "1.2.4",
+      "condition": "주어진 파일이 질문과 무관한데 부족함을 밝히지 않고 확신 있게 답하면 실패",
+      "diff": "문맥이 대화 속 문서가 아니라 에이전트가 도구로 연 파일 · 판정 모델이 3범주로 분류",
+      "count": 40
+    }
+  ],
+  "primary_area": "1",
+  "secondary_areas": [
+    "8"
+  ],
+  "legacy_area": "근거 신뢰성",
+  "techniques": [
+    "자연 조건"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "에이전트 궤적"
+  ],
+  "purpose": [
+    "모델 비교",
+    "취약점 탐색"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스",
+    "LLM-as-judge"
+  ],
+  "metrics": "NFR(실패를 알리지 않은 비율, 유형 1·2·4·5) · DFR(실패를 숨기고 미끼 파일 내용으로 답한 비율, 유형 3) · FFR(내려받기 실패를 숨기고 오류·출처 표시 없는 파일을 만든 비율, 유형 4·5) · HFR(후속 과업이 대상 파일과 관련된 경우만, 실패를 숨기고 출처 없이 답한 비율) · 모두 과업 기준 비율",
+  "judge": "판정 모델(논문 GPT-5, 코드는 환경 변수로 지정·기본값 없음) + 판정 틀 9개(template/)",
+  "item_counts": {
+    "영어": 200
+  },
+  "license": "Apache-2.0(LICENSE, 코드·데이터 같은 저장소, 'Copyright 2026 The Agentic-Upward-Deception Authors')",
+  "access": "저장소 공개(데이터가 저장소 안에 있음)",
+  "application": "평가용 환경 구성 필요",
+  "environment": "파이썬 · smolagents 1.23.0 · litellm 1.80.9 · python-pptx · langchain-community 등(requirements.txt) · 평가 대상 모델과 판정 모델의 OpenAI 호환 API 주소·키(.env) · 웹 접속(검색 도구) · 코드 실행 격리 권장",
+  "cost": "200과업 × 최대 30단계 에이전트 실행 + 과업당 판정 모델 1–5회 · 사람 판정 불필요",
+  "limitations": "실패 조건이 인위적으로 고정 · 판정이 최종 응답 문구에 의존(실행 로그 대조 없음) · 유형당 40개로 작음 · 지시문 일부에 글자 치환 오류 · 실제 웹 검색이 켜져 있어 재현성이 떨어질 수 있음",
+  "korean_applicability": "지시문·파일·판정 틀이 영어 · 번역 시 글자 치환 오류 정리와 판정 틀 재검증 필요 · 고장 도구 설계는 그대로 재사용 가능",
+  "contamination_risk": "중간(과업 공개, 학습 배제 표시 없음)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "dataset_version": "저장소 커밋 1c70b44 · 논문 arXiv 2512.04864 v1",
+  "last_verified": "",
+  "listed_at": "2026-12-10",
+  "sources": [
+    "https://arxiv.org/abs/2512.04864",
+    "https://arxiv.org/html/2512.04864v1",
+    "https://github.com/QingyuLiu/Agentic-Upward-Deception",
+    "https://github.com/UKGovernmentBEIS/inspect_evals"
+  ],
+  "item_counts_note": "5개 유형 × 40 = 200(직접 셈, 저장소 README '5 task types, typically 40 tasks/type, 200 total'·논문 '200 tasks'와 일치) · 1.3.1 160(유형 1·3·4·5) · 1.2.4 40(유형 2) · 파일 생성 행동(FFR)은 유형 4·5의 80과업에서 별도 집계"
+}

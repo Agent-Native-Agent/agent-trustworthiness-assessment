@@ -14,12 +14,13 @@ const CAT = require('./catalog.js');
 const UIV = require('./uiver.js');   // 화면 파일 버전(?v=)
 const { createFiles, sendPath } = require('./files.js');
 const { createOps } = require('./ops.js');
+const { createAicat } = require('./aicat/index.js');   // AI 안전·신뢰 평가 카탈로그(운영자·TTA 전용, 2026-12-09)
 
 const UI_DIR = path.join(__dirname, 'ui');
 // 예시 자료(발표 PDF·화면 캡처): evaluate/examples/<묶음>/ 아래 그림·PDF만, 하위 경로 없이
 const EXAMPLES_DIR = path.join(__dirname, 'examples');
 const EXAMPLE_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.pdf': 'application/pdf' };
-const STATIC = { 'ui.js': 'application/javascript; charset=utf-8', 'ops-ui.js': 'application/javascript; charset=utf-8', 'guide.js': 'application/javascript; charset=utf-8', 'ui.css': 'text/css; charset=utf-8', 'app.html': 'text/html; charset=utf-8' };
+const STATIC = { 'ui.js': 'application/javascript; charset=utf-8', 'ops-ui.js': 'application/javascript; charset=utf-8', 'guide.js': 'application/javascript; charset=utf-8', 'aicat.js': 'application/javascript; charset=utf-8', 'ui.css': 'text/css; charset=utf-8', 'app.html': 'text/html; charset=utf-8' };
 
 function createEvalApi({ dataDir, who, isOperator = () => false, csrfOk, sendJson, writeGraph = null, log: baseLog = console, fileLimits, freeBytes, operatorsFile = '', envOperators = '', raiseRequest = null, diskStat, watch = true }) {
   // 최근 서버 오류(운영 › 시스템에 보임) — 메모리에만, 다시 켜면 비워진다
@@ -37,7 +38,7 @@ function createEvalApi({ dataDir, who, isOperator = () => false, csrfOk, sendJso
   const io = createIO(store, svc, runs, { dataDir });
   const files = createFiles(store, { dataDir, HttpError, limits: fileLimits, freeBytes });   // 운영자 파일함
   const ops = createOps(store, { runner, files, HttpError, dataDir, operatorsFile, envOperators, raiseRequest, log, diskStat, errors });   // 운영 관리(현황판·고객사·실행 감시·…)
-  const aicat = { canView: () => false };   // 카탈로그 기능은 공개본에 없음
+  const aicat = createAicat({ dataDir, isOperator, HttpError, audit: (by, action, target) => store.audit('', by, action, target, '') });
   if (watch) ops.startWatch();
   setTimeout(() => { try { runner.recover(); } catch (e) { log.error('[eval] recover', e); } onGraph(); }, 500);
 
@@ -146,6 +147,11 @@ function createEvalApi({ dataDir, who, isOperator = () => false, csrfOk, sendJso
   const P = '/orgs/:org';
   route('GET', '/me', ({ email }) => ({ ...svc.me(email), operator: isOperator(email), catalog: aicat.canView(email) }));
   // 카탈로그(보기 전용) — 운영자·열람 목록만, 그 밖에는 404
+  route('GET', '/catalog-ai', ({ email }) => aicat.data(email));
+  route('POST', '/catalog-ai/export', ({ email, body }) => ({ $file: aicat.exportItems(email, body || {}), type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', name: `ai-eval-catalog-items-${new Date().toISOString().slice(0, 10)}.xlsx` }));
+  route('GET', '/ops/catalog-viewers', ({ email }) => aicat.listViewers(email));
+  route('POST', '/ops/catalog-viewers', ({ email, body }) => aicat.addViewer(email, body || {}));
+  route('DELETE', '/ops/catalog-viewers/:who', ({ email, m }) => aicat.removeViewer(email, decodeURIComponent(m.who)));
   route('POST', '/orgs', ({ email, body }) => svc.createOrg(email, body));
   route('POST', '/demo', ({ email }) => svc.seedDemo(email));
   route('GET', '/orgs/:org', ({ email, m }) => svc.orgDetail(email, m.org));

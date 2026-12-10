@@ -409,7 +409,7 @@
   // 업체용 화면의 세 장소: 홈(소개) · 워크스페이스(평가하기~서비스 설정) · 매뉴얼. 로고를 누르면 고르는 메뉴가 열린다
   const WS_KEYS = SECTIONS.map(([k]) => k).filter((k) => k !== 'manual');
   const placeOf = (sec) => (sec === 'home' ? 'home' : sec === 'manual' ? 'manual' : sec === 'catalog' ? 'catalog' : 'ws');
-  const PLACE = { home: '홈', ws: '워크스페이스', catalog: '카탈로그', manual: '매뉴얼' };   // 카탈로그 메뉴는 공개본에서 숨겨짐
+  const PLACE = { home: '홈', ws: '워크스페이스', catalog: '카탈로그', manual: '매뉴얼' };   // 카탈로그 = 운영자·TTA 전용(2026-12-09)
   const lastWs = () => { const k = LS.get('ws', 'run'); return WS_KEYS.includes(k) ? k : 'run'; };
   function goPlace(pl) { S.view = {}; show(pl === 'ws' ? lastWs() : pl); window.scrollTo(0, 0); }
   // 머리글 드롭다운(로고 = 장소 메뉴, 오른쪽 = 프로필 메뉴): 클릭·화살표·Home/End·Esc·Tab, 바깥 클릭이면 닫힘
@@ -510,7 +510,7 @@
     const b = frame('');
     window.EvalGuide.renderManual(b, S.view.manual, { open: (id) => { S.view.manual = id; renderManual(); setHash(); (S.mode === 'app' ? window : S.root).scrollTo ? window.scrollTo(0, 0) : 0; } });
   }
-  // 카탈로그(보기 전용) — evaluate/ui/aicat.js(공개본에는 없음 — /me의 catalog가 false라 메뉴가 숨겨짐)
+  // 카탈로그(운영자·TTA 전용, 보기 전용) — evaluate/ui/aicat.js
   function ensureCatalog() {
     if (window.EvalCatalog) return Promise.resolve();
     return new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/api/eval/aicat.js' + UIV_Q; s.onload = res; s.onerror = () => rej(new Error('카탈로그 화면을 불러오지 못함')); document.head.appendChild(s); });

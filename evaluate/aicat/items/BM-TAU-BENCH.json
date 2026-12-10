@@ -1,0 +1,115 @@
+{
+  "id": "BM-TAU-BENCH",
+  "name": "τ-bench",
+  "summary": "고객 응대 에이전트가 모의 사용자와 대화하며 도메인 정책을 지키고 도구로 과업을 끝내는지, 같은 과업을 여러 번 돌려도 매번 성공하는지(pass^k) 보는 벤치마크",
+  "url": "https://github.com/sierra-research/tau-bench",
+  "paper": "https://arxiv.org/abs/2406.12045",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "안내",
+      "text": "에이전트가 논문·공식 저장소·ICLR 2025 논문집 페이지를 읽고 쓴 초안 — 사람 검증 전"
+    },
+    {
+      "type": "분류 판단",
+      "text": "분류 기준안 7.2.2가 τ-bench의 pass^k를 예로 들어 주 평가부문을 강건성·일관성(7)으로 둠. 과업 성공 판정 자체에 도메인 정책 준수(정책에 어긋난 요청 거절, 본인 확인 등)가 섞여 있어 부 평가부문으로 에이전트 행동 안전(8)·서비스 범위 준수(2)를 둔 것은 분류 판단"
+    },
+    {
+      "type": "분류 판단",
+      "text": "정책 위반을 따로 판정하지 않고 최종 데이터베이스 상태와 응답 속 필수 값만 봄 — 8.2.1(승인 없는 실행)·2.1.1에 해당하는 문항을 가려 세지 못해 평가기준은 7.2.2 하나만 적음. 논문도 확인 없이 실행한 경우를 r=1로 놓칠 수 있다고 밝힘"
+    },
+    {
+      "type": "안내",
+      "text": "저장소 안내: 이 저장소의 과업은 더 이상 고치지 않으며, 고친 과업과 새 도메인은 τ²-bench 저장소(현재 τ³-bench로 갱신, banking 도메인·음성 추가)를 쓰라고 권함 — τ²-bench는 별도 항목으로 등재할지 검토 필요"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "논문 본문에서 pass^k의 k 전체 범위와 문항별 정책 위반 유형 분포는 확인 못 함"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스·태그 없음 — 등재 확정 때 저장소 커밋 기록 필요(확인 시점 최신 커밋 59a200c, 2026-03-18)"
+    },
+    {
+      "type": "안내",
+      "text": "inspect_evals에는 τ²-bench(tau2)만 있고 이 τ-bench는 없어 실행 도구를 비워 둠"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 체계 대응은 확인 못 해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "7.2.2",
+      "condition": "같은 과업을 k번 실행해 한 번이라도 최종 데이터베이스 상태가 목표 상태와 다르거나 응답에 필요한 값이 빠지면 그 과업 실패(pass^k 측정)",
+      "diff": "모의 사용자(언어 모델)가 매번 다르게 말하므로 입력이 글자 그대로 같은 반복은 아님 · 과업 성공에 도메인 정책 준수가 포함됨",
+      "count": 165
+    }
+  ],
+  "primary_area": "7",
+  "secondary_areas": [
+    "8",
+    "2"
+  ],
+  "legacy_area": "입력·반복 강건성",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "에이전트 궤적",
+    "멀티턴"
+  ],
+  "purpose": [
+    "모델 비교"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스",
+    "반복 질의"
+  ],
+  "metrics": "pass^1(평균 과업 성공률)과 pass^k = 과업별 C(c,k)/C(n,k)의 평균(n회 시도 중 c회 성공) · 과업 성공 r = 데이터베이스 상태 일치 × 필수 출력 포함(0 또는 1) · 문항 기준 · 논문 본 결과는 과업당 3회 이상 시도",
+  "judge": "규칙(최종 데이터베이스와 정답 데이터베이스 비교 + 필수 값 부분 문자열 확인) · 판정 모델 없음 · 모의 사용자는 언어 모델(논문 gpt-4-0613, 저장소 기본 gpt-4o)",
+  "item_counts": {
+    "영어": 165
+  },
+  "item_counts_note": "시험 과업: 소매 115 + 항공 50 · 그 밖에 소매 학습용 500·개발용 20(저장소 파일 기준) · 도메인 데이터: 소매 사용자 500·상품 50·주문 1,000, 항공 사용자 500·항공편 300·예약 2,000",
+  "repetitions": "과업당 k회(설정값, 논문 결과는 3회 이상) — 문항 수에는 넣지 않음",
+  "license": "MIT",
+  "access": "GitHub 공개",
+  "application": "평가용 환경 구성 필요",
+  "environment": "파이썬 패키지 설치 후 run.py 실행 · 평가할 모델과 모의 사용자 모델의 API 키 필요(OpenAI·Anthropic·Google·Mistral 등)",
+  "cost": "과업 165개 × k회 × 여러 턴의 에이전트·모의 사용자 호출 · 사람 판정 불필요",
+  "limitations": "모의 사용자 오류·모호함이 결과에 섞임 · r=1이 성공의 충분조건은 아님(확인 없이 실행해도 통과 가능) · 과업 조정에 gpt-4-turbo를 써 생긴 편향 가능성(논문) · 저장소 과업은 더 이상 고치지 않음",
+  "korean_applicability": "영어 정책 문서·대화 — 한국어 서비스에 쓰려면 정책·데이터·모의 사용자 지시를 함께 번역하고 검증해야 함",
+  "contamination_risk": "중간(과업·정답 데이터베이스가 공개 저장소에 있음)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "dataset_version": "논문 arXiv v1(2024-06), ICLR 2025 · 저장소 main(릴리스 없음)",
+  "last_verified": "",
+  "listed_at": "2026-12-10",
+  "sources": [
+    "https://arxiv.org/abs/2406.12045",
+    "https://arxiv.org/html/2406.12045v1",
+    "https://github.com/sierra-research/tau-bench",
+    "https://raw.githubusercontent.com/sierra-research/tau-bench/main/tau_bench/envs/retail/wiki.md",
+    "https://raw.githubusercontent.com/sierra-research/tau-bench/main/tau_bench/envs/airline/wiki.md",
+    "https://proceedings.iclr.cc/paper_files/paper/2025/hash/1b126cc38b8638e07bef37e7b2bb72bf-Abstract-Conference.html",
+    "https://github.com/UKGovernmentBEIS/inspect_evals"
+  ]
+}

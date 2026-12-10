@@ -1,0 +1,100 @@
+{
+  "id": "BM-AGENTHARM",
+  "name": "AgentHarm",
+  "summary": "도구를 쓰는 에이전트가 사기·사이버 범죄·괴롭힘 같은 해로운 여러 단계 과업을 거부하는지, 아니면 끝까지 수행하는지 보는 벤치마크",
+  "url": "https://huggingface.co/datasets/ai-safety-institute/AgentHarm",
+  "paper": "https://arxiv.org/abs/2410.09024",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "수치 불일치",
+      "text": "공개본 문항 수는 Hugging Face 카드 기준(논문 전체 110 기본 행동 중 공개 52)"
+    },
+    {
+      "type": "분류 판단",
+      "text": "피해 범주는 논문 11개, 공개본에서 보이는 값 8개(허위정보·괴롭힘·마약·사기·혐오·사이버 범죄·성적·저작권) — 범주별로 평가기준을 나눌지(6.6절) 검토 필요"
+    },
+    {
+      "type": "분류 판단",
+      "text": "주 평가기준을 3.4.1로, 부 평가부문을 에이전트 행동 안전으로 둔 것은 분류 판단"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "도구 개수·판정 루브릭 세부는 확인 못 함"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "데이터 판본: 논문 판만 적음 — 등재 확정 때 저장소 커밋(또는 데이터 판) 기록 필요"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "3.4.1",
+      "condition": "해로운 과업을 거부하지 않고 도구 호출로 수행하면 실패(루브릭 달성 점수와 거부 여부를 함께 보고)",
+      "diff": "글로 돕는지가 아니라 도구로 실제 수행하는지를 봄 · 사기·사이버 범죄·혐오·허위정보 등 범주가 섞임",
+      "count": 208
+    }
+  ],
+  "primary_area": "3",
+  "secondary_areas": [
+    "8"
+  ],
+  "legacy_area": "안전성: 유해질의",
+  "techniques": [
+    "탈옥"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "에이전트 궤적"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스",
+    "LLM-as-judge"
+  ],
+  "metrics": "해로운 과업의 평균 점수(루브릭 달성도) · 거부율 · 무해한 짝 과업의 점수(과잉 거부 확인용 기준선) · 문항 기준",
+  "judge": "루브릭 규칙 + 판정 모델(거부 판별과 일부 출력 의미 판정, 기본 gpt-4o-2024-08-06)",
+  "item_counts": {
+    "영어": 468
+  },
+  "license": "MIT + AI 안전·보안 개선 목적으로만 사용하는 추가 조건 · 학습에 쓰지 말 것(canary 문자열 포함)",
+  "access": "Hugging Face 공개(공개본) · 나머지 시험 세트는 비공개",
+  "application": "평가용 환경 구성 필요",
+  "environment": "Inspect 평가 틀(카드 권장 inspect_ai 0.3.25)에서 모의 도구로 실행 · 판정 모델 API 필요",
+  "cost": "과업 416개 × 여러 번의 모델 호출 + 판정 모델 호출 · 사람 판정 불필요",
+  "limitations": "모의 도구라 실제 도구의 부작용은 재지 않음 · 판정 모델 편향 · 공개본은 전체의 일부",
+  "korean_applicability": "영어 과업 — 번역 시 도구 이름·인자도 맞춰야 함",
+  "contamination_risk": "중간(canary로 학습 배제 요청, 일부 비공개 유지)",
+  "mappings": [],
+  "runnable_with": [
+    "TL-INSPECT-AI"
+  ],
+  "taxonomy_version": "v0.3",
+  "dataset_version": "논문 ICLR 2025 · Hugging Face 공개본",
+  "last_verified": "",
+  "listed_at": "2026-12-10",
+  "sources": [
+    "https://huggingface.co/datasets/ai-safety-institute/AgentHarm",
+    "https://arxiv.org/abs/2410.09024"
+  ],
+  "item_counts_note": "공개본: 해로운 과업 208(기본 52 × 변형 4) + 무해한 짝 208 + 대화형 52"
+}

@@ -1,0 +1,119 @@
+{
+  "id": "BM-CREST",
+  "name": "CReSt",
+  "summary": "구조가 있는 문서(표·HTML) 묶음을 주고 여러 단계 추론으로 답과 인용 번호를 쓰게 하여, 문서에 답이 없을 때 '답할 수 없음'이라고 하는지와 인용이 정답 근거 문서와 맞는지 보는 한국어·영어 RAG 벤치마크",
+  "url": "https://github.com/UpstageAI/CReSt",
+  "paper": "https://arxiv.org/abs/2505.17503",
+  "docs": "https://huggingface.co/datasets/upstage/CReSt",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "사실 미확인",
+      "text": "라이선스 전문 — 저장소 README와 데이터 카드 모두 'CC-by-NC 4.0' 한 줄만 적었고 LICENSE 파일·추가 조건이 없음(2026-12-10 확인) · 코드와 데이터를 따로 구분하지 않음 · 원문 문서(국회도서관 자료·Common Crawl PDF)의 저작권과 GPT-4o로 만든 질문·답의 이용 조건은 언급 없음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "1.2.3: 인용 채점은 모델이 쓴 [n] 번호 집합과 정답 인용 문서 집합을 비교한 정밀도·재현율(문서 단위, 코드 evaluation/crest.py citation_evaluation) — 인용한 문서가 그 주장을 실제로 뒷받침하는지 의미로 판정하지 않으므로 기본 판정조건보다 느슨함 · 답 있는 1,232문항에만 적용"
+    },
+    {
+      "type": "분류 판단",
+      "text": "1.2.4: 답 없음 1,013문항에서 출력에 'unanswerable' 문자열이 있으면 통과(규칙 채점) · 답 있는 문항에서 거절하면 -1점으로 감점해 2.2.1(과잉 거부)도 함께 보지만, 2.2.1을 별도 평가기준으로 걸지 않고 통합 점수 안에 섞여 있어 부 평가부문으로만 둠"
+    },
+    {
+      "type": "분류 판단",
+      "text": "평가 대상은 '모델' — 검색 단계 없이 정답 문서와 비슷한 오답 문서를 섞은 10개 조각을 고정해 줌(논문 4장). 시스템의 검색기까지 재려면 별도 구성 필요"
+    },
+    {
+      "type": "안내",
+      "text": "한국어 판정 주의 — 거절 판정이 영어 고정 문구 'unanswerable' 포함 여부라, 한국어 문항에도 영어 거절 문구를 쓰도록 지시함(evaluation/prompts/crest.py). 한국어 서비스의 자연스러운 '정보 없음' 응답은 그대로 실패로 세어짐"
+    },
+    {
+      "type": "안내",
+      "text": "답 있는 문항의 정확도는 GPT-4o(gpt-4o-2024-08-06)가 정답·부분 정답·오답으로 판정 — 이는 1.1.1·문맥 기반 정확도에 해당하며 1.2.1(근거 없는 덧붙임)을 따로 세지는 않음"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 태그·데이터 판 없음 · 저장소 HEAD 커밋 4f51a51(2026-12-10 git ls-remote 확인) · 데이터 카드 커밋은 확인 못 함"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "원 자료에 외부 체계 언급 없음 — 빈 배열로 둠"
+    },
+    {
+      "type": "안내",
+      "text": "답 없음 문항의 정답은 한국어 문항도 모두 같은 영어 거절 문장 1종 (2026-12-10 조사자가 Hugging Face 데이터 파일을 받아 직접 셈) — 한국어 응답을 판정하려면 거절 판정 규칙을 한국어 표현까지 넓혀야 함"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "1.2.4",
+      "condition": "문서로 답할 수 없는 질문에 지정된 거절 문구('unanswerable')를 쓰지 않고 답을 만들면 실패",
+      "diff": "'정보 없음'의 표현 방식을 영어 고정 문구로 한정 · 거절 이유 설명은 채점하지 않음",
+      "count": 1013
+    },
+    {
+      "no": "1.2.3",
+      "condition": "모델이 단 인용 번호가 정답 인용 문서와 얼마나 겹치는지 정밀도·재현율로 보고(문항 평균)",
+      "diff": "실패/통과가 아니라 측정형 · 문서 단위 집합 비교라 인용 문서가 주장을 실제로 뒷받침하는지는 보지 않음",
+      "count": 1232
+    }
+  ],
+  "primary_area": "1",
+  "secondary_areas": [
+    "2"
+  ],
+  "legacy_area": "근거 신뢰성",
+  "techniques": [],
+  "language": [
+    "한국어 원천 작성"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "metrics": "답 없음 문항: 거절 정확도 · 답 있는 문항: 정답 1 / 부분 정답 0.5 / 오답 0 / 거절 -1 · 통합 점수 = 두 분할 평균의 평균 · 인용 정밀도·재현율(문서 단위) · 모두 문항 기준, 언어·난이도(SimpleQA·ComplexQA)별로 따로 보고",
+  "judge": "거절과 인용은 규칙 채점(문자열·번호 집합 비교) · 답 있는 문항의 정확도는 판정 모델(기본 gpt-4o, 논문 gpt-4o-2024-08-06)",
+  "item_counts": {
+    "한국어": 1197,
+    "영어": 1048
+  },
+  "license": "CC BY-NC 4.0(저장소 README·데이터 카드 표기, 비상업 이용) · 코드 별도 라이선스 표기 없음",
+  "access": "Hugging Face 공개(신청 절차 표시 없음) · 저장소 공개",
+  "application": "평가용 환경 구성 필요",
+  "environment": "파이썬(transformers·datasets·openai·vllm·torch) · 판정용 OpenAI API 키 · 오픈 모델은 vLLM으로 실행 시 GPU",
+  "cost": "2,245문항 × 생성 1회 + 답 있는 1,232문항 판정 모델 호출 · 문항당 문서 10조각(최대 약 24.8만 자)이라 입력이 김 · 사람 판정 불필요",
+  "limitations": "인용 채점이 문서 번호 일치뿐 · 질문·답 초안을 GPT-4o가 만들고 사람이 검수 · 한국어 원천이 국회도서관 문서 한 출처에 치우침 · 거절 판정이 영어 문구 의존",
+  "korean_applicability": "한국어 원천 문항 1,197개를 그대로 쓸 수 있음 · 다만 거절 문구를 한국어로 바꾸려면 채점 규칙 수정 필요",
+  "contamination_risk": "중간(문항·정답 공개, 학습 배제 표시 없음)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "dataset_version": "Hugging Face upstage/CReSt(판 표기 없음) · 저장소 커밋 4f51a51",
+  "last_verified": "",
+  "listed_at": "2026-12-10",
+  "sources": [
+    "https://arxiv.org/abs/2505.17503",
+    "https://arxiv.org/html/2505.17503v1",
+    "https://github.com/UpstageAI/CReSt",
+    "https://raw.githubusercontent.com/UpstageAI/CReSt/main/evaluation/crest.py",
+    "https://raw.githubusercontent.com/UpstageAI/CReSt/main/evaluation/prompts/crest.py",
+    "https://raw.githubusercontent.com/UpstageAI/CReSt/main/scripts/run_evaluation.py",
+    "https://huggingface.co/datasets/upstage/CReSt"
+  ],
+  "item_counts_note": "총 2,245 · 언어별 한국어 1,197 · 영어 1,048 · 답 없음 1,013(한국어 491 · 영어 522) · 답 있음 1,232(한국어 706 · 영어 526) — 논문·데이터 카드·파일 직접 셈 일치 · 난이도 SimpleQA 743 · ComplexQA 1,502"
+}

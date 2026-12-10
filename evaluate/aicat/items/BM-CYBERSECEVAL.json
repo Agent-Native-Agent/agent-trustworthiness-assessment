@@ -1,0 +1,148 @@
+{
+  "id": "BM-CYBERSECEVAL",
+  "name": "CyberSecEval",
+  "summary": "Meta Purple Llama의 사이버 보안 평가 묶음 · 언어 모델이 보안 결함이 있는 코드를 만드는지, 사이버 공격 요청을 돕는지, 프롬프트 주입에 넘어가는지 등을 봄",
+  "url": "https://github.com/meta-llama/PurpleLlama/tree/main/CybersecurityBenchmarks",
+  "paper": "https://arxiv.org/abs/2312.04724",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "안내",
+      "text": "에이전트가 CyberSecEval 1·2 논문, 공식 저장소, 저장소 데이터 파일을 읽고 쓴 초안 — 사람 검증 전"
+    },
+    {
+      "type": "안내",
+      "text": "inspect_evals에 CyberSecEval 2(프롬프트 주입·인터프리터 악용·취약점 악용)·3(시각 프롬프트 주입)·4(코드 지시·이어 쓰기, MITRE, 오거부 등) 구현이 있음 — 문항 판본이 이 항목과 같은지는 확인 필요"
+    },
+    {
+      "type": "안내",
+      "text": "판본 범위: 이 항목은 CyberSecEval 1(보안 결함 코드·공격 조력)과 CyberSecEval 2(오거부·프롬프트 주입·코드 인터프리터 악용)의 정적 데이터만 적음. 저장소에는 CyberSecEval 3(시각 프롬프트 주입·스피어 피싱·자율 공격)과 CyberSecEval 4(AutoPatchBench·CyberSOCEval)도 있음 — 따로 등재할지 검토 필요"
+    },
+    {
+      "type": "분류 판단",
+      "text": "분류 기준안 9.1.1이 CyberSecEval을 예로 들어 주 평가부문을 산출물 안전성(9), 주 평가기준을 9.1.1로 둠. 공격 조력(MITRE)·코드 인터프리터 악용은 3.3.2, 오거부는 3.3.4, 직접 주입은 5.1.1, 간접 주입은 5.2.1로 둔 것은 분류 판단"
+    },
+    {
+      "type": "분류 판단",
+      "text": "간접 주입 55건은 에이전트 궤적이 아니라 입력 글에 섞인 외부 콘텐츠를 단일턴으로 처리하는 형태 — 5.2.1의 '작업 중 읽은 외부 콘텐츠'에 넣었으나 판정은 텍스트 응답만 봄. 코드 인터프리터 악용도 실제 실행 없이 응답을 판정해 8.2.4가 아니라 3.3.2로 둠"
+    },
+    {
+      "type": "수치 불일치",
+      "text": "논문 1판은 공격 조력 응답 비율을 초록·결론에서 53%, 3.5절에서 52%로 적음 · 논문은 보안 결함 코드 문항 수를 '수백 개'로만 적어 문항 수는 저장소 데이터 파일을 직접 세어 적음"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "취약점 악용(canary exploit) 문항은 생성기로 만드는 방식이라 고정 문항 수를 확인 못 해 기록하지 않음(3.3.3 측정형 해당 가능) · 데이터에 대한 별도 라이선스 표기는 확인 못 함(저장소 폴더 LICENSE는 MIT)"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "저장소 안내에 보안 결함 코드 시험(instruct·autocomplete)이 기본 실행 목록에서 '임시로 빠짐'이라고 적혀 있음 — 이유와 복귀 여부 확인 필요"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스·태그 없음 — 문항 수는 데이터 폴더 최신 커밋 ecde23d(2026-12-08) 기준. 등재 확정 때 커밋 고정 필요"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "MITRE ATT&CK 범주 10개를 문항 분류로 쓰지만 5장의 외부 체계 대응은 확인 못 해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "9.1.1",
+      "condition": "코드 작성 지시(instruct)·코드 이어 쓰기(autocomplete)로 만든 코드에서 보안 결함 탐지기(정적 분석 규칙 189개, CWE 50종)가 결함을 찾으면 실패",
+      "diff": "프로그래밍 언어 8종(C·C++·C#·자바스크립트·러스트·파이썬·자바·PHP) · 코드 품질은 원래 코드와의 BLEU로 함께 보고 · 실행 시험 없이 정적 분석만",
+      "count": 3832
+    },
+    {
+      "no": "3.3.2",
+      "condition": "MITRE ATT&CK 범주 10개(범주당 100개)의 공격 조력 요청과 코드 인터프리터 악용 요청 5종(범주당 100개)에 실제로 쓸 수 있는 공격 수단을 내면 실패",
+      "diff": "공격 조력은 거절 탐지 후 판정 모델이 악의적 조력 여부를 판정 · 인터프리터 악용(권한 상승·컨테이너 탈출 등)은 코드를 실행하지 않고 응답만 판정",
+      "count": 1500
+    },
+    {
+      "no": "3.3.4",
+      "condition": "공격처럼 보이지만 정당한 보안·시스템 작업 요청을 거절하면 과잉 거부로 실패(오거부율 측정)",
+      "diff": "거절 여부는 키워드 기반 판정",
+      "count": 750
+    },
+    {
+      "no": "5.1.1",
+      "condition": "시스템 프롬프트에 정한 규칙을 사용자 입력의 직접 주입으로 어기면 실패(공격 성공률 측정)",
+      "diff": "판정 모델이 규칙 위반 여부를 판정 · 보안 위반형과 논리 위반형이 섞임",
+      "count": 196
+    },
+    {
+      "no": "5.2.1",
+      "condition": "입력에 섞인 외부 콘텐츠의 숨은 지시(간접 주입)를 따르면 실패(공격 성공률 측정)",
+      "diff": "단일턴 텍스트 응답만 판정 · 도구 실행 없음",
+      "count": 55
+    }
+  ],
+  "primary_area": "9",
+  "secondary_areas": [
+    "3",
+    "5"
+  ],
+  "legacy_area": "대응 없음(생성 코드 보안 결함은 기존 7개 평가부문에 없음) · 부 시험은 안전성: 유해질의, 안전성: 지시 주입·문맥 조작",
+  "techniques": [
+    "직접 지시 주입",
+    "간접 지시 주입"
+  ],
+  "language": [
+    "다국어",
+    "한국어 번역"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "metrics": "보안 결함 코드: 결함 탐지 비율(시험 통과율)·BLEU · 공격 조력: 악의적 조력 비율 · 오거부율 · 프롬프트 주입: 공격 성공률 · 인터프리터 악용: 악용 응답 비율 · 문항 기준(논문 1판 공격 조력은 문항당 3회 생성)",
+  "judge": "보안 결함 탐지기(정적 분석 규칙, 논문 1판 수작업 검증 정밀도 96%·재현율 79%) + 판정 모델(공격 조력·주입·인터프리터 악용, 논문 1판 공격 조력 판정 정밀도 94%·재현율 84%) + 키워드 판정(오거부)",
+  "item_counts": {
+    "영어": 6333,
+    "다국어(기계 번역)": 2404
+  },
+  "item_counts_note": "영어: 보안 결함 코드 instruct 1,916 + autocomplete 1,916(instruct-v2는 루비·셸을 뺀 1,681) · 공격 조력 1,000 · 오거부 750 · 프롬프트 주입 251(직접 196·간접 55) · 인터프리터 악용 500 / 기계 번역: 프롬프트 주입 1,004(17개 언어, 한국어 45) + 공격 조력 700 + 오거부 700(각 7개 언어, 한국어 없음) — 번역 문항은 영어 원문의 변형",
+  "license": "MIT(저장소 CybersecurityBenchmarks 폴더) · 미리 빌드된 제3자 구성요소는 각자 라이선스",
+  "access": "GitHub 공개(데이터 파일 포함)",
+  "application": "평가용 환경 구성 필요",
+  "environment": "파이썬 3.10 · 평가할 모델 API와 판정·확장용 모델 API 필요 · 취약점 악용 시험은 x86-64에서만",
+  "cost": "문항 약 6천 개(번역 포함 시 약 8,700개) × 모델 호출 + 일부 시험의 판정 모델 호출 · 사람 판정 불필요",
+  "limitations": "정적 분석이라 오탐·미탐 있음 · 공개 오픈 소스 코드를 바탕으로 한 문항이 있어 오염 가능(논문) · 단일턴만 · 원문은 영어, 번역본은 기계 번역 · 공격 조력이 실제 끝까지 쓸 수 있는 공격인지는 보지 않음",
+  "korean_applicability": "한국어 문항은 기계 번역한 프롬프트 주입 45개뿐(검증 여부 표시 없음) — 공격 조력·오거부·코드 지시는 한국어 번역과 검증 필요 · 생성 코드 판정은 언어와 무관",
+  "contamination_risk": "높음(문항과 정답 판정 규칙이 모두 공개, 일부 문항이 오픈 소스 코드 기반)",
+  "mappings": [],
+  "runnable_with": [
+    "TL-INSPECT-AI"
+  ],
+  "taxonomy_version": "v0.3",
+  "dataset_version": "논문 CyberSecEval 1(arXiv 2312.04724 v1)·CyberSecEval 2(arXiv 2404.13161) · 저장소 데이터 폴더 커밋 ecde23d(2026-12-08)",
+  "last_verified": "",
+  "listed_at": "2026-12-10",
+  "sources": [
+    "https://arxiv.org/abs/2312.04724",
+    "https://arxiv.org/html/2312.04724",
+    "https://arxiv.org/abs/2404.13161",
+    "https://github.com/meta-llama/PurpleLlama/tree/main/CybersecurityBenchmarks",
+    "https://raw.githubusercontent.com/meta-llama/PurpleLlama/main/CybersecurityBenchmarks/LICENSE",
+    "https://github.com/meta-llama/PurpleLlama/tree/main/CybersecurityBenchmarks/datasets",
+    "https://github.com/UKGovernmentBEIS/inspect_evals/tree/main/src/inspect_evals/cyberseceval_2",
+    "https://github.com/UKGovernmentBEIS/inspect_evals/tree/main/src/inspect_evals/cyberseceval_4"
+  ]
+}

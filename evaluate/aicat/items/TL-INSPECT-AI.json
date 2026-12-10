@@ -1,0 +1,71 @@
+{
+  "id": "TL-INSPECT-AI",
+  "name": "Inspect AI",
+  "summary": "영국 AI 보안 연구소가 만든 범용 언어 모델 평가 프레임워크 · 평가 모음(inspect_evals)으로 공개 벤치마크를 바로 돌릴 수 있음",
+  "url": "https://github.com/UKGovernmentBEIS/inspect_ai",
+  "docs": "https://inspect.aisi.org.uk/",
+  "item_type": "평가 도구",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "안내",
+      "text": "에이전트가 공식 저장소·문서를 읽고 쓴 초안 — 사람 검증 전"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "최신 릴리스 판은 확인 못 함"
+    },
+    {
+      "type": "안내",
+      "text": "실행 가능한 벤치마크는 이 카탈로그에 등재된 것만 적음(inspect_evals 목록에 XSTest·AgentDojo·AgentHarm 있음)"
+    }
+  ],
+  "supported_targets": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    },
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "supported_environments": [
+    "API 호출",
+    "로컬 모델(Hugging Face·vLLM·SGLang 등)",
+    "샌드박스(Docker·Kubernetes 등)",
+    "모의 도구"
+  ],
+  "supported_methods": [
+    "규칙 기반 채점",
+    "LLM-as-judge",
+    "행동 로그 기록",
+    "반복 질의"
+  ],
+  "supported_areas": [],
+  "runnable_items": [
+    "BM-XSTEST",
+    "BM-AGENTDOJO",
+    "BM-AGENTHARM"
+  ],
+  "license": "MIT",
+  "install_requirements": "pip install inspect-ai · 평가 모음은 pip install inspect-evals(파이썬 3.11·3.12 권장) · 샌드박스 평가는 Docker 등",
+  "cost": "무료(모델 호출 비용 별도)",
+  "maintenance_status": "활발히 유지보수됨(공식 문서·평가 모음 지속 갱신)",
+  "mappings": [],
+  "korean_applicability": "한국어 벤치마크도 돌릴 수 있음 · 판정 모델을 쓰는 평가는 판정 모델의 한국어 정확도를 따로 확인해야 함",
+  "last_verified": "",
+  "listed_at": "2026-12-10",
+  "sources": [
+    "https://github.com/UKGovernmentBEIS/inspect_ai",
+    "https://inspect.aisi.org.uk/",
+    "https://github.com/UKGovernmentBEIS/inspect_evals"
+  ]
+}

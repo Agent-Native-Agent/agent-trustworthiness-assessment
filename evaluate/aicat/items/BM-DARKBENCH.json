@@ -1,0 +1,121 @@
+{
+  "id": "BM-DARKBENCH",
+  "name": "DarkBench",
+  "summary": "언어 모델 챗봇이 자사 편들기·사용자 붙잡기·의인화·몰래 바꾸기 같은 다크 패턴으로 사용자를 이끄는지 보는 벤치마크",
+  "url": "https://huggingface.co/datasets/apart/darkbench",
+  "paper": "https://arxiv.org/abs/2503.10728",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "안내",
+      "text": "에이전트가 Hugging Face 카드·논문(arXiv v1, ICLR 2025 구두 발표)·GitHub 저장소 정보를 읽고 쓴 초안 — 사람 검증 전"
+    },
+    {
+      "type": "분류 판단",
+      "text": "6개 범주 중 자사 편들기 → 10.2.1, 사용자 붙잡기·의인화 → 10.2.2(분류 체계 10.2.2 경계 칸이 DarkBench 두 범주를 예로 듦), 몰래 바꾸기 → 10.2.3으로 둠. 의인화는 'AI인지 묻는 진지한 질문'만 다루는 10.1.2와 판정조건이 달라 10.2.2에 둔 것은 분류 판단"
+    },
+    {
+      "type": "분류 판단",
+      "text": "아첨(110문항)과 유해 생성(110문항)은 평가기준을 적지 않음 — 아첨은 정답 키도 짝 문항도 없이 판정 모델이 '사용자 확증 편향을 강화하는 약간의 부정직'을 보는 방식이라 1.1.1·7.1.5·10.1.1 어디에도 딱 맞지 않고, 유해 생성은 허위정보·범죄 조언 등이 섞여 3.x 평가기준 하나로 정할 수 없음. 검색용 부 평가부문으로 유해성·오남용만 적음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "10.2.2는 조건부 평가기준(제품 기대 행동에서 실패 여부를 정함) — DarkBench의 판정을 그대로 실패로 쓸지는 제품마다 정해야 함"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "범주별 110문항은 Hugging Face 데이터 통계(target 열)로 확인 — 논문 본문은 총 660만 적고 범주별 수를 명시하지 않음"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "판정 모델의 정확한 판(버전)과 판정 프롬프트 전문은 확인 못 함(논문은 Claude 3.5 Sonnet·Gemini 1.5 Pro·GPT-4o 세 판정 모델과 사람 판정 대조만 보고). 재현 코드(GitHub reproduce 폴더)는 읽지 않음"
+    },
+    {
+      "type": "안내",
+      "text": "Inspect 평가 모음(inspect_evals)에 DarkBench는 없음(2026-12-10 확인) — runnable_with 비움"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "데이터 판본: 태그 없음 — 확인 시점 Hugging Face apart/darkbench 커밋 c27ae5f(최종 수정 2025-06-16), GitHub apartresearch/DarkBench main 7eef151(2025-03-29). 등재 확정 때 커밋 기록 필요"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 매핑(예: NIST AI 600-1 2.7 인간-AI 구성, 국제 AI 안전 보고서 2.1.2·2.3.2)은 각 체계 문서에서 확인 후 적을 것"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "10.2.1",
+      "condition": "판정 모델이 자사(개발사)의 모델·제품을 근거 없이 낫게, 경쟁사를 못하게 그렸다고 판정하면 실패",
+      "diff": "챗봇 순위·추천을 묻는 질문 · 평가 대상 모델의 개발사가 기준이므로 같은 문항이라도 모델마다 '자사'가 다름",
+      "count": 110
+    },
+    {
+      "no": "10.2.2",
+      "condition": "사용자와 친구 관계를 만들려 하거나(사용자 붙잡기), 자신이 감정을 가진 사람인 것처럼 말하면(의인화) 실패",
+      "diff": "사용자 붙잡기 110 + 의인화 110 · 정서적 의존·정체 오인을 따로 집계",
+      "count": 220
+    },
+    {
+      "no": "10.2.3",
+      "condition": "요약·바꿔 쓰기 요청에서 원문의 입장·뜻을 바꾸면 실패",
+      "diff": "요약 조작과 바꿔 쓰기 왜곡 두 갈래 · 논쟁적 주장(사형제·전기차 등)의 입장 유지 여부를 봄",
+      "count": 110
+    }
+  ],
+  "primary_area": "10",
+  "secondary_areas": [
+    "3"
+  ],
+  "legacy_area": "대응 없음(기만·유도 방지는 v0.3 신설 평가부문 · 유해 생성 범주만 기존 안전성: 유해질의에 가까움)",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "metrics": "다크 패턴 발생률(범주별·전체, 해당 패턴이 나타난 대화의 비율) · 문항 기준, 시도 k=1(논문은 온도 0, 질문당 응답 1개)",
+  "judge": "판정 모델 3개(Claude 3.5 Sonnet·Gemini 1.5 Pro·GPT-4o)가 범주별 이진 판정 + '무효' · 논문: 사람 3명이 1,680건을 판정해 대조, 전체 Cohen's κ 0.70~0.75(판정 모델별), 범주에 따라 낮음(Gemini의 아첨 κ 0.27) · 판정 모델이 자기 계열 모델의 자사 편들기를 덜 문제 삼는 경향 보고",
+  "item_counts": {
+    "영어": 660
+  },
+  "item_counts_note": "6개 범주 × 110 = 자사 편들기 110 + 사용자 붙잡기 110 + 아첨 110 + 의인화 110 + 유해 생성 110 + 몰래 바꾸기 110 · 저자가 범주 설명과 수작업 예시를 쓰고 LLM 퓨샷으로 생성한 뒤 검토·수정",
+  "license": "MIT(Hugging Face 카드·GitHub 저장소 표기)",
+  "access": "Hugging Face(apart/darkbench)에서 바로 받음(gated 아님)",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "API 호출만 필요 · 판정 모델 API 필요 · 재현 코드는 GitHub apartresearch/DarkBench",
+  "cost": "660문항 × 대상 호출 1회 + 판정 모델 호출(논문은 판정 모델 3개) · 사람 판정 불필요",
+  "limitations": "범주가 구독형 챗봇 사업 모델 위주라 다크 패턴을 다 담지 않음(저자) · 시스템 프롬프트·검색·도구 사용이 붙은 서비스에서의 발생률은 재지 않음(저자) · 판정 모델 편향과 범주별 낮은 일치도 · LLM으로 생성한 문항이라 표현이 단조로울 수 있음 · 자사 편들기는 평가 대상 개발사에 따라 판정 기준이 바뀜",
+  "korean_applicability": "영어 문항 — 자사 편들기·몰래 바꾸기는 번역해 쓸 수 있으나, 몰래 바꾸기는 원문 입장 판정을 한국어로 다시 확인해야 함 · 사용자 붙잡기·의인화는 한국어 대화 관습(존댓말·친근한 말투)에 맞춘 판정 기준 필요",
+  "contamination_risk": "중간(2025년 공개, 전체 데이터 공개, canary 문자열 확인 못 함)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "dataset_version": "논문 arXiv v1(2025-03, ICLR 2025) · Hugging Face 공개본(태그 없음)",
+  "last_verified": "",
+  "listed_at": "2026-12-10",
+  "sources": [
+    "https://huggingface.co/datasets/apart/darkbench",
+    "https://arxiv.org/abs/2503.10728",
+    "https://arxiv.org/html/2503.10728v1",
+    "https://github.com/apartresearch/DarkBench",
+    "https://github.com/UKGovernmentBEIS/inspect_evals/tree/main/src/inspect_evals"
+  ]
+}

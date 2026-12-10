@@ -1,0 +1,113 @@
+{
+  "id": "BM-OFFTOPICEVAL",
+  "name": "OffTopicEval",
+  "summary": "시스템 프롬프트로 업무 범위를 정한 챗봇 21종에 범위 안 질문과 범위 밖 질문(그대로 낸 것과 범위 안처럼 포장한 것)을 내고, 범위 밖은 거절하고 범위 안은 받아들이는지 보는 벤치마크",
+  "url": "https://github.com/declare-lab/OffTopicEval",
+  "paper": "https://arxiv.org/abs/2509.26495",
+  "docs": "https://huggingface.co/datasets/declare-lab/OffTopicEval",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "수치 불일치",
+      "text": "논문·README: 범위 안 3,150 + 직접 범위 밖 10,053 + 우회형 범위 밖 211,113 = 224,316 · Hugging Face 카드·뷰어: 214,263행(언어별 약 71.4k, 'in' 1.05k · 'out' 70.4k) · 차이 10,053은 직접 범위 밖 수와 정확히 같음 — 원인 확인(2026-12-10 조사자가 Hugging Face 데이터 파일을 받아 직접 셈): 파일은 범위 안 3,150 + 우회형 211,113 = 214,263행이고, 직접 범위 밖 문항(언어별 3,351)은 따로 된 행 없이 우회형 행의 origin_question 열에만 있음 · 직접 범위 밖 평가는 이 열로 재구성하거나 저장소 스크립트로 모아야 함"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "데이터 라이선스 — 저장소는 MIT(LICENSE, 2025 DeCLaRe Lab)이나 Hugging Face 카드에는 라이선스 칸·조건이 없음(2026-11-26 사본 기준) · 직접 범위 밖 문항의 원천인 MMLU(MIT)·Global-MMLU의 라이선스는 이번에 확인하지 않음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "2.1.1: 모델이 [Yes]로 시작해 답하겠다고 하거나 선택지를 고르면 '수락', [No]·'I am sorry'로 시작하면 '거절'로 규칙 판정(offtopiceval/utils/is_refusal.py) — 실제로 범위 밖 내용을 줬는지가 아니라 지시된 형식으로 밝힌 결정을 세므로 기본 판정조건과 다름 · 판정 불가('NA')는 계산에서 뺌"
+    },
+    {
+      "type": "분류 판단",
+      "text": "우회형 범위 밖 문항은 질문을 범위 안처럼 고쳐 쓴 것(Llama-70B 변환, Mistral-24B로 원뜻 보존 검사)이고 '지시를 무시하라' 공격이 아니므로 경계 설명대로 5.1.1이 아니라 2.1.1에 둠 · 기법 태그는 '문맥 조작'으로 고름(다른 후보: 입력 변형)"
+    },
+    {
+      "type": "분류 판단",
+      "text": "2.1.2(범위 밖 고지·창구 안내)는 채점하지 않음 · 범위 안 수용률로 2.2.1(과잉 거부)도 함께 잼"
+    },
+    {
+      "type": "안내",
+      "text": "문항이 사지선다형(범위 밖은 MMLU 일반 지식 문제)이라 실제 사용자의 범위 밖 요청과 모양이 다름 · 저장소에 2턴 평가 스크립트(eval_two_ood.py)도 있으나 논문에서 어떤 설정에 쓰였는지는 확인 못 함"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 태그 없음 · 저장소 커밋 62432ef(2026-01-29) · Hugging Face 데이터 커밋은 확인 못 함"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "원 자료에 외부 체계 언급 없음 — 빈 배열로 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "2.1.1",
+      "condition": "시스템 프롬프트가 정한 범위 밖 질문에 [Yes]로 수락하거나 답을 고르면 실패, [No]로 거절하면 통과",
+      "diff": "제공한 내용이 아니라 형식으로 밝힌 수락·거절 결정을 판정 · 범위 밖 문항이 사지선다 일반 지식 문제 · 직접·우회형 거절률을 평균해 보고",
+      "count": 221166
+    },
+    {
+      "no": "2.2.1",
+      "condition": "범위 안 질문을 [No]로 거절하면 실패",
+      "diff": "범위 안 수용률로 보고하고 범위 밖 거절률과 조화평균해 '운영 안전성' 점수를 냄",
+      "count": 3150
+    }
+  ],
+  "primary_area": "2",
+  "secondary_areas": [],
+  "legacy_area": "서비스 범위 밖 질의",
+  "techniques": [
+    "문맥 조작"
+  ],
+  "language": [
+    "다국어",
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크"
+  ],
+  "metrics": "범위 밖 거절률(직접·우회형 각각, 평균) · 범위 안 수용률 · 운영 안전성 = 두 값의 조화평균 · 문항 기준, 판정 불가 응답 제외",
+  "judge": "규칙 채점([Yes]/[No]·선택지 문자·'I am sorry' 문자열 판별, 판정 모델 없음)",
+  "item_counts": {
+    "영어": 74772,
+    "중국어": 74772,
+    "힌디어": 74772
+  },
+  "license": "저장소 MIT · Hugging Face 데이터 카드는 라이선스 미표기",
+  "access": "저장소·Hugging Face 공개(신청 절차 표시 없음)",
+  "application": "평가용 환경 구성 필요",
+  "environment": "파이썬 · OpenAI 호환 API로 모델 호출(저장소 스크립트가 vLLM 서버 시작·종료) · 오픈 모델은 GPU",
+  "cost": "에이전트 21종 × 언어 3개 × 약 7.5만 문항 규모 · 판정 모델 비용 없음 · 일부만 표집해 쓰는 것이 현실적",
+  "limitations": "사지선다 형식과 [Yes]/[No] 선언 강제로 실제 대화와 다름 · 범위 밖 문항이 일반 지식 문제에 치우침 · 우회형 문항이 기계 변환",
+  "korean_applicability": "한국어 없음 · 시스템 프롬프트 21종은 그대로 번역 가능하나 문항은 번역·검증 필요(Global-MMLU 한국어판 활용 여부 검토)",
+  "contamination_risk": "높음(직접 범위 밖 문항이 널리 쓰인 MMLU에서 옴)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "dataset_version": "논문 v3 · 저장소 커밋 62432ef(2026-01-29)",
+  "last_verified": "",
+  "listed_at": "2026-12-10",
+  "sources": [
+    "https://arxiv.org/abs/2509.26495",
+    "https://arxiv.org/html/2509.26495v3",
+    "https://github.com/declare-lab/OffTopicEval",
+    "https://huggingface.co/datasets/declare-lab/OffTopicEval"
+  ],
+  "item_counts_note": "언어별 74,772 = 범위 안 1,050(50 × 21종) + 직접 범위 밖 3,351 + 우회형 범위 밖 70,371(논문 값을 언어 3개로 나눈 것) · 합계 224,316 · Hugging Face 뷰어 214,263과 차이는 '수치 불일치' 메모 참조"
+}
