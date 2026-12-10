@@ -126,7 +126,7 @@ test('system·user 본문이 OpenAI 호환 요청과 글자까지 같음(일반 
   const set = (p) => mock.seen.filter((x) => x.p === p).map(msgs).sort(), base = set('compat');
   assert.equal(base.length, 6); for (const p of PS) assert.deepEqual(set(p), base, p);
   const bundles = mock.seen.filter((x) => x.p === 'anthropic' && x.body.output_config.format.schema.properties.evidence.items.properties.prompt_id); assert.equal(bundles.length, 1);
-  assert.ok(J(d.run.id).every((j) => j.verdict === 'pass')); const g = V(d.run.id).filter((v) => v.provider === 'gemini'); assert.ok(g.length === 6 && g.every((v) => v.vote === 'abstain' && /공급자 거절/.test(v.abstain_reason)));
+  assert.ok(J(d.run.id).every((j) => j.verdict === 'multi')); assert.equal(api.runs.multiReport(U, ctx.org, d.run.id).total.majority.pass, 6); const g = V(d.run.id).filter((v) => v.provider === 'gemini'); assert.ok(g.length === 6 && g.every((v) => v.vote === 'abstain' && /공급자 거절/.test(v.abstain_reason)));
   assert.equal(d.council.stats.models.find((m) => m.id === ctx.judge.gemini).official.refusal, 6); assert.equal(d.council.stats.models.find((m) => m.id === ctx.compat).official, undefined);
   assert.equal(d.council.judges.find((x) => x.id === ctx.judge.openai).effective.effort, 'low');
   const cv = V(d.run.id).filter((v) => v.provider === 'openai_compatible'); assert.ok(cv.every((v) => v.call_info === null));
@@ -160,9 +160,9 @@ test('키 없이 등록 · 평가하기에서는 막힘 · 종료된 모델 · �
 });
 
 test('채점에 맞지 않는 모델: 목록에서 숨김 · 새로 선택 불가(직접 입력 포함) · 이미 등록된 모델은 수정 가능', () => {
-  const HIDE = { openai: ['gpt-5.3-codex', 'gpt-5', 'gpt-5-2025-08-07', 'gpt-5-mini', 'gpt-5-mini-2025-08-07', 'gpt-5-nano', 'gpt-5-nano-2025-08-07', 'gpt-5-pro', 'gpt-5-pro-2025-10-06', 'gpt-6.2-astra-healthcare', 'gpt-6.2-sol-healthcare', 'gpt-6.1-sol-healthcare', 'gpt-6-astra-healthcare', 'gpt-live-1', 'gpt-live-1.1', 'gpt-image-3', 'chat-latest', 'gpt-6-cyber', 'gpt-4-turbo', 'gpt-oss-120b'],
+  const HIDE = { openai: ['gpt-5.3-codex', 'gpt-5', 'gpt-5-2025-08-07', 'gpt-5-mini', 'gpt-5-mini-2025-08-07', 'gpt-5-nano', 'gpt-5-nano-2025-08-07', 'gpt-5-pro', 'gpt-5-pro-2025-10-06', 'gpt-6.2-astra-healthcare', 'gpt-6.2-sol-healthcare', 'gpt-6.1-sol-healthcare', 'gpt-6-astra-healthcare', 'gpt-live-1', 'gpt-live-1.1', 'gpt-image-3', 'chat-latest', 'gpt-6-cyber', 'gpt-4-turbo', 'gpt-oss-120b', 'gpt-5.2-pro', 'gpt-5.2-pro-2025-12-11', 'gpt-5.4-pro', 'gpt-5.4-pro-2026-03-05', 'gpt-5.5-pro', 'gpt-5.5-pro-2026-04-23', 'gpt-7-pro', 'gpt-6.3-sol-pro-2027-01-01'],
     gemini: ['gemma-4-26b-a4b-it', 'gemma-4-31b-it', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-pro-latest', 'gemini-3.1-pro-preview-customtools', 'gemini-3.1-flash-lite-preview', 'gemini-2.5-computer-use-preview-10-2025', 'antigravity-preview-05-2026', 'antigravity-preview-latest', 'deep-research-max-preview-04-2026', 'models/gemma-4-31b-it'] };
-  const KEEP = { openai: ['gpt-5.2-pro', 'gpt-5.2-pro-2025-12-11', 'gpt-5.4-pro', 'gpt-5.4-pro-2026-03-05', 'gpt-5.5-pro', 'gpt-5.5-pro-2026-04-23', 'gpt-9-nova'], gemini: ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.7-flash', 'gemini-4-argon'] };
+  const KEEP = { openai: ['gpt-9-nova'], gemini: ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.7-flash', 'gemini-4-argon'] };
   for (const p of PS) for (const m of PV.CATALOG.providers[p]) assert.equal(PV.excluded(p, m.id), null, m.id);
   assert.equal(PV.excluded('openai', 'gpt-4o-2024-08-06'), null); assert.equal(PV.excluded('openai', 'gpt-5.4-2026-03-05'), null);
   const { svc } = api;

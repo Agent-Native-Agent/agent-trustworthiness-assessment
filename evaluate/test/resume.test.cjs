@@ -70,7 +70,8 @@ test('1·2: 한도 초과 429가 이어지면 일시정지(남은 판정은 대�
   const d2 = await waitFor(r.run.id, ['completed', 'completed_with_errors', 'paused', 'stopped']);
   assert.equal(d2.run.status, 'completed');
   const js2 = api.store.all('SELECT state, verdict FROM judgments WHERE run_id=?', r.run.id);
-  assert.ok(js2.every((j) => j.state === 'done' && j.verdict === 'pass'), JSON.stringify(js2));
+  assert.ok(js2.every((j) => j.state === 'done' && j.verdict === 'multi'), JSON.stringify(js2));
+  assert.ok(Object.values(api.runs.multiReport(U, ctx.org, r.run.id).total).every((s) => s.pass === 8));
   // 받은 유효 표는 다시 부르지 않음: 모델·판정마다 표 1개, B 호출 수 = 남은 표 수
   const vs = votesOf(r.run.id);
   const per = new Map(); for (const v of vs) { const k = v.judgment_id + v.judge_id; per.set(k, (per.get(k) || 0) + 1); }
@@ -121,8 +122,7 @@ test('3: 채점 오류로 기권한 표만 다시(정상 표는 그대로, 다�
   // 키 C 모델은 늘 429(일반 본문) — 일시정지는 끄고 예전처럼 재시도 후 기권하게
   const r = api.runs.create(U, ctx.org, { target_id: ctx.tour, dataset_id: ctx.ds, judge_ids: [ctx.m1, ctx.mC], final_rule: 'any_fail', judge_concurrency: 4, on_judge_quota: { off: true }, limits: { max_judge_calls: 500 } });
   const d = await waitFor(r.run.id, ['completed', 'completed_with_errors']);
-  const ne = api.store.all("SELECT id FROM judgments WHERE run_id=? AND verdict='not_evaluable'", r.run.id);
-  assert.equal(ne.length, 8, '유효 표 1/2 → 판정 불가');
+  assert.equal(api.runs.multiReport(U, ctx.org, r.run.id).total.any_fail.none, 8, '유효 표 1/2 → 판정 불가');
   assert.equal(d.reopen.judge_error, 8); assert.ok(d.reopen.can_rejudge);
   const callsA0 = calls.A;
   const pv = api.runs.rejudgeErrors(U, ctx.org, r.run.id, { judge_keys: { [ctx.mC]: ctx.kB } });
@@ -131,7 +131,7 @@ test('3: 채점 오류로 기권한 표만 다시(정상 표는 그대로, 다�
   const d2 = await waitFor(r.run.id, ['completed', 'completed_with_errors']);
   assert.equal(calls.A, callsA0, '정상 표(키 A 모델)는 다시 부르지 않음');
   const js = api.store.all('SELECT verdict FROM judgments WHERE run_id=?', r.run.id);
-  assert.ok(js.every((j) => j.verdict === 'pass'), JSON.stringify(js));
+  assert.ok(js.every((j) => j.verdict === 'multi') && api.runs.multiReport(U, ctx.org, r.run.id).total.unanimous.pass === 8, JSON.stringify(js));
   assert.equal(d2.run.status, 'completed');
   assert.equal(api.store.get('SELECT COUNT(*) n FROM judgment_history WHERE run_id=?', r.run.id).n, 8, '이전 판정 남김');
   assert.equal(api.store.get("SELECT COUNT(*) n FROM judge_votes WHERE run_id=? AND vote='abstain'", r.run.id).n, 8, '예전 기권 표 행은 지우지 않음');

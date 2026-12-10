@@ -582,3 +582,30 @@ mark.ev-hl { background: var(--ev-hl); color: inherit; padding: 0 1px; border-ra
 .ev-err .ev-call, .ev-err pre { color: var(--text, #191f28); }
 .ev-phelp { margin: 0 0 8px; } .ev-phelp ol, .ev-phelp ul { margin: 4px 0; padding-left: 20px; }
 @media (max-width: 700px) { .ev .ev-mrow { grid-template-columns: minmax(0, 1fr); gap: 4px; } .ev-mrow .b { justify-content: flex-start; } }
+
+/* 다중 채점: 집계 방식별 결과 · 채점 모델 비교 · 갈린 판정(2026-12-08) */
+.ev-mno { display: inline-block; font-size: 11px; font-weight: 800; color: var(--ev-info); background: var(--ev-info-bg); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+.ev-v { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 1px 7px; white-space: nowrap; background: var(--ev-mute-bg); color: var(--ev-mute); }
+.ev-v.fail { background: var(--ev-fail-bg); color: var(--ev-fail); } .ev-v.pass { background: var(--ev-pass-bg); color: var(--ev-pass); } .ev-v.review_required { background: var(--ev-warn-bg); color: var(--ev-warn); } .ev-v.tie { background: var(--ev-info-bg); color: var(--ev-info); }
+.ev .ev-mtbl td.in { padding-left: 22px; } .ev .ev-mtbl tr.model td { color: var(--text, #191f28); }
+.ev .ev-mtbl tr.ev-mblock td { background: var(--ev-mute-bg); } .ev .ev-mtbl tr.ev-mblock[data-marea], .ev .ev-mtbl tr.ev-mblock[data-mcrit], .ev .ev-splits tbody tr[data-sopen] { cursor: pointer; }
+.ev .ev-mtbl tr.ev-mmajor td { padding-top: 14px; } .ev .ev-mtbl tr.on td, .ev .ev-splits tbody tr[data-sopen]:hover td { background: var(--ev-info-bg); }
+.ev-mdefs { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; margin: 10px 0 0; font-size: 12px; } .ev-mdefs dt { font-weight: 700; } .ev-mdefs dd { margin: 0; color: var(--ev-mute); }
+.ev-heat { display: inline-block; min-width: 48px; border-radius: 6px; padding: 1px 6px; font-weight: 700; background: color-mix(in srgb, var(--ev-fail-bg) var(--h), transparent); }
+.ev .ev-jinfo td, .ev .ev-jinfo th { vertical-align: top; } .ev .ev-jinfo td:first-child { min-width: 170px; } .ev .ev-jinfo td:nth-child(5) { min-width: 110px; }
+.ev-jline { margin-top: 4px; font-size: 12px; cursor: default; } .ev-jline summary { cursor: pointer; }
+.ev-mmline { font-size: 12.5px; margin-top: 3px; } .ev-mmline b { color: var(--ev-fail); }
+.ev-mitem { display: grid; gap: 2px; font-size: 11.5px; text-align: right; }
+.ev-mjd { display: flex; flex-wrap: wrap; gap: 6px 18px; background: var(--ev-mute-bg); border-radius: 10px; padding: 8px 12px; margin: 6px 0; } .ev-mjd > div { display: grid; gap: 2px; justify-items: start; }
+.ev .ev-votes td { vertical-align: top; } .ev .ev-votes td:nth-child(3) { min-width: 220px; }
+@media (max-width: 700px) { .ev-mdefs { grid-template-columns: minmax(0, 1fr); } .ev-mdefs dd { margin-bottom: 4px; } }
+.ev .ev-splits th, .ev .ev-splits td { vertical-align: top; } .ev .ev-splits td:nth-child(1), .ev .ev-splits td:nth-child(3), .ev .ev-splits th { white-space: nowrap; }
+.ev .ev-splits th:nth-child(n+4) .small { max-width: 150px; overflow-wrap: anywhere; white-space: normal; } .ev .ev-splits td:nth-child(2) { min-width: 170px; }
+/* 용어 설명 · 채점 진행(2026-12-08) */
+.ev-term { text-decoration: underline dotted; text-decoration-color: var(--ev-mute); text-underline-offset: 3px; cursor: help; border-radius: 4px; } .ev-term:focus-visible { outline: 2px solid var(--acc, #3182f6); outline-offset: 2px; }
+.ev-pbars { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .ev-pline .ev-row { justify-content: space-between; margin-bottom: 4px; } .ev-pline.judge .ev-bar > i, .ev-jprog .ev-bar > i { background: var(--ev-violet, #7c5cff); }
+.ev-jprog { margin-top: 10px; } .ev-jprog summary { cursor: pointer; } .ev-jprog td { vertical-align: middle; } .ev-jprog td.bar { width: 24%; min-width: 110px; } .ev-jprog .ev-bar { height: 8px; } .ev-jprog tr.warn td { background: var(--ev-warn-bg); }
+.ev-jcard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; max-width: 520px; margin: 6px 0; } .ev-jcard .ev-bar { height: 7px; } .ev-jcard .ev-pline b { font-size: 12.5px; } .ev-jcard .ev-pline .ev-row { margin-bottom: 2px; } .ev-jpause { color: var(--ev-warn); font-weight: 700; }
+/* 채점 모델 추가(2026-12-09) */
+.ev-addpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; } .ev-addpick label { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--ev-soft, rgba(128,128,128,.08)); cursor: pointer; } .ev-addpick label.on { background: var(--ev-acc-soft, rgba(49,130,246,.14)); } .ev-addpick label.off { opacity: .55; cursor: default; } .ev-addpick input { width: auto; margin-top: 3px; flex: none; }
+.ev-kpi .n { overflow-wrap: anywhere; }

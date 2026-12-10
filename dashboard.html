@@ -2529,9 +2529,9 @@ var K_DESC = [   // var: 부팅 중 renderKnowledge가 먼저 불려도 안전
     ['실행하면 프롬프트마다 AI의 응답이 하나씩 돌아옵니다.', ['C:Response', 'R:respondsTo', 'R:producedIn']],
     ['그 응답을 기준에 비춰 본 판정이 평가결과이고, 실행·문항·반복·기준마다 하나씩 생깁니다.', ['C:Result', 'R:evaluates', 'R:usedCriterion', 'P:Result.verdict']],
     ['평가결과는 어떤 응답을 근거로 봤는지도 기억합니다.', ['R:basedOnResponse', 'RULE:R3', 'RULE:R4']],
-    ['채점 모델을 여러 개 고르면, 모델마다 다른 모델의 판정을 보지 않고 따로 한 표(실패·통과·보류·기권)를 냅니다.', ['C:JudgeModel', 'R:judgedWith', 'C:JudgeVote', 'R:castBy', 'P:JudgeVote.vote']],
-    ['그 표들을 최종 판정 규칙(하나라도 실패면 실패·다수결·만장일치)으로 모아 평가결과의 최종 판정을 정하고, 모델별 판정은 따로 남습니다.', ['R:voteFor', 'RULE:R10']],
-    ['최종 판정이 보류나 판정 불가면 사람이 검수로 실패·통과를 정할 수 있고, 자동 최종 판정과 모델별 표는 그대로 보존됩니다.', ['C:Review', 'R:reviewOf']],
+    ['채점 모델을 여러 개 고르면, 모델마다 다른 모델의 판정을 보지 않고 따로 판정(실패·통과·검토 필요·판정 불가)을 냅니다.', ['C:JudgeModel', 'R:judgedWith', 'C:JudgeVote', 'R:castBy', 'P:JudgeVote.vote']],
+    ['이때는 최종 판정 하나를 정하지 않고, 남은 모델별 판정에서 엄격 판정(하나라도 실패면 실패)·다수결·만장일치 결과를 계산해 나란히 보여 줍니다.', ['R:voteFor', 'P:Result.by_any_fail', 'P:Result.by_majority', 'P:Result.by_unanimous', 'RULE:R10']],
+    ['모델 판정이 갈렸거나 검토 필요·판정 불가가 나오면 사람이 검수로 실패·통과를 정할 수 있고, 자동 판정과 모델별 판정은 그대로 보존됩니다.', ['C:Review', 'R:reviewOf']],
     ['사람이 평가결과를 확인·정정·보류하면 검수가 순서대로 남고, 각 검수는 어느 평가결과를 바꿨는지 가리킵니다.', ['C:Review', 'R:reviewOf', 'P:Review.action']],
     ['그래서 "왜 실패했지?"라는 질문에 응답 → 프롬프트 → 문항(→ 영역) → 기준 순서로 거슬러 올라가 답할 수 있습니다.', ['R:basedOnResponse', 'R:respondsTo', 'R:partOfItem', 'R:inArea', 'R:judgedBy']]]],
   ['제약·규칙', [

@@ -317,4 +317,4 @@ function callInfo(judge, settings, r) {
 }
 const abstainReason = (a) => `채점 모델 ${a.label} — ${a.detail}`;
 
-module.exports = { callInfo, abstainReason, isLevel, LEVELS, MAX_OUTPUT, CATALOG, LIST_VERSION, OFFICIAL, isOfficial, NAME, BASE, ANTHROPIC_VERSION, TIMEOUT_MS, dataNotice, authHeaders, scrubKey, STATUS_KO, STATE_KO, builtin, excluded, ruleFor, isRetired, effortDefault, schemaFor, effective, buildRequest, ABSTAIN_KO, sameModel, readResponse, classify, httpError, SCOPE, listUrl, nextPage, parseModels, stateOf, mergedList, saveWarnings };
+module.exports = { TEMP_WHY, callInfo, abstainReason, isLevel, LEVELS, MAX_OUTPUT, CATALOG, LIST_VERSION, OFFICIAL, isOfficial, NAME, BASE, ANTHROPIC_VERSION, TIMEOUT_MS, dataNotice, authHeaders, scrubKey, STATUS_KO, STATE_KO, builtin, excluded, ruleFor, isRetired, effortDefault, schemaFor, effective, buildRequest, ABSTAIN_KO, sameModel, readResponse, classify, httpError, SCOPE, listUrl, nextPage, parseModels, stateOf, mergedList, saveWarnings };

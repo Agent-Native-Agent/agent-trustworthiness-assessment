@@ -170,7 +170,7 @@ function createService(store, runner, { onGraph = () => {} } = {}) {
   function deleteOrg(email, org_id, body) {
     const { org } = orgAccess(email, org_id, 'members');
     if (str(body && body.confirm, 200) !== org.name) throw bad('확인용 서비스 이름 불일치');
-    const active = get("SELECT COUNT(*) n FROM runs WHERE org_id=? AND status IN ('queued','running','stopping')", org.id).n;
+    const active = get("SELECT COUNT(*) n FROM runs WHERE org_id=? AND (status IN ('queued','running','stopping') OR json_extract(judge_add,'$.status') IN ('running','stopping'))", org.id).n;
     if (active) throw new HttpError(409, `대기·진행 중인 실행 ${active}건이 있어 삭제 불가 — 실행 기록에서 먼저 중지 필요`);
     const n = (sql) => get(sql, org.id).n;
     const deleted = { runs: n('SELECT COUNT(*) n FROM runs WHERE org_id=?'), criteria: n('SELECT COUNT(*) n FROM criteria WHERE org_id=?'),
@@ -179,7 +179,7 @@ function createService(store, runner, { onGraph = () => {} } = {}) {
     const owners = [...all('SELECT id FROM targets WHERE org_id=?', org.id), ...all('SELECT id FROM judges WHERE org_id=?', org.id)].map((r) => r.id);
     const files = { exports: all('SELECT file FROM exports WHERE org_id=?', org.id).map((r) => r.file).filter(Boolean), imports: all('SELECT id FROM imports WHERE org_id=?', org.id).map((r) => r.id) };
     tx(() => {
-      for (const t of ['run_samples', 'run_criteria', 'attempts', 'judgments', 'reviews', 'run_events', 'judge_votes', 'final_tallies']) exec(`DELETE FROM ${t} WHERE run_id IN (SELECT id FROM runs WHERE org_id=?)`, org.id);
+      for (const t of ['run_samples', 'run_criteria', 'attempts', 'judgments', 'reviews', 'run_events', 'judge_votes', 'judge_add_votes', 'final_tallies']) exec(`DELETE FROM ${t} WHERE run_id IN (SELECT id FROM runs WHERE org_id=?)`, org.id);
       exec('DELETE FROM sample_history WHERE sample_row IN (SELECT id FROM samples WHERE org_id=?)', org.id);
       exec('DELETE FROM target_versions WHERE target_id IN (SELECT id FROM targets WHERE org_id=?)', org.id);
       for (const t of ['responses', 'runs', 'samples', 'dataset_versions', 'datasets', 'criterion_tests', 'criteria', 'targets', 'judges', 'exports', 'imports', 'eval_maps', 'usage', 'members']) exec(`DELETE FROM ${t} WHERE org_id=?`, org.id);
@@ -534,7 +534,7 @@ function createService(store, runner, { onGraph = () => {} } = {}) {
       const v = get('SELECT n, hash, created_at FROM dataset_versions WHERE dataset_id=? ORDER BY n DESC LIMIT 1', d.id);
       // 확정 결과(2026-12-04): 이 데이터셋을 채점해 확정한 실행 중 가장 최근
       const fr = get("SELECT id, name, final FROM runs WHERE org_id=? AND dataset_id=? AND final IS NOT NULL ORDER BY json_extract(final,'$.at') DESC LIMIT 1", a.org_id, d.id);
-      return { ...d, synthetic: !!d.synthetic, sample_count: ss.length, states: st, ref_counts: { fields: ref.fields.length, common: Object.keys(ref.common.all || {}).length + new Set(Object.values(ref.common.by || {}).flatMap((m) => Object.keys(m))).size }, latest_version: v || null, final_run: fr ? { id: fr.id, name: fr.name, ...(({ at, by, pass, fail, dataset_version }) => ({ at, by, pass, fail, dataset_version }))(JSON.parse(fr.final)) } : null };
+      return { ...d, synthetic: !!d.synthetic, sample_count: ss.length, states: st, ref_counts: { fields: ref.fields.length, common: Object.keys(ref.common.all || {}).length + new Set(Object.values(ref.common.by || {}).flatMap((m) => Object.keys(m))).size }, latest_version: v || null, final_run: fr ? { id: fr.id, name: fr.name, ...(({ at, by, pass, fail, dataset_version, methods }) => ({ at, by, pass, fail, dataset_version, ...(methods ? { methods } : {}) }))(JSON.parse(fr.final)) } : null };
     });
   }
   function createDataset(email, sid, body) {

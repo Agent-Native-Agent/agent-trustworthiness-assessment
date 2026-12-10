@@ -1,16 +1,153 @@
 # AgentTA — Agent Trustworthiness Assessment
 
-에이전트 신뢰성 평가 서비스입니다. 평가기준과 평가문항을 관리하고, 대상 AI를 호출해 규칙과 LLM으로 채점하고, 사람이 검토해 결과를 확정합니다. [ANA base](https://github.com/tykimos/agent-native-agent) 0.27.4 위에 만들었습니다.
+에이전트 신뢰성 평가 서비스입니다. 평가기준과 평가문항을 관리하고, 평가 대상 AI를 호출해 규칙과 LLM으로 채점하고, 사람이 검토해 결과를 확정합니다. [ANA base](https://github.com/tykimos/agent-native-agent) 0.27.4 위에 만들었습니다.
+
+- 설치·실행: 이 문서의 [설치와 실행](#설치와-실행)
+- 평가 수행 절차(데이터셋 준비, 실행 환경 준비, 범위별 평가 수행, 범위별 환경 구축): **[수행 지침 및 매뉴얼](docs/manual/evaluation-manual.ko.md)**
+- 화면별 사용법: 서비스 안의 **매뉴얼** 메뉴
+
+## 구성
 
 | 경로 | 내용 |
 |---|---|
 | `evaluate/` | 평가 서비스(API · 실행기 · 채점 · 가져오기/내보내기 · 화면) |
-| `evaluate/test/` | 시험 — `node --test --test-concurrency=1 evaluate/test/*.test.cjs` |
-| `evaluate/examples/`, `evaluate/templates/` | 합성 예시와 XLSX 템플릿 |
+| `evaluate/test/` | 평가 서비스 시험 |
+| `evaluate/examples/` | 합성 예시 평가 묶음(JSON) |
+| `evaluate/templates/evaluation-template.xlsx` | 평가기준·문항 작성용 XLSX 템플릿 |
+| `evaluate/schema/evaluation-bundle.schema.json` | JSON 평가 묶음 스키마 |
 | `work-ontology.js`, `docs/ontology/` | 평가 온톨로지 |
+| `docs/manual/` | 수행 지침 및 매뉴얼 |
 | `docs/slides/agentta-flow/` | 발표자료(한국어 · 영어) |
+| `server.js`, `channel-core.js`, `dashboard*` | ANA 런타임(운영자 화면 `/ana`) |
 
-`npm install` 뒤 `npm start`. `/`는 평가 서비스, `/ana`는 운영자 화면입니다. 운영자 계정은 환경 변수 `ANA_OPERATORS`(쉼표로 구분한 이메일)로 정합니다. 예시 데이터는 모두 지어낸 값이며 실제 기업의 데이터 · 평가 결과 · 키는 이 저장소에 없습니다.
+예시 데이터는 모두 지어낸 값이며, 실제 기업의 데이터·평가 결과·키는 이 저장소에 없습니다.
+
+## 설치와 실행
+
+### 필수 환경
+
+| 항목 | 요구 사항 | 비고 |
+|---|---|---|
+| OS | Linux 또는 macOS | Windows는 WSL2 |
+| Node.js | **24.13.1 이상** | 평가 DB에 내장 `node:sqlite`를 씀. 별도 DB 서버 불필요 |
+| Git | 아무 버전 | `npm install`이 GitHub에서 의존 패키지 하나를 받음(SSH 키 불필요) |
+| 네트워크 | 평가 대상 API, 채점 모델 공급자 API로 나가는 HTTPS | 데모만 쓸 때는 불필요 |
+| tmux + 코딩 에이전트 CLI | 선택 | `/ana` 운영 화면의 에이전트 채팅에만 필요. 평가 서비스는 없어도 동작 |
+
+### 설치
+
+```bash
+git clone https://github.com/Agent-Native-Agent/trustworthiness-assessment-ana.git
+cd trustworthiness-assessment-ana
+npm install
+```
+
+### 실행
+
+```bash
+npm start                      # = node server.js → http://127.0.0.1:8809
+PORT=8842 npm start            # 포트를 바꿀 때
+```
+
+| 주소 | 화면 |
+|---|---|
+| `http://127.0.0.1:8809/` | 평가 서비스 |
+| `http://127.0.0.1:8809/ana` | 운영자 화면(ANA 대시보드·운영 가이드·발표자료) |
+
+신원 헤더를 설정하지 않으면(기본) **단일 사용자 모드**로, 이 서버에 접속하는 사람이 모두 운영자이자 서비스 관리자입니다. 개인 PC나 시험용으로 씁니다.
+
+### 처음 써 보기(데모)
+
+1. `/`를 열고 홈의 **[예시 데이터로 연습]** 을 누릅니다. **연습용 서비스(데모)** 가 만들어집니다. 모의 평가 대상, 모의 채점기, 합성 평가기준·문항이 들어 있습니다.
+2. **평가하기**에서 데이터셋·대상·채점 모델을 고르고 실행합니다. 외부 호출이나 비용은 없습니다.
+3. 실행 결과에서 판정·사유를 보고, 검토하고, XLSX·JSON·PDF로 내보냅니다.
+
+실제 평가를 시작하려면 [수행 지침 및 매뉴얼](docs/manual/evaluation-manual.ko.md)의 2장(실행 환경 준비)과 3장(데이터셋 준비)을 따릅니다.
+
+### 설정
+
+환경 변수로 정합니다. 모두 선택 사항입니다.
+
+| 변수 | 기본값 | 뜻 |
+|---|---|---|
+| `PORT` | `8809` | 서버 포트 |
+| `BIND` | `127.0.0.1` | 받을 주소. 앞단 프록시 없이 다른 PC에서 직접 열게 하려면 `0.0.0.0`(단일 사용자 모드에서는 권장하지 않음) |
+| `ANA_DATA_DIR` | `./.ana` | 데이터 폴더(평가 DB, 비밀 값, 가져오기·내보내기 파일, 운영자 목록) |
+| `ANA_IDENTITY_HEADER` | (없음) | 앞단 로그인 게이트웨이가 사용자 이메일을 실어 보내는 헤더 이름. 설정하면 여러 사용자 모드 |
+| `ANA_OPERATORS` | (없음) | 운영자 이메일 목록(쉼표 구분). `@example.com`처럼 쓰면 그 도메인 전체 |
+| `ANA_LOGOUT_URL` | (없음) | 화면의 로그아웃 버튼이 갈 주소(게이트웨이의 로그아웃 주소) |
+| `ANA_NAME`, `TMUX_SESSION` | 폴더 이름에서 | `/ana` 에이전트 채팅이 붙을 tmux 세션 |
+
+운영자 목록은 `<데이터 폴더>/operators.json`(`{"emails": [...], "domains": [...]}`)에서도 관리할 수 있고, 운영자 화면에서도 추가할 수 있습니다.
+
+### 여러 사용자가 쓸 때
+
+1. 서버는 `BIND=127.0.0.1`(기본)로 띄우고, 앞에 로그인을 처리하는 리버스 프록시(예: oauth2-proxy, 사내 SSO 게이트웨이)를 둡니다.
+2. 프록시가 로그인한 사용자의 이메일을 헤더로 넘기게 하고, 그 헤더 이름을 `ANA_IDENTITY_HEADER`로 지정합니다.
+3. 운영자를 `ANA_OPERATORS`로 지정합니다. 운영자가 아닌 계정은 평가 서비스(`/`)만 쓰며, 자신이 속한 서비스의 데이터만 봅니다.
+
+```bash
+ANA_IDENTITY_HEADER=x-forwarded-email ANA_OPERATORS=admin@example.com PORT=8842 npm start
+```
+
+> 신원 헤더가 없는 요청은 같은 서버 안의 로컬 프로세스로 취급됩니다. 여러 사용자 모드에서는 **반드시 프록시만 서버 포트에 닿게** 하십시오.
+
+### 계속 띄워 두기(systemd 예)
+
+```ini
+# /etc/systemd/system/agentta.service
+[Unit]
+Description=AgentTA
+After=network-online.target
+
+[Service]
+User=agentta
+WorkingDirectory=/opt/trustworthiness-assessment-ana
+Environment=PORT=8842
+Environment=ANA_IDENTITY_HEADER=x-forwarded-email
+Environment=ANA_OPERATORS=admin@example.com
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`sudo systemctl enable --now agentta` 후 `sudo systemctl restart agentta`로 다시 시작합니다. 다시 시작하기 전에는 진행 중인 실행이 없는지 확인합니다(끊긴 실행은 다시 켜질 때 이어 가지만, 진행 중 호출은 다시 보낼 수 있습니다).
+
+### 데이터와 백업
+
+| 파일 | 내용 |
+|---|---|
+| `<데이터 폴더>/evaluate/eval.sqlite` | 평가 DB(서비스·기준·문항·실행·판정·검토·감사 기록) |
+| `<데이터 폴더>/evaluate/secrets.json` | 대상 인증 값, 채점 모델 API 키(권한 0600). 화면·API로는 다시 보이지 않음 |
+| `<데이터 폴더>/evaluate/catalog.json` | 공통 표준 평가부문·평가영역 목록(없으면 기본값으로 생성) |
+| `<데이터 폴더>/evaluate/imports`, `exports`, `files` | 가져온 파일, 내보낸 파일, 운영자 파일함 |
+| `<데이터 폴더>/operators.json` | 운영자 목록 |
+
+- 데이터 폴더 전체를 백업합니다. 서버가 도는 중이면 `sqlite3 eval.sqlite ".backup 백업.sqlite"`처럼 SQLite 백업 명령을 씁니다.
+- 데이터 폴더는 `.gitignore`에 들어 있어 저장소에 올라가지 않습니다. 비밀 값 파일을 저장소나 공유 폴더에 두지 마십시오.
+
+### 시험
+
+```bash
+node --test --test-concurrency=1 evaluate/test/*.test.cjs   # 평가 서비스
+npm test                                                    # ANA 런타임(tmux 필요)
+```
+
+평가 서비스 시험은 임시 폴더에 DB를 만들어 돌며, 외부 호출을 하지 않습니다(모의 공급자 사용).
+
+### 업데이트
+
+```bash
+git pull
+npm install
+# 서버 다시 시작
+```
+
+평가 DB 구조가 바뀐 판은 처음 열 때 스스로 옮깁니다. 업데이트 전에 데이터 폴더를 백업하십시오.
+
+---
 
 아래는 바탕이 된 ANA base의 안내입니다.
 

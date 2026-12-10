@@ -110,6 +110,7 @@ function checkRules(L, store) {
         runInfo.set(j.run_id, { n: Array.isArray(snap.judges) && snap.judges.length ? snap.judges.length : 1, rule: snap.final_rule, tally: t ? { rule: J(t.rule, {}).kind, verdicts: J(t.verdicts, {}) } : null }); }
       const ri = runInfo.get(j.run_id);
       r.checked++;
+      if (j.verdict === 'multi') { if (ri.n < 2) bad(r, { id: jid, name: j.sample_id }, '채점 모델 1개인데 단일 판정 없음'); continue; }   // 다중 채점(2026-12-08): 단일 최종 판정을 두지 않음
       const want = C.decide(vs, ri.n, ri.rule).verdict;
       const have = ri.tally && ri.tally.verdicts[jid] ? ri.tally.verdicts[jid] : j.verdict, wantNow = ri.tally && ri.tally.verdicts[jid] ? C.decide(vs, ri.n, ri.tally.rule).verdict : want;
       if (have !== wantNow) bad(r, { id: jid, name: j.sample_id }, `저장된 최종 판정 ${have} ≠ 다시 계산 ${wantNow}`);

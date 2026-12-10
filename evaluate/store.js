@@ -47,6 +47,9 @@ CREATE TABLE IF NOT EXISTS judge_keys (id TEXT PRIMARY KEY, org_id TEXT, provide
 CREATE TABLE IF NOT EXISTS judge_instructions (id TEXT PRIMARY KEY, org_id TEXT, kind TEXT, n INTEGER, name TEXT, edit TEXT, hash TEXT, reason TEXT, created_by TEXT, created_at INTEGER);
 CREATE TABLE IF NOT EXISTS judge_votes (id TEXT PRIMARY KEY, run_id TEXT, judgment_id TEXT, part TEXT, judge_id TEXT, judge_name TEXT, provider TEXT, model TEXT, instruction_version TEXT, vote TEXT, model_verdict TEXT, reason TEXT, evidence TEXT, abstain_reason TEXT, input_tokens INTEGER, output_tokens INTEGER, ms INTEGER, created_at INTEGER);
 CREATE INDEX IF NOT EXISTS judge_votes_j ON judge_votes(run_id, judgment_id);
+-- 채점 모델 추가(2026-12-09): 추가 채점이 다 끝나기 전의 답. 끝나면 judge_votes로 옮기고 지운다(취소한 추가의 답은 기록으로 남음)
+CREATE TABLE IF NOT EXISTS judge_add_votes (id TEXT PRIMARY KEY, run_id TEXT, judgment_id TEXT, part TEXT, judge_id TEXT, judge_name TEXT, provider TEXT, model TEXT, instruction_version TEXT, vote TEXT, model_verdict TEXT, reason TEXT, evidence TEXT, abstain_reason TEXT, input_tokens INTEGER, output_tokens INTEGER, ms INTEGER, created_at INTEGER, tries INTEGER, call_info TEXT, add_id TEXT);
+CREATE INDEX IF NOT EXISTS judge_add_votes_a ON judge_add_votes(add_id, judgment_id);
 CREATE TABLE IF NOT EXISTS final_tallies (id TEXT PRIMARY KEY, run_id TEXT, seq INTEGER, rule TEXT, by TEXT, at INTEGER, verdicts TEXT, summary TEXT);
 CREATE INDEX IF NOT EXISTS final_tallies_run ON final_tallies(run_id, seq);
 -- 이어서 실행·채점 오류 다시 채점(2026-11-26 지시): 판정을 다시 열기 전 내용을 남긴다(원 판정 행은 다시 채점할 때만 새 결과로 바뀜)
@@ -101,7 +104,7 @@ const ADD_COLUMNS = { samples: [['prompts', 'TEXT'], ['area', 'TEXT'], ['ref_by'
   // 공식 API 세 곳(2026-12-08): 키로 불러온 모델 목록 {at, models, total, filtered} · 모델별 판정의 호출 기록(유효 설정·실제 모델·요청 ID·거절 사유)
   judge_keys: [['concurrency', 'INTEGER'], ['models', 'TEXT']], judge_votes: [['tries', 'INTEGER'], ['call_info', 'TEXT']],
   // 채점 공급자 한도 초과 일시정지(2026-11-26): 일시정지 사유(키·모델·공급자 오류 본문)
-  runs: [['pause', 'TEXT'], ['final', 'TEXT'], ['final_history', 'TEXT']] };   // 결과 확정(2026-12-04): 확정 내용 · 확정·해제 기록
+  runs: [['pause', 'TEXT'], ['final', 'TEXT'], ['final_history', 'TEXT'], ['judge_add', 'TEXT'], ['judge_adds', 'TEXT']] };   // 결과 확정(2026-12-04): 확정 내용 · 확정·해제 기록
 function addColumns(db) {
   for (const [t, cs] of Object.entries(ADD_COLUMNS)) {
     const have = new Set(db.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name));
@@ -158,7 +161,7 @@ function open(dir) {
     const label = base.config.label || base.config.model || base.config.deployment || r.name;
     return withRule({ ...base, provider: k.provider, config: { ...base.config, ...kf }, secrets_set: k.secrets_set, secret_owner: k.id, key: { id: k.id, name: k.name, status: k.status, deleted: !!k.deleted, concurrency: k.concurrency || 2 }, display_name: label }, J(k0.models, null));   // 키 이름은 붙이지 않음(2026-12-02 — 키 하나만 씀)
   };
-  const rowRun = (r) => r && { ...r, demo: !!r.demo, settings: J(r.settings, {}), stop: J(r.stop, null), pause: J(r.pause, null), final: J(r.final, null), final_history: J(r.final_history, []), counts: J(r.counts, {}), snapshot: undefined };
+  const rowRun = (r) => r && { ...r, demo: !!r.demo, settings: J(r.settings, {}), stop: J(r.stop, null), pause: J(r.pause, null), final: J(r.final, null), final_history: J(r.final_history, []), judge_add: undefined, judge_adds: J(r.judge_adds, []), counts: J(r.counts, {}), snapshot: undefined };
   const rowAttempt = (r) => r && { ...r, transmissions: J(r.transmissions, []), error: J(r.error, null), lease: J(r.lease, null), request_capture: J(r.request_capture, null) };
   const rowJudgment = (r) => r && { ...r, evidence: J(r.evidence, []), stages: J(r.stages, []), meta: J(r.meta, {}), bundle: !!r.bundle, response_ids: J(r.response_ids, null) };
 

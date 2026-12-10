@@ -1,6 +1,6 @@
 'use strict';
 // 다중 채점(2026-11-24 지시 확정안) — 임시 DB·연습용 서비스(데모)·모의 채점 모델만. 실제 업체 API·채점 모델은 부르지 않는다.
-// 확인: 규칙 3가지와 판정 순서(예시 그대로) · 모델 1개면 예전과 같은 결과 · 모델별 판정 저장 · 기권 · 호출 수 · 규칙 바꿔 다시 집계(확정 기록 쌓기) · 다중 프롬프트 개별 판정 · 사람 검토 필요 · 내보내기
+// 확인: 규칙 3가지와 판정 순서(예시 그대로) · 모델 1개면 예전과 같은 결과 · 모델별 판정 저장 · 기권 · 호출 수 · 집계 방식별 결과(2026-12-08, 자세한 시험은 multi.test.cjs) · 다중 프롬프트 개별 판정 · 사람 검토 필요 · 내보내기
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -59,7 +59,7 @@ test('모델 1개 실행은 예전과 같은 결과 + 모델별 판정 1줄씩',
   assert.equal(d.council.n, 1); assert.equal(d.council.rule.kind, 'any_fail');
 });
 
-test('모델 3개(그대로·엄격·너그러움): 모델별 표 저장 · 하나라도 실패 → 다수결로 다시 집계(확정 기록) · 통계 보조', async () => {
+test('모델 3개(그대로·엄격·너그러움): 모델별 표 저장 · 집계 방식별 결과를 나란히 · 통계 보조', async () => {
   const p = api.runs.plan(U, ctx.org, { target_id: ctx.tour, dataset_id: ctx.ds, judge_ids: [ctx.normal, ctx.strict, ctx.lenient], final_rule: 'any_fail' });
   assert.ok(p.ok, JSON.stringify(p.errors));
   assert.equal(p.planned.judge_calls, p.planned.llm_judgments * 3); assert.equal(p.planned.per_judge.length, 3);
@@ -71,27 +71,17 @@ test('모델 3개(그대로·엄격·너그러움): 모델별 표 저장 · 하�
   for (const j of llm) {
     const vs = api.store.all('SELECT vote, judge_name FROM judge_votes WHERE judgment_id=?', j.id);
     assert.equal(vs.length, 3);
-    // 엄격 모델은 통과를 실패로 → '하나라도 실패'면 통과가 남지 않는다
-    assert.notEqual(j.verdict, 'pass');
+    assert.equal(j.verdict, 'multi');   // 단일 최종 판정을 두지 않음(2026-12-08)
   }
   // 같은 모델(그대로)의 표는 모델 1개 실행의 판정과 같다(독립 판정 — 다른 모델이 있어도 영향 없음)
   for (const v of api.store.all("SELECT j.sample_id || '|' || j.criterion_key k, v.model_verdict FROM judge_votes v JOIN judgments j ON j.id=v.judgment_id WHERE v.run_id=? AND v.judge_id=?", d.run.id, ctx.normal)) assert.equal(v.model_verdict, ctx.single[v.k], v.k);
   const before = verdicts(d.run.id);
-  // 규칙 바꿔 다시 집계: 미리 보기(확정 안 함)는 기록을 남기지 않는다
-  const pre = api.runs.retally(U, ctx.org, d.run.id, { rule: 'majority' });
-  assert.ok(!pre.confirmed); assert.equal(api.store.get('SELECT COUNT(*) n FROM final_tallies WHERE run_id=?', d.run.id).n, 0);
-  assert.ok(pre.changed > 0, '그대로=통과·엄격=실패·너그러움=통과 → 다수결이면 통과로 바뀌는 판정이 있음');
-  const conf = api.runs.retally(U, ctx.org, d.run.id, { rule: 'majority', confirm: true });
-  assert.equal(conf.seq, 1);
-  // 판정 행은 그대로(실행 때 규칙), 읽을 때 확정 규칙
-  assert.deepEqual(verdicts(d.run.id), before);
-  const d2 = api.runs.detail(U, ctx.org, d.run.id);
-  assert.equal(d2.council.rule.kind, 'majority'); assert.equal(d2.council.tally.seq, 1);
-  assert.ok(d2.stats.total.pass > d.stats.total.pass);
-  // 다시 '하나라도 실패'로 확정 → 기록 2개, 처음 통계로 돌아감
-  api.runs.retally(U, ctx.org, d.run.id, { rule: 'any_fail', confirm: true });
-  const d3 = api.runs.detail(U, ctx.org, d.run.id);
-  assert.equal(d3.council.tallies.length, 2); assert.equal(d3.stats.total.pass, d.stats.total.pass);
+  // 규칙을 바꿔 확정하는 기능은 집계 방식별 표로 대체(2026-12-08)
+  assert.throws(() => api.runs.retally(U, ctx.org, d.run.id, { rule: 'majority', confirm: true }), /집계 방식별 결과/);
+  assert.equal(api.store.get('SELECT COUNT(*) n FROM final_tallies WHERE run_id=?', d.run.id).n, 0);
+  const R = api.runs.multiReport(U, ctx.org, d.run.id);
+  assert.ok(R.total.majority.pass > R.total.any_fail.pass, '그대로=통과·엄격=실패·너그러움=통과 → 다수결이면 통과');
+  const d3 = d;
   // 보조 통계: 모델별 실패율, 모델 간 일치율
   const cs = d3.council.stats;
   assert.equal(cs.models.length, 3);
@@ -109,7 +99,8 @@ test('모델 3개(그대로·엄격·너그러움): 모델별 표 저장 · 하�
 test('기권: 유효 표가 과반에 못 미치면 판정 불가 → 사람 검토 필요, 사람 판정은 따로 기록되고 통계(검토 반영)에 들어간다', async () => {
   const d = await runTo({ target_id: ctx.tour, dataset_id: ctx.ds, judge_ids: [ctx.normal, ctx.abst, ctx.abst2], final_rule: 'any_fail', repeats: 1 });
   const js = api.store.all('SELECT * FROM judgments WHERE run_id=?', d.run.id).map(api.store.rowJudgment).filter((j) => j.meta && j.meta.council);
-  assert.ok(js.length && js.every((j) => j.verdict === 'not_evaluable'));
+  assert.ok(js.length && js.every((j) => j.verdict === 'multi'));
+  const R0 = api.runs.multiReport(U, ctx.org, d.run.id).total; assert.ok(['any_fail', 'majority', 'unanimous'].every((k) => R0[k].none === js.length));
   const vs = api.store.all("SELECT vote, abstain_reason FROM judge_votes WHERE run_id=? AND vote='abstain'", d.run.id);
   assert.ok(vs.length >= js.length * 2 && vs.every((v) => v.abstain_reason));
   const R = api.runs.results(U, ctx.org, d.run.id, { status: 'needs_human' });
@@ -117,7 +108,7 @@ test('기권: 유효 표가 과반에 못 미치면 판정 불가 → 사람 검
   // 사람이 정함(기존 검토 '정정') — 자동 최종 판정·모델별 표는 그대로
   const j0 = js[0];
   api.runs.review(U, ctx.org, j0.id, { action: 'correct', verdict: 'fail', reason: '직접 확인' });
-  assert.equal(api.store.get('SELECT verdict FROM judgments WHERE id=?', j0.id).verdict, 'not_evaluable');
+  assert.equal(api.store.get('SELECT verdict FROM judgments WHERE id=?', j0.id).verdict, 'multi');
   assert.equal(api.runs.results(U, ctx.org, d.run.id, {}).needs_human.pending, R.needs_human.pending - (R.items.find((x) => x.sample_id === j0.sample_id).needs_human === 1 ? 1 : 0));
   const dr = api.runs.detail(U, ctx.org, d.run.id, 'reviewed');
   assert.equal(dr.stats_reviewed.total.fail, dr.stats_auto.total.fail + 1);
@@ -133,8 +124,7 @@ test('다중 프롬프트 문항(예전 judge:each 값은 무시) → 일괄 판
   const j = api.store.all('SELECT * FROM judgments WHERE run_id=?', d.run.id).map(api.store.rowJudgment)[0];
   const parts = api.store.all("SELECT part, COUNT(*) n FROM judge_votes WHERE judgment_id=? GROUP BY part", j.id);
   assert.deepEqual(parts.map((x) => [x.part, x.n]), [['', 3]]); assert.equal(j.meta.judge_mode, 'together');
-  const rc = api.runs.recompute(d.run.id, 'majority');
-  assert.equal(rc[j.id], j.verdict);
+  assert.equal(j.verdict, 'multi');
   // 상세 표 집계는 부분 표 합산(0이 아님), 부분 수 2
   const sd = api.runs.sampleDetail(U, ctx.org, d.run.id, 'MP');
   const bj = sd.bundle_judgments[0];
@@ -151,15 +141,12 @@ test('다중 프롬프트 문항(예전 judge:each 값은 무시) → 일괄 판
   assert.equal(rp.planned.target_calls, 0); assert.equal(rp.planned.bundles.calls, 0);
 });
 
-test('내보내기: XLSX 전체 결과에 최종 판정·표 집계·모델별 판정 열, JSON에 모델별 판정', () => {
+test('내보내기: XLSX 전체 결과에 집계 방식별·모델별 판정 열, JSON에 모델별 판정', () => {
   const ex = api.io.createExport(U, ctx.org, { run_ids: [ctx.council], format: 'xlsx' });
-  const buf = api.io.download(U, ctx.org, ex.id).buf;
-  const all = X.readXlsx(buf).sheets.find((s) => s.name === '전체 결과');
-  const h = all.rows[0];
-  assert.ok(h.includes('최종 판정 규칙') && h.includes('표 집계'), JSON.stringify(h));
-  assert.ok(h.some((x) => String(x).includes('모의 B(엄격)')));
+  const h = X.readXlsx(api.io.download(U, ctx.org, ex.id).buf).sheets.find((s) => s.name === '전체 결과').rows[0];
+  for (const k of ['엄격 판정', '다수결', '만장일치']) assert.ok(h.includes(k), k);
+  assert.ok(h.some((x) => /^모델 2 .*· 판정$/.test(x)) && h.some((x) => /^모델 2 .*· 사유$/.test(x)), JSON.stringify(h));
   const jx = api.io.createExport(U, ctx.org, { run_ids: [ctx.council], format: 'json' });
-  const J = JSON.parse(api.io.download(U, ctx.org, jx.id).buf);
-  const flat = JSON.stringify(J);
-  assert.ok(flat.includes('"votes"') && flat.includes('"final_rule"'));
+  const flat = String(api.io.download(U, ctx.org, jx.id).buf);
+  assert.ok(flat.includes('"votes"') && flat.includes('"by_method"'));
 });

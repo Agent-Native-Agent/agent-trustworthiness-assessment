@@ -99,7 +99,8 @@ function request(u, { method = 'POST', headers = {}, body = null, timeoutMs = 30
       const lib = parsed.url.protocol === 'https:' ? https : http;
       const h = { ...headers }; if (b != null) h['content-length'] = Buffer.byteLength(b);
       let wrote = false;
-      cur = lib.request(parsed.url, { method: m, headers: h, lookup: guardedLookup(parsed.host, parsed.port, policy), agent: false }, (res) => {
+      // 연결 시도 제한: 주소가 IPv4·IPv6 둘이면 Node는 250ms만 기다리고 다음 주소로 넘어간다 — 서버가 잠깐 바쁘면 정상 연결도 ETIMEDOUT이 되어(이 서버는 IPv6 경로 없음) 10초로(2026-12-09)
+      cur = lib.request(parsed.url, { autoSelectFamilyAttemptTimeout: 10000, method: m, headers: h, lookup: guardedLookup(parsed.host, parsed.port, policy), agent: false }, (res) => {
         const loc = res.headers.location;
         if ([301, 302, 303, 307, 308].includes(res.statusCode) && loc) {
           res.resume();

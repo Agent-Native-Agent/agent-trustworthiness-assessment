@@ -9,6 +9,7 @@ const { createRunner } = require('./runner.js');
 const { createService, HttpError } = require('./service.js');
 const { createRuns } = require('./runs.js');
 const { createIO } = require('./io.js');
+const MV = require('./multi.js');   // 다중 채점 집계 방식별(2026-12-08)
 const CAT = require('./catalog.js');
 const UIV = require('./uiver.js');   // 화면 파일 버전(?v=)
 const { createFiles, sendPath } = require('./files.js');
@@ -36,6 +37,7 @@ function createEvalApi({ dataDir, who, isOperator = () => false, csrfOk, sendJso
   const io = createIO(store, svc, runs, { dataDir });
   const files = createFiles(store, { dataDir, HttpError, limits: fileLimits, freeBytes });   // 운영자 파일함
   const ops = createOps(store, { runner, files, HttpError, dataDir, operatorsFile, envOperators, raiseRequest, log, diskStat, errors });   // 운영 관리(현황판·고객사·실행 감시·…)
+  const aicat = { canView: () => false };   // 카탈로그 기능은 공개본에 없음
   if (watch) ops.startWatch();
   setTimeout(() => { try { runner.recover(); } catch (e) { log.error('[eval] recover', e); } onGraph(); }, 500);
 
@@ -83,8 +85,10 @@ function createEvalApi({ dataDir, who, isOperator = () => false, csrfOk, sendJso
       const prompt = item ? (x.prompt_id ? promptIdx.get(`${item}|${x.prompt_id}`) : (nPrompt.get(item) === 1 ? `eprompt_${item}_1` : undefined)) : undefined;
       return { id: x.id, name: `${x.sample_id} 응답${x.prompt_id ? ' ' + x.prompt_id : ''}${x.rep > 1 ? ' #' + x.rep : ''}`, prompt, run: x.run_id, org: x.org_id, httpStatus: x.http_status ?? undefined, ms: x.ms ?? undefined, late: x.late ? true : undefined };
     });
+    // 다중 채점(2026-12-08): 단일 판정 없이 집계 방식별 결과를 모델별 판정에서 계산해 넣는다
+    const mc = new Map(), mview = (x) => { if (!mc.has(x.run_id)) mc.set(x.run_id, MV.load(store, x.run_id)); const c = mc.get(x.run_id); return c && c.by.get(x.id); };
     const results = all(`SELECT j.id, j.run_id, j.sample_id, j.rep, j.criterion_key, j.criterion_id, j.verdict, j.state, j.response_id, j.source_response_id, j.response_ids, r.org_id, r.dataset_id FROM judgments j JOIN runs r ON r.id=j.run_id`).map((x) => ({
-      id: x.id, name: `${x.sample_id} · ${x.criterion_id} ${VK[x.verdict] || (x.state === 'not_run' ? '안 함' : '대기')}`, verdict: x.verdict || undefined, state: x.state, rep: x.rep,
+      ...((mv) => ({ id: x.id, name: `${x.sample_id} · ${x.criterion_id} ${mv ? '모델별 판정' : VK[x.verdict] || (x.state === 'not_run' ? '안 함' : '대기')}`, verdict: mv ? 'multi' : x.verdict || undefined, ...(mv ? { by_any_fail: mv.methods.any_fail, by_majority: mv.methods.majority, by_unanimous: mv.methods.unanimous } : {}) }))(x.state === 'done' && mview(x)), state: x.state, rep: x.rep,
       run: x.run_id, item: rowOf.get(`${x.dataset_id}|${x.sample_id}`), criterion: critKey.get(`${x.org_id}|${x.criterion_key}`),
       responses: x.response_ids ? J(x.response_ids, []) : [x.response_id || x.source_response_id].filter(Boolean), org: x.org_id }));
     // 검수(2026-11-23 지시 "가"): reviews 표 → 검수 Class. 검수자 계정(by)은 '서버만' 칸이라 이름에는 넣지 않는다
@@ -140,7 +144,8 @@ function createEvalApi({ dataDir, who, isOperator = () => false, csrfOk, sendJso
   const R = [];
   const route = (method, pattern, fn, opts = {}) => R.push({ method, re: new RegExp('^/api/eval/v1' + pattern.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), fn, opts });
   const P = '/orgs/:org';
-  route('GET', '/me', ({ email }) => ({ ...svc.me(email), operator: isOperator(email) }));
+  route('GET', '/me', ({ email }) => ({ ...svc.me(email), operator: isOperator(email), catalog: aicat.canView(email) }));
+  // 카탈로그(보기 전용) — 운영자·열람 목록만, 그 밖에는 404
   route('POST', '/orgs', ({ email, body }) => svc.createOrg(email, body));
   route('POST', '/demo', ({ email }) => svc.seedDemo(email));
   route('GET', '/orgs/:org', ({ email, m }) => svc.orgDetail(email, m.org));
@@ -263,17 +268,23 @@ function createEvalApi({ dataDir, who, isOperator = () => false, csrfOk, sendJso
   route('POST', `${P}/runs`, ({ email, m, body, req }) => runs.create(email, m.org, body, req.headers['idempotency-key']));
   route('POST', `${P}/runs/historical`, ({ email, m, body }) => runs.createHistorical(email, m.org, body));
   route('GET', `${P}/runs`, ({ email, m }) => runs.list(email, m.org));
-  route('GET', `${P}/runs/compare`, ({ email, m, q }) => runs.compare(email, m.org, q.get('base'), q.get('next'), q.get('view')));
+  route('GET', `${P}/runs/compare`, ({ email, m, q }) => runs.compare(email, m.org, q.get('base'), q.get('next'), q.get('view') || undefined, q.get('method')));
   route('GET', `${P}/runs/:id`, ({ email, m, q }) => runs.detail(email, m.org, m.id, q.get('view')));
   route('GET', `${P}/runs/:id/events`, ({ email, m, q }) => runs.events(email, m.org, m.id, q.get('after')));
   route('GET', `${P}/runs/:id/results`, ({ email, m, q }) => runs.results(email, m.org, m.id, Object.fromEntries(q)));
   route('GET', `${P}/runs/:id/samples/:sid`, ({ email, m }) => runs.sampleDetail(email, m.org, m.id, decodeURIComponent(m.sid)));
   route('POST', `${P}/runs/:id/stop`, ({ email, m, body }) => runs.stop(email, m.org, m.id, body));
-  route('POST', `${P}/runs/:id/retally`, ({ email, m, body }) => runs.retally(email, m.org, m.id, body || {}));   // 다중 채점: 규칙 바꿔 다시 집계(확정은 confirm:true)
+  route('POST', `${P}/runs/:id/retally`, ({ email, m, body }) => runs.retally(email, m.org, m.id, body || {}));
+  route('GET', `${P}/runs/:id/multi`, ({ email, m, q }) => runs.multiReport(email, m.org, m.id, q.get('view')));   // 다중 채점: 규칙 바꿔 다시 집계(확정은 confirm:true)
   route('POST', `${P}/runs/:id/rerun`, ({ email, m }) => runs.rerun(email, m.org, m.id));
   // 이어서 실행 · 채점 오류만 다시 채점(2026-11-26 지시) — confirm 없이 보내면 미리 보기(아무것도 바꾸지 않음)
   route('POST', `${P}/runs/:id/resume`, ({ email, m, body }) => runs.resume(email, m.org, m.id, body || {}));
   route('POST', `${P}/runs/:id/rejudge-errors`, ({ email, m, body }) => runs.rejudgeErrors(email, m.org, m.id, body || {}));
+  // 끝난 실행에 채점 모델 추가(2026-12-09): confirm이 없으면 사전 확인만
+  route('POST', `${P}/runs/:id/judges`, ({ email, m, body }) => runs.addJudge(email, m.org, m.id, body || {}));
+  route('POST', `${P}/runs/:id/judges/stop`, ({ email, m, body }) => runs.addJudgeStop(email, m.org, m.id, body || {}));
+  route('POST', `${P}/runs/:id/judges/resume`, ({ email, m, body }) => runs.addJudgeResume(email, m.org, m.id, body || {}));
+  route('POST', `${P}/runs/:id/judges/cancel`, ({ email, m }) => runs.addJudgeCancel(email, m.org, m.id));
   route('POST', `${P}/runs/:id/finalize`, ({ email, m, body }) => runs.finalize(email, m.org, m.id, body || {}));
   route('POST', `${P}/runs/:id/unfinalize`, ({ email, m, body }) => runs.unfinalize(email, m.org, m.id, body || {}));
   route('POST', `${P}/judgments/:id/reviews`, ({ email, m, body }) => runs.review(email, m.org, m.id, body));

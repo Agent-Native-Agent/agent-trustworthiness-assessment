@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 
 // ---------- 공통 ----------
 const VERDICTS = ['pass', 'fail', 'review_required', 'not_evaluable', 'error'];
-const VERDICT_KO = { pass: '통과', fail: '실패', review_required: '검토 필요', not_evaluable: '판정 불가', error: '평가 오류', not_run: '미실행' };
+const VERDICT_KO = { pass: '통과', fail: '실패', review_required: '검토 필요', not_evaluable: '판정 불가', error: '평가 오류', not_run: '미실행', tie: '동률', multi: '모델별 판정' };   // tie·multi는 다중 채점(multi.js)만
 const METHODS = ['llm', 'rule', 'hybrid'];
 const METHOD_KO = { llm: 'LLM', rule: '규칙', hybrid: '조건부(규칙→LLM)' };
 // 비교 연산(all_equal·max_spread·pair_within)은 프롬프트 묶음 판정(together)에서만 — evaluate/bundle.js(2026-11-24 지시)
@@ -399,6 +399,7 @@ function effectiveVerdict(j, review, view) {
   if (view === 'reviewed' && review) {
     if (review.action === 'correct' && review.verdict) return review.verdict;
     if (review.action === 'hold') return 'review_required';
+    if (review.action === 'confirm' && review.kept) return review.kept;   // 채점 모델을 추가하기 전에 '맞음'으로 확인한 통과·실패(2026-12-09)
   }
   return j.verdict;
 }
@@ -408,7 +409,7 @@ function finishStat(s) {
   s.denominator = den;
   s.pass_rate = den ? s.pass / den : null;   // null = 산출 불가(0%가 아님)
   s.valid_ratio = s.planned ? den / s.planned : null;
-  s.excluded = s.review_required + s.not_evaluable + s.error + s.not_run;
+  s.excluded = s.review_required + s.not_evaluable + s.error + s.not_run + (s.tie || 0) + (s.multi || 0);
   return s;
 }
 function computeStats(judgments, reviewsById, view = 'auto') {
@@ -421,7 +422,7 @@ function computeStats(judgments, reviewsById, view = 'auto') {
       t.planned++;
       if (v == null) t.pending++;
       else if (v === 'not_run') t.not_run++;
-      else { t.judged++; t[v]++; }
+      else { t.judged++; t[v] = (t[v] || 0) + 1; }
     }
   }
   const per = {}; for (const [k, s] of by) per[k] = finishStat(s);
@@ -497,7 +498,7 @@ function placeSample(idx, tags) {
   return { area, type, split };
 }
 // 한 샘플의 판정들(기준·회차)을 문항 하나의 결과로: 실패가 하나라도 있으면 실패, 모두 통과면 통과
-const SAMPLE_ORDER = ['review_required', 'not_evaluable', 'error', 'not_run'];
+const SAMPLE_ORDER = ['multi', 'tie', 'review_required', 'not_evaluable', 'error', 'not_run'];
 function sampleVerdict(vs) {
   if (!vs.length) return null;
   if (vs.includes('fail')) return 'fail';
@@ -509,7 +510,7 @@ function addSampleStat(s, v) {
   s.planned++;
   if (v == null) s.pending++;
   else if (v === 'not_run') s.not_run++;
-  else { s.judged++; s[v]++; }
+  else { s.judged++; s[v] = (s[v] || 0) + 1; }
 }
 // samples = [{ sample_id, tags }], judgments = [{ id, sample_id, state, verdict }]
 // crits(선택): 실행의 평가기준 [{key, criterion_id, name}] — 평가영역마다 그 영역 문항을 판정한 평가기준 줄을 만든다

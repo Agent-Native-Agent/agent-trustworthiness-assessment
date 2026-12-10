@@ -10,6 +10,7 @@ const B = require('./bundle.js');   // 프롬프트 묶음(2026-11-24)
 const C = require('./council.js');  // 다중 채점(2026-11-24)
 const I = require('./instructions.js');
 const RF = require('./refs.js');   // 채점참고정보(2026-12-05)
+const AJ = require('./addjudge.js');   // 끝난 실행에 채점 모델 추가(2026-12-09)
 const R2 = require('./rules2.js');   // 판정 규칙 JSON v2(2026-12-02) — version 2 규칙만. 예전 규칙은 engine.applyRule 그대로   // 채점 지침(1.1.0·서비스 수정본 — 실행 스냅샷에 고정, 2026-11-24)
 
 const WORKER = `w-${process.pid}-${Date.now().toString(36)}`;
@@ -19,6 +20,7 @@ const STAGES = { sending: '대상 요청 중', waiting: '대상 응답 대기', 
 function createRunner(store, { onChange = () => {}, log = console } = {}) {
   const { all, get, run: exec, J, S, newId } = store;
   const live = new Map();   // runId → ctx
+  const adds = new Map();   // 채점 모델 추가: runId → ctx
 
   const getRun = (id) => get('SELECT * FROM runs WHERE id=?', id);
   const snapshotOf = (r) => J(r.snapshot, {});
@@ -51,7 +53,7 @@ function createRunner(store, { onChange = () => {}, log = console } = {}) {
   const changed = (id) => { if (notifyTimer) return; notifyTimer = setTimeout(() => { notifyTimer = null; try { onChange(id); } catch {} }, 400); };
 
   // ---------- 시작 · 큐 ----------
-  function orgActive(org_id) { return get("SELECT COUNT(*) n FROM runs WHERE org_id=? AND status IN ('running','stopping')", org_id).n; }
+  function orgActive(org_id) { return get("SELECT COUNT(*) n FROM runs WHERE org_id=? AND (status IN ('running','stopping') OR json_extract(judge_add,'$.status') IN ('running','stopping'))", org_id).n; }
   function pumpQueue() {
     const queued = all("SELECT id, org_id FROM runs WHERE status='queued' ORDER BY created_at");
     const seen = new Map();
@@ -78,6 +80,15 @@ function createRunner(store, { onChange = () => {}, log = console } = {}) {
       setRun(id, { status: 'failed', ended_at: Date.now(), stage: '', stop: { kind: 'system', reason: `시스템 오류: ${e.message}`, at: Date.now() } });
       store.event(id, 'status', { status: 'failed', error: e.message });
     }).finally(() => { live.delete(id); refreshCounts(id); changed(id); pumpQueue(); });
+  }
+  // 채점 모델별 지금 상태(2026-12-08 진행 표시, 메모리만): 보낸 호출과 보낸 시각 · 재시도 대기 · 답은 왔지만 아직 저장 전(다중 채점은 모든 모델의 답이 와야 저장)
+  const trk = (ctx, jg) => { const m = ctx.track || (ctx.track = new Map()); if (!m.has(jg.id)) m.set(jg.id, { calling: new Map(), retrying: 0, unsaved: new Map(), last: 0 }); return m.get(jg.id); };
+  const callStart = (ctx, jg) => { const t = trk(ctx, jg), k = {}; t.calling.set(k, Date.now()); return () => { t.calling.delete(k); t.last = Date.now(); }; };
+  const retryPause = async (ctx, jg, e, n) => { const t = trk(ctx, jg); t.retrying++; try { return await retryWait(ctx, e, n); } finally { t.retrying--; } };
+  const judgeLive = (id) => liveOf(live.get(id)), addLive = (id) => liveOf(adds.get(id));
+  function liveOf(ctx) {
+    if (!ctx) return null;
+    return { calls: ctx.judgeCalls, pause: ctx.judgePause || null, models: Object.fromEntries([...(ctx.track || [])].map(([k, t]) => [k, { calling: t.calling.size, oldest: t.calling.size ? Math.min(...t.calling.values()) : 0, retrying: t.retrying, unsaved: [...t.unsaved.values()], last: t.last }])) };
   }
   const kick = (ctx) => { const f = ctx.wakeFn; ctx.wakeFn = null; if (f) f(); };
   const wait = (ctx, ms) => new Promise((r) => { ctx.wakeFn = r; setTimeout(() => { if (ctx.wakeFn === r) ctx.wakeFn = null; r(); }, ms); });
@@ -288,6 +299,7 @@ function createRunner(store, { onChange = () => {}, log = console } = {}) {
   const callOf = (x) => (x && x.call ? { call: x.call } : {});   // 공식 API 세 곳의 호출 기록(다른 연결은 없음 — 예전 기록 그대로)
   const abstained = (res) => { const reason = PV.abstainReason(res.abstain); return { verdict: 'not_evaluable', reason, abstain_reason: reason, evidence: [] }; };
   async function judgeOne(ctx, j, snap, crit, sample) {
+    const exec = ctx.add ? () => {} : store.run;   // 채점 모델 추가: 판정 행은 건드리지 않고 council이 임시 표에만 적는다
     const resp = get('SELECT normalized, raw_hash FROM responses WHERE id=?', j.response_id);
     const output = resp ? J(resp.normalized, {}) : null;
     const rv = refView(snap, sample, (sample.checks || []).find((c) => `${c.criterion_id}@${c.criterion_version}` === j.criterion_key) || { criterion_id: crit.criterion_id, criterion_version: crit.version, parameters: {} });
@@ -321,7 +333,7 @@ function createRunner(store, { onChange = () => {}, log = console } = {}) {
     // 규칙 신호 = 확인 결과(규칙 전용값으로 계산한 사실, 2026-12-05 2차) + 걸린 hint. 확인 결과가 없으면 예전과 같은 글
     sig = R2.signals({ hints, rule: rv.rule, output, input: sample.input || {} });
     // LLM — 채점 모델이 둘 이상이면 다중 채점(모델마다 독립 판정 → 규칙으로 최종 판정). 하나면 아래 예전 경로 그대로(모델별 판정 기록만 더함)
-    if (judgesOf(snap).length > 1) {
+    if (judgesOf(snap).length > 1 || ctx.add) {
       const v = await council(ctx, j, snap, '', (jg) => msgsSingle(snap, crit, check, sample, output, A.masker(jg), sig), (raw) => E.verifyJudge(raw, output), { criterion: crit, check, sample, output }, instrVer(snap, 'single', crit));
       if (v.paused) return backToPending(j, ctx);
       if (v.cancelled) { exec("UPDATE judgments SET state='not_run', reason='중지로 채점 취소', stages=? WHERE id=?", S(stages), j.id); return; }
@@ -341,9 +353,9 @@ function createRunner(store, { onChange = () => {}, log = console } = {}) {
       let res;
       try {
         ctx.judgeCalls++;
-        await keyAcquire(judge);
+        await keyAcquire(judge); const ended = callStart(ctx, judge);
         try { res = await A.callJudge(judge, msgs, { signal: ac.signal, secrets: store.secrets.get(judge.secret_owner || judge.key_id || judge.id), policy: snap.policy || {}, criterion: crit, check, sample, output }); }
-        finally { keyRelease(judge); }
+        finally { ended(); keyRelease(judge); }
         if (!judge.demo) store.addUsage(snap.org_id, res.usage ? { judge_calls: 1, input_tokens: res.usage.input_tokens || 0, output_tokens: res.usage.output_tokens || 0 } : { judge_calls: 1, unmetered_judge_calls: 1 });
         quotaOk(judge);
       } catch (e) {
@@ -351,7 +363,7 @@ function createRunner(store, { onChange = () => {}, log = console } = {}) {
         if (e.type === 'cancelled') { exec("UPDATE judgments SET state='not_run', reason='중지로 채점 취소', stages=? WHERE id=?", S(stages), j.id); return; }
         lastErr = e.message;
         if (quotaHit(ctx, judge, e)) return backToPending(j, ctx);
-        if (e.retryable && httpRetries < JUDGE_RETRY_MAX) { httpRetries++; store.event(j.run_id, 'judge_retry', { judgment: j.id, judge: judge.display_name || judge.name, reason: e.message, try: httpRetries }); if (await retryWait(ctx, e, httpRetries)) continue; if (ctx.judgePause) return backToPending(j, ctx); }
+        if (e.retryable && httpRetries < JUDGE_RETRY_MAX) { httpRetries++; store.event(j.run_id, 'judge_retry', { judgment: j.id, judge_id: judge.id, judge: judge.display_name || judge.name, reason: e.message, try: httpRetries }); if (await retryPause(ctx, judge, e, httpRetries)) continue; if (ctx.judgePause) return backToPending(j, ctx); }
         const msg = retryMsg(e, httpRetries);
         stages.push({ stage: 'llm', verdict: 'error', reason: msg });
         saveVote(j, '', judge, { verdict: 'error', reason: msg, error: msg }, instrVer(snap, 'single', crit), { tries: httpRetries, call: e.call });
@@ -461,32 +473,38 @@ function createRunner(store, { onChange = () => {}, log = console } = {}) {
   function slotRelease(ctx) { const q = ctx.callQ || []; if (q.length) q.shift()(); else ctx.callN = Math.max(0, (ctx.callN || 1) - 1); }
   // 모델별 판정 한 줄(표·사유·근거·기권 사유·토큰·시간)
   function saveVote(j, part, jg, res0, instr, extra = {}) {
+    const T = j.add_id ? 'judge_add_votes' : 'judge_votes';
     const res = j.scrub ? { ...res0, reason: j.scrub(res0.reason), evidence: j.scrub(res0.evidence), ...(res0.error ? { error: j.scrub(res0.error) } : {}) } : res0;
     const vt = C.voteOf(res.error ? { error: res.error } : res);
-    exec('INSERT INTO judge_votes (id, run_id, judgment_id, part, judge_id, judge_name, provider, model, instruction_version, vote, model_verdict, reason, evidence, abstain_reason, input_tokens, output_tokens, ms, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    exec(`INSERT INTO ${T} (id, run_id, judgment_id, part, judge_id, judge_name, provider, model, instruction_version, vote, model_verdict, reason, evidence, abstain_reason, input_tokens, output_tokens, ms, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       newId('vote'), j.run_id, j.id, part || '', jg.id, jg.name, jg.provider, extra.model || (jg.config && (jg.config.model || jg.config.deployment)) || jg.provider, instr, vt.vote, res.verdict || (res.error ? 'error' : null),
       res.reason || res.error || null, S((res.evidence || []).slice(0, 10)), vt.abstain_reason || null, (extra.usage || {}).input_tokens ?? null, (extra.usage || {}).output_tokens ?? null, extra.ms ?? null, Date.now());
-    if (extra.call) exec('UPDATE judge_votes SET call_info=? WHERE id=(SELECT id FROM judge_votes WHERE judgment_id=? AND judge_id=? AND part=? ORDER BY rowid DESC LIMIT 1)', S(extra.call), j.id, jg.id, part || '');
-    if (extra.tries) exec('UPDATE judge_votes SET tries=? WHERE id=(SELECT id FROM judge_votes WHERE judgment_id=? AND judge_id=? AND part=? ORDER BY rowid DESC LIMIT 1)', extra.tries, j.id, jg.id, part || '');
+    if (extra.call) exec(`UPDATE ${T} SET call_info=? WHERE id=(SELECT id FROM ${T} WHERE judgment_id=? AND judge_id=? AND part=? ORDER BY rowid DESC LIMIT 1)`, S(extra.call), j.id, jg.id, part || '');
+    if (extra.tries) exec(`UPDATE ${T} SET tries=? WHERE id=(SELECT id FROM ${T} WHERE judgment_id=? AND judge_id=? AND part=? ORDER BY rowid DESC LIMIT 1)`, extra.tries, j.id, jg.id, part || '');
+    if (j.add_id) exec('UPDATE judge_add_votes SET add_id=? WHERE id=(SELECT id FROM judge_add_votes WHERE judgment_id=? AND judge_id=? AND part=? ORDER BY rowid DESC LIMIT 1)', j.add_id, j.id, jg.id, part || '');
     return vt;
   }
-  // 고른 모델마다 같은 입력으로 독립 판정(병렬) → 표 → 규칙으로 최종 판정. 반환 { cancelled } 또는 { verdict, reason, evidence, stage, meta }
+  // 고른 모델마다 같은 입력으로 독립 판정(병렬) → 모델별 판정 저장. 최종 판정은 정하지 않는다(verdict 'multi' — 집계 방식별 결과는 multi.js가 읽을 때 계산, 2026-12-08). 반환 { cancelled } 또는 { verdict, reason, evidence, stage, meta }
   async function council(ctx, j, snap, part, msgsFor, verify, callArgs, instr = E.JUDGE_INSTRUCTION_VERSION) {
-    const js = judgesOf(snap), rule = C.ruleOf(snap.final_rule);
+    const js = judgesOf(snap);
     // 이어서 실행·채점 오류 다시 채점(2026-11-26): 이 판정·부분에 이미 있는 유효한 표(채점 오류 기권이 아닌 것)는 다시 부르지 않고 그대로 쓴다
-    const have = new Map(all("SELECT * FROM judge_votes_cur WHERE run_id=? AND judgment_id=? AND COALESCE(part,'')=?", j.run_id, j.id, part || '')
+    const have = new Map((ctx.add ? all("SELECT * FROM judge_add_votes WHERE add_id=? AND judgment_id=? AND COALESCE(part,'')=? ORDER BY rowid", j.add_id, j.id, part || '') : all("SELECT * FROM judge_votes_cur WHERE run_id=? AND judgment_id=? AND COALESCE(part,'')=?", j.run_id, j.id, part || ''))
       .filter((v) => v.model_verdict && v.model_verdict !== 'error').map((v) => [v.judge_id, v]));
     const results = await Promise.all(js.map(async (jg) => {
       const old = have.get(jg.id);
       if (old) return { jg, reused: old, r: { verdict: old.model_verdict, reason: old.reason, ...(old.abstain_reason ? { abstain_reason: old.abstain_reason } : {}), evidence: J(old.evidence, []), meta: { model: old.model, reused: true } } };
       const msgs = msgsFor(jg);
       const r = await llmOnce(ctx, snap, msgs, callArgs, verify, jg);
+      if (r.verdict) trk(ctx, jg).unsaved.set(`${j.id}#${part || ''}`, r.verdict);
       return { jg, r };
     }));
-    if (results.some((x) => x.r.cancelled)) return { cancelled: true };
+    for (const jg of js) trk(ctx, jg).unsaved.delete(`${j.id}#${part || ''}`);   // 여기서부터 저장까지 끊김 없이 이어짐
+    if (ctx.add) for (const { jg, r } of results) addStreak(ctx, jg, r);
+    if (results.some((x) => x.r.cancelled) && !ctx.add) return { cancelled: true };
     // 한도 초과로 멈춤: 받은 유효 표만 남기고(이어서 실행 때 그대로 씀) 판정은 대기로 되돌린다
-    if (results.some((x) => x.r.paused)) {
+    if (results.some((x) => x.r.paused || x.r.cancelled)) {
       for (const { jg, r, reused } of results) if (!reused && !r.paused && r.verdict && r.verdict !== 'error') saveVote(j, part, jg, { verdict: r.verdict, reason: r.reason, evidence: r.evidence, abstain_reason: r.abstain_reason }, instr, { model: r.meta && r.meta.model, usage: r.meta && r.meta.usage, ms: r.meta && r.meta.ms, tries: r.meta && r.meta.retries, call: r.meta && r.meta.call });
+      if (ctx.add) ctx.left.add(j.id);
       return { paused: true };
     }
     const votes = results.map(({ jg, r, reused }) => {
@@ -494,14 +512,12 @@ function createRunner(store, { onChange = () => {}, log = console } = {}) {
       const vt = reused ? C.voteOf(res) : saveVote(j, part, jg, res, instr, { model: r.meta && r.meta.model, usage: r.meta && r.meta.usage, ms: r.meta && r.meta.ms, tries: r.meta && r.meta.retries, call: r.meta && r.meta.call });
       return { jg, r, ...vt, model_verdict: res.verdict };
     });
-    const d = C.decide(votes, js.length, rule);
-    const pick = votes.filter((v) => v.vote === ({ fail: 'fail', pass: 'pass', review_required: 'review' }[d.verdict]));
-    const evidence = pick.flatMap((v) => (v.r.evidence || []).map((e) => ({ ...e, judge: v.jg.name }))).slice(0, 20);
-    const lead = pick[0] ? ` — ${pick[0].jg.name}: ${String(pick[0].r.reason || '').slice(0, 300)}` : '';
-    const reason = `최종 판정(${C.RULES[d.rule].label}, 실패 ${d.k}표 이상이면 실패): ${C.tallyText(d.counts, js.length)}${d.verdict === 'not_evaluable' ? ' — 유효 표가 고른 모델 수의 과반에 못 미침' : ''}${lead}`;
-    return { verdict: d.verdict, reason, evidence,
-      stage: { stage: 'council', verdict: d.verdict, rule: d.rule, k: d.k, counts: d.counts, ...(part ? { part } : {}), votes: votes.map((v) => ({ judge: v.jg.name, vote: v.vote })) },
-      meta: { council: { rule: d.rule, k: d.k, n: js.length, counts: d.counts, judges: js.map((x) => ({ id: x.id, name: x.name, provider: x.provider })) }, judge: { judge_id: js[0].id, judge_name: js[0].name, provider: js[0].provider, model: `모델 ${js.length}개(다중 채점)`, instruction_version: instr } } };
+    const counts = C.counts(votes);
+    const evidence = [...votes].sort((x, y) => (y.vote === 'fail') - (x.vote === 'fail')).flatMap((v) => (v.r.evidence || []).map((e) => ({ ...e, judge: v.jg.name }))).slice(0, 20);
+    const reason = `모델별 판정: 실패 ${counts.fail} · 통과 ${counts.pass} · 검토 필요 ${counts.review} · 판정 불가 ${counts.abstain} (채점 모델 ${js.length}개)`;
+    return { verdict: 'multi', reason, evidence,
+      stage: { stage: 'council', verdict: 'multi', counts, ...(part ? { part } : {}), votes: votes.map((v) => ({ judge: v.jg.name, vote: v.vote })) },
+      meta: { council: { n: js.length, counts, judges: js.map((x) => ({ id: x.id, name: x.name, provider: x.provider })) }, judge: { judge_id: js[0].id, judge_name: js[0].name, provider: js[0].provider, model: `모델 ${js.length}개(다중 채점)`, instruction_version: instr } } };
   }
 
   // ---------- LLM 판정 한 번(재시도 포함) — 묶음 판정이 쓴다 ----------
@@ -516,16 +532,16 @@ function createRunner(store, { onChange = () => {}, log = console } = {}) {
       let res;
       try {
         ctx.judgeCalls++;
-        await slotAcquire(ctx); await keyAcquire(judge);
+        await slotAcquire(ctx); await keyAcquire(judge); const ended = callStart(ctx, judge);
         try { res = await A.callJudge(judge, msgs, { signal: ac.signal, secrets: store.secrets.get(judge.secret_owner || judge.key_id || judge.id), policy: snap.policy || {}, ...callArgs }); }
-        finally { keyRelease(judge); slotRelease(ctx); }
+        finally { ended(); keyRelease(judge); slotRelease(ctx); }
         if (!judge.demo) store.addUsage(snap.org_id, res.usage ? { judge_calls: 1, input_tokens: res.usage.input_tokens || 0, output_tokens: res.usage.output_tokens || 0 } : { judge_calls: 1, unmetered_judge_calls: 1 });
         quotaOk(judge);
       } catch (e) {
         if (!judge.demo && e.type !== 'judge_config' && e.type !== 'cancelled') store.addUsage(snap.org_id, { judge_calls: 1, unmetered_judge_calls: 1 });
         if (e.type === 'cancelled') return { cancelled: true };
         if (quotaHit(ctx, judge, e)) return { paused: true };
-        if (e.retryable && httpRetries < JUDGE_RETRY_MAX) { httpRetries++; store.event(ctx.id, 'judge_retry', { judge: judge.display_name || judge.name, reason: e.message, try: httpRetries }); if (await retryWait(ctx, e, httpRetries)) continue; if (ctx.judgePause) return { paused: true }; }
+        if (e.retryable && httpRetries < JUDGE_RETRY_MAX) { httpRetries++; store.event(ctx.id, 'judge_retry', { judge_id: judge.id, judge: judge.display_name || judge.name, reason: e.message, try: httpRetries }); if (await retryPause(ctx, judge, e, httpRetries)) continue; if (ctx.judgePause) return { paused: true }; }
         const msg = retryMsg(e, httpRetries);
         return { verdict: 'error', reason: `채점 오류: ${msg}`, evidence: [], stage: { stage: 'llm', verdict: 'error', reason: msg }, meta: { tries: formatRetries + httpRetries + 1, retries: httpRetries, ...callOf(e) } };
       } finally { ctx.aborts.delete(ac); }
@@ -548,6 +564,7 @@ function createRunner(store, { onChange = () => {}, log = console } = {}) {
   //   each: 응답마다 판정 → 실패 하나라도 있으면 실패. 부분 판정은 stages에 남긴다(문항 1건으로 셈)
   //   응답 하나라도 오류·미전송이면 '판정 불가'(호출 오류를 서비스 실패로 세지 않음, 2026-11-24 지시 3)
   async function judgeBundle(ctx, j, snap, crit, sample) {
+    const exec = ctx.add ? () => {} : store.run;
     let note = '';
     const finish = (v0) => { const v = clean(j, v0, note); exec("UPDATE judgments SET state='done', verdict=?, reason=?, evidence=?, stages=?, meta=?, response_ids=?, created_at=? WHERE id=?",
       v.verdict, v.reason, S(v.evidence || []), S(v.stages || []), S(v.meta || {}), S(v.response_ids || []), Date.now(), j.id); };
@@ -600,7 +617,7 @@ function createRunner(store, { onChange = () => {}, log = console } = {}) {
       }
       if (!judge) return finish({ verdict: 'error', reason: '채점 모델이 설정되지 않음', stages, meta, response_ids });
       // 다중 채점: 일괄 판정이면 모델마다 1번
-      if (judgesOf(snap).length > 1) {
+      if (judgesOf(snap).length > 1 || ctx.add) {
         const cv = await council(ctx, j, snap, '', (jg) => msgsBundle(snap, crit, check, sample, pl, outputs, A.masker(jg), sig), (raw) => B.verifyJudgeBundle(raw, outputs), { criterion: crit, check, sample, output: null, outputs }, instrVer(snap, 'bundle', crit));
         if (cv.paused) return backToPending(j, ctx);
         if (cv.cancelled) { exec("UPDATE judgments SET state='not_run', reason='중지로 채점 취소', stages=? WHERE id=?", S(stages), j.id); return; }
@@ -631,19 +648,19 @@ function createRunner(store, { onChange = () => {}, log = console } = {}) {
         else {
           const ps = { ...sample, input: o.input }, partKey = `${o.prompt_id || 'p1'}#${o.rep}`;
           // 다중 채점: 개별 판정이면 프롬프트·회차마다 모델 수만큼
-          const v = judgesOf(snap).length > 1
+          const v = judgesOf(snap).length > 1 || ctx.add
             ? await council(ctx, j, snap, partKey, (jg) => msgsSingle(snap, crit, check, ps, o.output, A.masker(jg)), (raw) => E.verifyJudge(raw, o.output), { criterion: crit, check, sample: ps, output: o.output }, instrVer(snap, 'single', crit))
             : await llmOnce(ctx, snap, msgsSingle(snap, crit, check, ps, o.output, mask), { criterion: crit, check, sample: ps, output: o.output }, (raw) => E.verifyJudge(raw, o.output));
           if (v.paused) return backToPending(j, ctx);
           if (v.cancelled) { exec("UPDATE judgments SET state='not_run', reason='중지로 채점 취소', stages=? WHERE id=?", S(stages), j.id); return; }
-          if (judgesOf(snap).length <= 1) saveVote(j, partKey, judge, v.verdict === 'error' ? { verdict: 'error', error: v.reason } : v, instrVer(snap, 'single', crit), v.meta || {});
+          if (judgesOf(snap).length <= 1 && !ctx.add) saveVote(j, partKey, judge, v.verdict === 'error' ? { verdict: 'error', error: v.reason } : v, instrVer(snap, 'single', crit), v.meta || {});
           r = { verdict: v.verdict, reason: v.reason, evidence: v.evidence, ...(v.stage && v.stage.stage === 'council' ? { council: v.stage } : {}) };
         }
       }
       parts.push({ o, r });
-      stages.push({ stage: 'part', prompt_id: o.prompt_id, rep: o.rep, verdict: r.verdict, reason: r.reason, evidence: (r.evidence || []).slice(0, 5), ...(r.council ? { council: { rule: r.council.rule, k: r.council.k, counts: r.council.counts } } : {}) });
+      stages.push({ stage: 'part', prompt_id: o.prompt_id, rep: o.rep, verdict: r.verdict, reason: r.reason, evidence: (r.evidence || []).slice(0, 5), ...(r.council ? { council: { counts: r.council.counts } } : {}) });
     }
-    const vs = parts.map((x) => x.r.verdict), agg = E.sampleVerdict(vs) || 'not_evaluable';
+    const vs = parts.map((x) => x.r.verdict), agg = vs.includes('multi') ? 'multi' : E.sampleVerdict(vs) || 'not_evaluable';
     const failed = parts.filter((x) => x.r.verdict === 'fail');
     return finish({ verdict: agg, reason: `응답 ${parts.length}건을 하나씩 판정: ${summarize(vs)}${failed.length ? ` — 실패 ${failed.slice(0, 5).map((x) => B.tag(x.o)).join(', ')}` : ''}`,
       evidence: (failed.length ? failed : parts).flatMap((x) => (x.r.evidence || []).map((e) => ({ ...e, prompt_id: x.o.prompt_id, rep: x.o.rep }))).slice(0, 20), stages,
@@ -651,8 +668,51 @@ function createRunner(store, { onChange = () => {}, log = console } = {}) {
   }
   const summarize = (vs) => Object.entries(vs.reduce((m, v) => ((m[v] = (m[v] || 0) + 1), m), {})).map(([k, n]) => `${E.VERDICT_KO[k] || k} ${n}`).join(' · ');
 
+  // ---------- 채점 모델 추가(2026-12-09 지시, addjudge.js) ----------
+  //   끝난 실행의 판정을 같은 응답·평가기준·지침·채점참고정보로 judgeOne·judgeBundle에 다시 태우되 고른 모델만 부르고, 답은 임시 표에만 적는다. 다 끝나면 AJ.merge가 실행에 붙인다
+  const saveAdd = (ctx, patch) => { Object.assign(ctx.add, patch, { calls: ctx.judgeCalls }); exec('UPDATE runs SET judge_add=? WHERE id=?', S(ctx.add), ctx.id); };
+  // 같은 모델이 재시도까지 끝낸 채점 오류를 연달아 내면 더 부르지 않고 일시정지(기본 5건)
+  function addStreak(ctx, jg, r) {
+    if (r.paused || r.cancelled || (r.meta && r.meta.reused)) return; const n = r.verdict === 'error' ? (ctx.streak.get(jg.id) || 0) + 1 : 0; ctx.streak.set(jg.id, n);
+    if (n && n >= ctx.add.settings.stop_errors && !ctx.judgePause) { ctx.judgePause = { kind: 'judge_errors', key_id: jg.key_id || null, key_name: jg.key_name || null, judge_id: jg.id, judge_name: jg.name, http_status: null, body: String(r.reason || '').slice(0, 800), consecutive: n, at: Date.now() }; store.event(ctx.id, 'judge_errors', ctx.judgePause); kick(ctx); }
+  }
+  function startAdd(id) {
+    if (adds.has(id)) return; const r = getRun(id), add = r && J(r.judge_add, null); if (!add || !AJ.BUSY.includes(add.status)) return;
+    const ctx = { id, add, stop: add.status === 'stopping', aborts: new Set(), inflightJ: 0, wakeFn: null, judgeCalls: add.calls || 0, callMax: add.settings.judge_concurrency, quotaCfg: add.settings.on_judge_quota || {}, streak: new Map(), left: new Set() };
+    adds.set(id, ctx);
+    driveAdd(ctx, r).catch((e) => { log.error('[eval] 채점 모델 추가 오류', id, e); saveAdd(ctx, { status: 'stopped', stop: { kind: 'system', reason: `시스템 오류: ${e.message}`, at: Date.now() } }); }).finally(() => { adds.delete(id); changed(id); pumpQueue(); });
+  }
+  function stopAdd(id, stop) {
+    const ctx = adds.get(id);
+    if (ctx) { ctx.stop = true; saveAdd(ctx, { status: 'stopping', stop }); for (const ac of ctx.aborts) ac.abort(); kick(ctx); }
+    else { const add = J(getRun(id).judge_add, null); if (add) exec('UPDATE runs SET judge_add=? WHERE id=?', S({ ...add, status: 'stopped', stop }), id); }
+    changed(id);
+  }
+  async function driveAdd(ctx, r) {
+    const id = ctx.id, add = ctx.add, snap = { ...snapshotOf(r), judge: add.judges[0], judges: add.judges }, lim = add.settings.limits, t0 = add.session_at, base = add.session_calls || 0;
+    const crits = new Map(all('SELECT criterion_key, body FROM run_criteria WHERE run_id=?', id).map((x) => [x.criterion_key, J(x.body, {})])), parts = new Map(); for (const u of AJ.units(store, id)) { if (!parts.has(u.judgment_id)) parts.set(u.judgment_id, []); parts.get(u.judgment_id).push(u.part); }
+    const sampleOf = (sid) => J((get('SELECT body FROM run_samples WHERE run_id=? AND sample_id=?', id, sid) || {}).body, {}), queue = AJ.pendingOf(store, id, add);
+    // 답이 적히지 않은 (부분, 모델)은 채점 오류로 — 실행 당시와 규칙 결과가 달라 채점 요청을 만들지 못한 경우 등. 조용히 빠뜨리지 않는다
+    const fill = (j, why) => { const have = AJ.staged(store, add.id); for (const p of parts.get(j.id)) for (const g of add.judges) if (!have.has(AJ.ukey(j.id, p, g.id))) saveVote(j, p, g, { verdict: 'error', error: `채점 오류: ${why}` }, null); };
+    for (;;) {
+      const over = ctx.stop ? '' : lim.max_duration_s && Date.now() - t0 > lim.max_duration_s * 1000 ? `시간 상한 ${lim.max_duration_s}초 도달` : lim.max_judge_calls && ctx.judgeCalls - base >= lim.max_judge_calls && queue.length ? `채점 호출 상한 ${lim.max_judge_calls}회 도달` : '';
+      if (over) stopAdd(id, { kind: 'limit', by: 'system', reason: over, at: Date.now() });
+      if ((ctx.stop || ctx.judgePause) && !ctx.inflightJ) {
+        saveAdd(ctx, ctx.stop ? { status: 'stopped' } : { status: 'paused', pause: ctx.judgePause }); store.event(id, 'judge_add_status', { status: add.status, pause: ctx.judgePause, stop: add.stop }); return;
+      }
+      while (!ctx.stop && !ctx.judgePause && queue.length && ctx.inflightJ < ctx.callMax && !(lim.max_judge_calls && ctx.judgeCalls - base >= lim.max_judge_calls)) {
+        const j = { ...store.rowJudgment(get('SELECT * FROM judgments WHERE id=?', queue.shift())), add_id: add.id }; ctx.inflightJ++;
+        (j.bundle ? judgeBundle : judgeOne)(ctx, j, snap, crits.get(j.criterion_key), sampleOf(j.sample_id)).then(() => { if (!ctx.left.has(j.id) && !ctx.stop) fill(j, '규칙 결과가 실행 당시와 달라 채점 요청 없음'); }, (e) => { log.error('[eval] 추가 채점 오류', e); fill(j, e.message); }).finally(() => { ctx.inflightJ--; changed(id); kick(ctx); });
+      }
+      if (!queue.length && !ctx.inflightJ && !ctx.stop && !ctx.judgePause) break;
+      saveAdd(ctx, {}); await wait(ctx, 500);
+    }
+    AJ.merge(store, id, ctx.judgeCalls);
+  }
+
   // ---------- 복구(서버 시작 시) ----------
   function recover() {
+    for (const x of all("SELECT id, judge_add FROM runs WHERE json_extract(judge_add,'$.status') IN ('running','stopping')")) if (!adds.has(x.id)) { store.event(x.id, 'judge_add_recovered', { worker: WORKER }); startAdd(x.id); }
     const rs = all("SELECT * FROM runs WHERE status IN ('running','stopping','queued')");
     for (const r of rs) {
       // 이 프로세스에서 이미 돌고 있는 실행은 건드리지 않는다(2026-11-24 고침: 켠 직후 만든 실행의 '채점 중' 판정을 대기로 돌려 같은 판정을 두 번 채점하던 문제)
@@ -674,7 +734,7 @@ function createRunner(store, { onChange = () => {}, log = console } = {}) {
     pumpQueue();
   }
 
-  return { start, pumpQueue, requestStop, recover, refreshCounts, isLive: (id) => live.has(id), STAGES };
+  return { startAdd, stopAdd, addLive, orgActive, start, judgeLive, pumpQueue, requestStop, recover, refreshCounts, isLive: (id) => live.has(id), STAGES };
 }
 
 module.exports = { createRunner, STAGES };

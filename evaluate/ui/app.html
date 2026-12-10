@@ -62,7 +62,7 @@ button.me[aria-expanded="true"] .caret { transform: rotate(-135deg); margin-top:
 .pm-id b { font-size: 13.5px; font-weight: 800; color: var(--text); overflow-wrap: anywhere; }
 .pm-id small { font-size: 12px; color: var(--text-weak); }
 .places a { display: flex; align-items: center; gap: 10px; border-radius: 10px; padding: 8px 10px; color: var(--text); text-decoration: none; }
-.places a[hidden] { display: none; }
+.places a[hidden], .places button[hidden] { display: none; }
 .places a b { font-weight: 800; font-size: 14px; }
 .places a .ic { width: 30px; height: 30px; border-radius: 9px; background: var(--surface-2); display: grid; place-items: center; flex: 0 0 auto; color: var(--text-sub); }
 .places a .ic svg { width: 16px; height: 16px; }
@@ -89,10 +89,11 @@ main { max-width: 1280px; margin: 0 auto; padding: 16px 16px 60px; }
 <header class="top">
   <div class="bar">
     <div class="brandwrap">
-      <button class="brand" id="evBrand" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="evPlaces" title="홈 · 워크스페이스 · 매뉴얼"><img src="/ana-logo.png" alt=""><span>AgentTA</span><b class="place" id="evPlace">홈</b><i class="caret" aria-hidden="true"></i></button>
+      <button class="brand" id="evBrand" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="evPlaces" title="홈 · 워크스페이스 · 카탈로그 · 매뉴얼"><img src="/ana-logo.png" alt=""><span>AgentTA</span><b class="place" id="evPlace">홈</b><i class="caret" aria-hidden="true"></i></button>
       <div class="places" id="evPlaces" role="menu" aria-label="이동" hidden>
         <button type="button" role="menuitem" data-place="home"><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2.5 7.2 8 2.5l5.5 4.7v6.3H9.8V10H6.2v3.5H2.5z"/></svg></span><span class="pt"><b>홈</b></span></button>
         <button type="button" role="menuitem" data-place="ws"><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg></span><span class="pt"><b>워크스페이스</b></span></button>
+        <button type="button" role="menuitem" data-place="catalog" hidden><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M2.5 6.2h11M2.5 9.8h11M6.2 2.5v11"/></svg></span><span class="pt"><b>카탈로그</b></span></button>
         <button type="button" role="menuitem" data-place="manual"><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 3h4a1.5 1.5 0 0 1 1 .5A1.5 1.5 0 0 1 9 3h4v10H9a1 1 0 0 0-1 1 1 1 0 0 0-1-1H3z"/><path d="M8 3.5V14"/></svg></span><span class="pt"><b>매뉴얼</b></span></button>
       </div>
     </div>

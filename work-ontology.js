@@ -50,7 +50,7 @@ const p = (id, label, type, desc, who = '모두', sub) => {
 module.exports = {
   // AgentTA(2026-11-23 지시 "가"): 온톨로지 버전 — Class·관계·속성·규칙이 바뀌면 올린다(이름 바꿈·삭제 = 앞자리, 추가 = 가운데, 설명만 = 끝자리)와 고친 날.
   // .ttl에 owl:versionInfo·owl:versionIRI·dcterms:creator·dcterms:modified로 나간다. 만든 이는 회사 이름만(사람 이름 안 넣음)
-  meta: { version: '8.2.0', modified: '2026-12-08', creator: 'AgentTA' },
+  meta: { version: '8.3.2', modified: '2026-12-09', creator: 'AgentTA' },
   classes: [
     { id: 'Service', label: '서비스', list: 'eval_orgs', desc: '평가를 받는 업체의 서비스(예: 고객 상담 챗봇). 기준·데이터셋·대상·실행이 서비스에 속한다. 평가부문·평가영역은 공통 표준이고, 서비스는 평가영역별 적용 여부를 가진다', title: (x) => `${x.name}${x.demo ? ' (데모)' : ''}`,
       props: [p('name', '서비스 이름', 'xsd:string', '업체 화면과 보고서에 쓰는 이름'), p('demo', '데모', 'xsd:boolean', '연습용 서비스 여부'),
@@ -106,22 +106,24 @@ module.exports = {
         p('target_version', '대상 버전', 'xsd:integer', '고정된 연결 버전'), p('dataset_version', '평가 데이터셋 버전', 'xsd:integer', '고정된 확정 버전'), p('judge', '채점 모델', 'xsd:string', ''), p('repeats', '반복 횟수', 'xsd:integer', '같은 문항을 몇 번 보낼지'),
         p('snapshot', '고정 내용', 'rdf:JSON', '실행 시작 때의 대상·문항·기준을 해시와 함께 고정 — 나중에 바뀌어도 이 실행 결과는 그대로'),
         p('counts', '진행·집계', 'rdf:JSON', '처리 수 · 대상 오류 · 채점 수 · 호출 수'), p('stop', '멈춤', 'rdf:JSON', '누가 · 왜 · 어떤 종류(사용자 · 운영팀 조치 · 한도)'),
-        p('final', '결과 확정', 'rdf:JSON', '사람 검수를 끝내 모든 판정이 통과·실패일 때 서비스 관리자가 확정 — 누가 · 언제 · 통과 수 · 실패 수(해제는 사유와 함께 기록)')] },
+        p('final', '결과 확정', 'rdf:JSON', '사람 검수를 끝내 모든 판정이 통과·실패일 때 서비스 관리자가 확정 — 누가 · 언제 · 통과 수 · 실패 수(해제는 사유와 함께 기록). 채점 모델이 2개 이상이면 집계 방식을 고르지 않고 모델별 판정 기록을 확정')] },
     // AgentTA(2026-11-21 지시): 응답·평가결과를 Class로. 프롬프트 1:1 응답, 평가결과는 실행 × 문항 × 반복 × 평가기준마다 하나(기준이 여러 개면 평가결과도 여러 개), 프롬프트-응답 쌍 하나 이상을 보고 나온다
     { id: 'Response', align: ['prov:Entity'], label: '응답', list: 'eval_responses', desc: '프롬프트 하나에 대상이 돌려준 응답 (프롬프트:응답 = 1:1, 실행·반복마다 새로 생김)', title: (x) => x.name,
       props: [p('raw', '원본', 'rdf:JSON', '대상이 돌려준 그대로(크기 제한) — 해시로 바뀌지 않았음을 확인한다'), p('normalized', '꺼낸 답', 'xsd:string', '응답 경로로 꺼낸 답 — 채점기가 이것을 본다'),
         p('http_status', 'HTTP 상태', 'xsd:integer', ''), p('ms', '응답 시간(ms)', 'xsd:integer', ''), p('late', '늦게 도착', 'xsd:boolean', '중지 뒤 도착 — 보존하되 판정에 넣지 않는다'),
         p('service_version', '대상 버전 표시', 'xsd:string', '대상이 응답에 적어 보낸 버전'), p('created_at', '받은 시각', 'xsd:dateTime', '')] },
     { id: 'Result', align: ['earl:Assertion', 'prov:Entity'], label: '평가결과', list: 'eval_results', desc: '평가기준 하나로 문항을 판정한 결과 — 실행 × 문항 × 반복 × 평가기준마다 하나, 프롬프트-응답 쌍 하나 이상을 보고 나온다', title: (x) => x.name,
-      props: [p('verdict', '판정', 'xsd:string|pass,fail,review_required,not_evaluable,error', '통과 · 실패 · 보류 · 판정 불가 · 오류'), p('reason', '사유', 'xsd:string', '판정의 근거 설명'),
+      props: [p('verdict', '판정', 'xsd:string|pass,fail,review_required,not_evaluable,error,multi', '통과 · 실패 · 검토 필요 · 판정 불가 · 오류 · 모델별 판정(채점 모델이 2개 이상이면 단일 판정을 두지 않음)'),
+        p('by_any_fail', '엄격 판정', 'xsd:string|pass,fail,review_required,not_evaluable', '모델별 판정에서 계산한 집계 방식별 결과(채점 모델 중 하나라도 실패면 실패) — 다중 채점만'), p('by_majority', '다수결', 'xsd:string|pass,fail,review_required,not_evaluable,tie', '모델별 판정에서 계산 — 가장 많은 판정이 둘 이상이면 동률'), p('by_unanimous', '만장일치', 'xsd:string|pass,fail,review_required,not_evaluable', '모델별 판정에서 계산'),
+        p('reason', '사유', 'xsd:string', '판정의 근거 설명'),
         p('evidence', '근거', 'rdf:JSON', '응답에서 짚은 부분'), p('stages', '판정 단계', 'rdf:JSON', '규칙 → 채점 모델 단계별 기록'), p('state', '처리 상태', 'xsd:string|pending,judging,done,not_run', '대기 · 채점 중 · 끝 · 안 함'),
         p('rep', '반복 순번', 'xsd:integer', '같은 문항을 몇 번째 보낸 것인지')] },
     // 검수(2026-11-23 지시 "가" — Q8): 평가결과 안의 reviews JSON을 Class로. 저장은 eval.sqlite reviews 표 그대로
-    // 다중 채점(2026-11-24 지시 확정안): 채점 모델마다 한 표(모델별 판정) → 최종 판정 규칙으로 평가결과(최종 판정)
+    // 다중 채점(2026-11-24 지시 확정안): 채점 모델마다 하나씩(모델별 판정). 2026-12-08부터 최종 판정 규칙으로 하나를 정하지 않고 집계 방식별 결과를 나란히 계산
     { id: 'JudgeModel', align: ['prov:SoftwareAgent'], label: '채점 모델', list: 'eval_judges', desc: '평가기준의 LLM 판정을 하는 모델 연결 — 서비스마다 개수 제한 없이 등록·비활성화. 실행은 여러 개를 골라 모델마다 독립 판정한다', title: (x) => x.name,
       props: [p('name', '표시 이름', 'xsd:string', ''), p('provider', '연결 종류', 'xsd:string|openai_compatible,openai,azure_openai,anthropic,gemini,demo', 'OpenAI 호환(공급자·vLLM 등) · OpenAI · Azure OpenAI · Anthropic · Gemini · 모의'),
         p('model', '모델 ID', 'xsd:string', 'Azure는 배포 이름'), p('active', '활성', 'xsd:boolean', '끄면 새 실행에서 고를 수 없음'), p('api_key', 'API 키', 'xsd:string', '비밀 값 — 화면에 다시 보이지 않음', '서버만(비밀)')] },
-    { id: 'JudgeVote', align: ['earl:Assertion'], label: '모델별 판정', list: 'eval_votes', desc: '채점 모델 하나가 평가결과 하나에 낸 표(실패·통과·보류·기권) — 다른 모델의 판정을 보지 않고 독립으로. 최종 판정 규칙이 이 표들로 평가결과의 최종 판정을 정한다', title: (x) => x.name,
+    { id: 'JudgeVote', align: ['earl:Assertion'], label: '모델별 판정', list: 'eval_votes', desc: '채점 모델 하나가 평가결과 하나에 낸 판정(실패·통과·검토 필요·판정 불가) — 다른 모델의 판정을 보지 않고 독립으로. 집계 방식별 결과(하나라도 실패면 실패·다수결·만장일치)는 이 판정들에서 계산한다', title: (x) => x.name,
       props: [p('vote', '표', 'xsd:string|fail,pass,review,abstain', '실패 · 통과 · 보류 · 기권(호출 오류·채점 거부·형식 오류·판정 불가)'), p('reason', '사유', 'xsd:string', '', '모두'), p('abstain_reason', '기권 사유', 'xsd:string', ''),
         p('part', '부분', 'xsd:string', '다중 프롬프트 개별 판정이면 프롬프트#회차'), p('instruction_version', '채점 프롬프트 버전', 'xsd:string', ''), p('input_tokens', '입력 토큰', 'xsd:integer', ''), p('output_tokens', '출력 토큰', 'xsd:integer', ''), p('ms', '걸린 시간(ms)', 'xsd:integer', '')] },
     { id: 'Review', align: ['earl:Assertion'], label: '검수', list: 'eval_reviews', desc: '사람이 평가결과를 확인·정정·보류한 기록 하나 — 한 평가결과에 순서대로 여러 번 남을 수 있다', title: (x) => x.name,
@@ -168,8 +170,8 @@ module.exports = {
     { id: 'usedCriterion', align: ['earl:test'], functional: true, label: '기준으로 판정함', from: ['Result'], to: ['Criterion'], made: 'derived', field: 'Result.criterion', desc: '평가결과가 쓴 평가기준 버전 — 문항에 기준이 여러 개면 평가결과도 여러 개' },
     { id: 'basedOnResponse', align: ['prov:wasDerivedFrom'], functional: false, label: '근거로 봄', from: ['Result'], to: ['Response'], made: 'derived', field: 'Result.responses', desc: '평가결과가 본 응답들(프롬프트-응답 쌍 하나 이상) — 재채점이면 원 실행의 응답' },
     { id: 'castBy', align: ['prov:wasAttributedTo'], functional: true, label: '채점 모델이 냄', from: ['JudgeVote'], to: ['JudgeModel'], made: 'derived', field: 'JudgeVote.judge', desc: '표를 낸 채점 모델' },
-    { id: 'voteFor', align: ['prov:wasDerivedFrom'], functional: true, label: '평가결과에 냄', from: ['JudgeVote'], to: ['Result'], made: 'derived', field: 'JudgeVote.result', desc: '평가결과 1 : N 모델별 판정 — 최종 판정은 이 표들과 최종 판정 규칙으로 정한다' },
-    { id: 'judgedWith', align: ['prov:wasAssociatedWith'], functional: false, label: '채점 모델로 판정함', from: ['Run'], to: ['JudgeModel'], made: 'derived', field: 'Run.judges', desc: '실행에 고정된 채점 모델들(여러 개면 다중 채점)' },
+    { id: 'voteFor', align: ['prov:wasDerivedFrom'], functional: true, label: '평가결과에 냄', from: ['JudgeVote'], to: ['Result'], made: 'derived', field: 'JudgeVote.result', desc: '평가결과 1 : N 모델별 판정 — 하나면 그 판정이 평가결과의 판정, 둘 이상이면 집계 방식별 결과를 이 판정들에서 계산' },
+    { id: 'judgedWith', align: ['prov:wasAssociatedWith'], functional: false, label: '채점 모델로 판정함', from: ['Run'], to: ['JudgeModel'], made: 'derived', field: 'Run.judges', desc: '실행에 고정된 채점 모델들(여러 개면 다중 채점) — 완료된 실행에는 채점 모델을 더 붙일 수 있다' },
     { id: 'belongsToService', functional: true, label: '소속 서비스', from: ['JudgeModel'], to: ['Service'], made: 'derived', field: 'JudgeModel.org' },
     { id: 'reviewOf', align: ['prov:wasDerivedFrom'], functional: true, label: '검수함', from: ['Review'], to: ['Result'], made: 'derived', field: 'Review.result', desc: '검수가 확인·정정한 평가결과(평가결과:검수 = 1:N, 순서대로)' },
     { id: 'refersTo', functional: false, label: '참조함', from: ['*'], to: ['*'], made: 'explicit', desc: '사람·에이전트가 직접 잇는 두 업무 항목 사이의 참조' },
@@ -199,8 +201,8 @@ module.exports = {
       shacl: 'sh:targetClass {C:Criterion} ;\n    sh:property [ sh:path [ sh:inversePath {R:partOfCriterion} ] ; sh:qualifiedValueShape [ sh:property [ sh:path {P:CheckItem.kind} ; sh:hasValue "fail" ] ] ; sh:qualifiedMinCount 1 ]' },
     { id: 'R9', label: '평가결과가 평가한 문항의 평가영역은 그 서비스가 적용으로 표시한 평가영역이다', on: ['Result', 'Service'],
       desc: '평가결과 → 문항 → 평가영역(문항 area 칸, 비면 태그)이 그 서비스의 area_scope에서 status = applied여야 한다(2026-11-24 — 기준이 아니라 문항의 영역으로 검사). 적용 여부가 관계가 아니라 서비스 칸(area_scope)의 값이라 SHACL로는 내보내지 않는다. 서비스에 적용 여부가 없거나 문항에 평가영역이 없으면 확인 못 함으로 센다' },
-    { id: 'R10', label: '평가결과의 최종 판정은 모델별 판정과 최종 판정 규칙으로 다시 계산한 값과 같다', on: ['Result', 'JudgeVote'],
-      desc: '모델별 판정이 있는 평가결과는 그 표들을 실행(또는 마지막으로 확정한 집계 기록)의 규칙으로 다시 계산하면 같은 최종 판정이 나와야 한다. 모델 1개면 그 모델의 판정. 규칙 계산이라 SHACL로는 내보내지 않는다' },
+    { id: 'R10', label: '평가결과의 판정은 모델별 판정과 맞는다', on: ['Result', 'JudgeVote'],
+      desc: '채점 모델이 1개면 평가결과의 판정은 그 모델의 판정과 같다. 2개 이상이면 단일 판정을 두지 않는다(모델별 판정). 2026-12-08 전 다중 채점 실행은 저장된 판정이 그때 규칙으로 다시 계산한 값과 같아야 한다. 규칙 계산이라 SHACL로는 내보내지 않는다' },
   ],};
 
 // AgentTA(2026-11-22 지시 "가" — 같은 이름의 속성은 공통 속성 하나로): .ttl에서 같은 코드·형식·'누가 보나'인 칸은 ana:<camelCase> 하나로 합치고

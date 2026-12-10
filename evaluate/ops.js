@@ -207,7 +207,7 @@ function createOps(store, { runner, files, HttpError, dataDir, operatorsFile = '
       storage: { db_bytes: db, files_bytes: fl.total.bytes, files_count: fl.total.count, exports_bytes: dirBytes(path.join(dataDir, 'exports')) },
       host: { hostname: os.hostname(), uptime_s: Math.round(os.uptime()), load: os.loadavg().map((x) => Math.round(x * 100) / 100), cpus: os.cpus().length, mem_total: os.totalmem(), mem_free: os.freemem() },
       process: { uptime_s: Math.round(process.uptime()), rss: mem.rss, heap_used: mem.heapUsed, node: process.version, pid: process.pid },
-      runner: { active: get(`SELECT COUNT(*) n FROM runs WHERE status IN ('running','stopping')`).n, queued: get("SELECT COUNT(*) n FROM runs WHERE status='queued'").n },
+      runner: { active: get(`SELECT COUNT(*) n FROM runs WHERE status IN ('running','stopping') OR json_extract(judge_add,'$.status') IN ('running','stopping')`).n, queued: get("SELECT COUNT(*) n FROM runs WHERE status='queued'").n },
       errors: errors.slice(-50).reverse(),
       failed_runs: all(`${RUN_SQL} WHERE r.status='failed' ORDER BY r.ended_at DESC LIMIT 10`).map(runRow),
       rules: RULES };

@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const E = require('./engine.js');
+const MV = require('./multi.js');   // 다중 채점 집계 방식별(2026-12-08)
 const C = require('./council.js');   // 다중 채점(2026-11-24)
 const X = require('./xlsx.js');
 const CAT = require('./catalog.js');
@@ -381,30 +382,34 @@ function createIO(store, svc, runs, { dataDir }) {
 
   // ================= 내보내기 =================
   const VK = E.VERDICT_KO;
-  function exportModel(email, sid, runIds, view) {
+  // method: 다중 채점 실행을 집계 방식 하나로만 내보낼 때(보고용). 없으면 모델별 판정과 세 집계 방식을 모두
+  function exportModel(email, sid, runIds, view, method = null) {
     const a = svc.access(email, sid, 'export');
     const org = get('SELECT name FROM orgs WHERE id=?', a.org_id);
     const list = [];
     for (const rid of runIds) {
       const r = get('SELECT * FROM runs WHERE id=? AND org_id=?', rid, a.org_id); if (!r) throw NF();
-      const d = runs.detail(email, sid, rid, view);
+      const multi = MV.isMulti(J(r.snapshot, {})), mk = multi ? method : null;
+      const d = runs.detail(email, sid, rid, view, mk);
       const cutoff = get('SELECT MAX(seq) m FROM reviews WHERE run_id=?', rid).m || 0;
       const snap = J(r.snapshot, {});
       const criteria = all('SELECT criterion_key, body, hash FROM run_criteria WHERE run_id=?', rid).map((x) => ({ key: x.criterion_key, hash: x.hash, ...J(x.body, {}) }));
-      const samples = all('SELECT sample_id FROM run_samples WHERE run_id=? ORDER BY sample_id', rid).map((x) => runs.sampleDetail(email, sid, rid, x.sample_id));
+      const samples = all('SELECT sample_id FROM run_samples WHERE run_id=? ORDER BY sample_id', rid).map((x) => runs.sampleDetail(email, sid, rid, x.sample_id, mk));
       const reviews = runs.reviewsMap(rid);
-      list.push({ r, d, snap, criteria, samples, reviews, cutoff });
+      list.push({ r, d, snap, criteria, samples, reviews, cutoff, multi, report: multi ? runs.multiReport(email, sid, rid, view) : null });
     }
-    return { a, org: org && org.name, view, list };
+    // wide = 다중 채점 실행이 있고 집계 방식을 고르지 않음 → 모델별 판정·집계 방식별 열을 모두 넣는 모양
+    return { a, org: org && org.name, view, list, method, wide: !method && list.some((x) => x.multi) };
   }
   // 채점 모델 전부(다중 채점이면 고른 모델 모두 + 최종 판정 규칙). 이름에 ' · 키 이름'이 있으면 그대로, 예전 이름이면 모델 ID를 붙임
-  const judgesText = (snap) => { const js = Array.isArray(snap.judges) && snap.judges.length ? snap.judges : snap.judge ? [snap.judge] : []; if (!js.length) return '없음(규칙만)';
+  const judgesText = (snap, method) => { const js = Array.isArray(snap.judges) && snap.judges.length ? snap.judges : snap.judge ? [snap.judge] : []; if (!js.length) return '없음(규칙만)';
     const one = (x) => `${x.name}${String(x.name).includes(' · ') ? '' : ` · ${(x.config || {}).model || (x.config || {}).deployment || x.provider}`}${x.demo ? ' (모의)' : ''}`;
-    return js.length > 1 ? `모델 ${js.length}개(다중 채점, 최종 판정 규칙 ${C.RULES[C.ruleOf(snap.final_rule)].label}): ${js.map(one).join(' / ')}` : one(js[0]); };
+    return js.length > 1 ? `모델 ${js.length}개(다중 채점${method ? `, 집계 방식 ${MV.labelOf(method, js)}` : ', 집계 방식별 결과 모두 포함'}): ${js.map(one).join(' / ')}` : one(js[0]); };
   const cleanSnap = (snap) => ({ ...snap, target: snap.target && { ...snap.target, config: { ...snap.target.config, vars: undefined } }, judge: snap.judge && { ...snap.judge, config: { ...snap.judge.config, extra_body: undefined } } });
   function toJson(m) {
     return { format: 'agentta.run-export', version: '1.0', exported_at: new Date().toISOString(), view: m.view, service: m.org, organization: m.org,
-      runs: m.list.map(({ r, d, snap, criteria, samples, cutoff }) => ({
+      ...(m.method ? { method: m.method } : {}),
+      runs: m.list.map(({ r, d, snap, criteria, samples, cutoff, multi, report }) => ({
         run: { id: r.id, name: r.name, mode: r.mode, demo: !!r.demo, status: r.status, created_at: r.created_at, started_at: r.started_at, ended_at: r.ended_at, created_by: r.created_by, snapshot_hash: r.snapshot_hash, source_run_id: r.source_run_id, stop: J(r.stop, null), review_cutoff_seq: cutoff },
         snapshot: cleanSnap(snap), settings: J(r.settings, {}), progress: d.progress, stats: d.stats, stats_auto: d.stats_auto, stats_reviewed: d.stats_reviewed, map_stats: d.map_stats,
         criteria: criteria.map((c) => { const x = { ...c }; delete x.parameters_schema; return x; }),   // 매개변수 스키마는 내보내지 않음(2026-12-05)
@@ -417,36 +422,103 @@ function createIO(store, svc, runs, { dataDir }) {
           // 다중 프롬프트 문항의 판정(문항 × 기준 1건, 2026-11-24)
           ...(s.bundle_judgments && s.bundle_judgments.length ? { bundle_judgments: s.bundle_judgments.map((j) => ({ ...jsonJudgment(j, cutoff), response_ids: j.response_ids })) } : {}) })),
         // 다중 채점(2026-11-24): 고른 채점 모델 · 최종 판정 규칙(마지막 확정) · 확정 기록 · 보조 통계
-        council: d.council,
+        council: multi && m.method ? { ...d.council, stats: undefined, tallies: undefined, tally: undefined } : d.council,
+        // 채점 모델 설정(2026-12-08) — 실행을 만든 때의 설정. votes[].judge_id·by_model[].judge_id가 이 목록의 id
+        judge_models: (d.judge_models || []).map(({ text, ...x }) => x),
+        ...(multi ? (m.method ? { method: { key: m.method, label: MV.labelOf(m.method, d.judge_models) } } : { by_method: (({ judges, defs, ...x }) => ({ definitions: defs.map(([k, t]) => ({ name: k, text: t })), ...x }))(report) }) : {}),
       })) };
   }
+  const jsonVotes = (j) => (j.votes || []).map((v) => ({ judge_id: v.judge_id, judge_name: v.judge_name, provider: v.provider, model: v.model, instruction_version: v.instruction_version, part: v.part || undefined, vote: v.vote, model_verdict: v.model_verdict, reason: v.reason, evidence: v.evidence, abstain_reason: v.abstain_reason || undefined, input_tokens: v.input_tokens, output_tokens: v.output_tokens, ms: v.ms, ...(v.tries ? { retries: v.tries } : {}), ...(v.call ? { call: v.call } : {}) }));
+  // 집계 방식 하나로 내보낼 때의 사유·근거: 그 판정과 같은 판정을 낸 모델의 것만
+  const oneReason = (j) => { if (!j.multi) return { reason: j.reason, evidence: j.evidence }; const want = j.verdict === 'error' ? 'not_evaluable' : j.verdict, hit = (j.votes || []).filter((v) => (v.model_verdict || '') === want);
+    return { reason: hit.length ? hit.map((v) => v.reason || v.abstain_reason || '').filter(Boolean).join('\n') : j.reason, evidence: hit.flatMap((v) => v.evidence || []).slice(0, 20) }; };
   // 판정 한 건: 최종 판정(status) + 최종 판정 규칙·표 집계 + 모델별 판정(votes)
   function jsonJudgment(j, cutoff) {
+    const one = j.council && j.council.n > 1 && j.council.rule;   // 집계 방식 하나만 골라 내보냄 → 그 판정만
+    if (j.council && j.council.n > 1) return { id: j.id, response_id: j.response_id, source_run_id: j.source_run_id, source_response_id: j.source_response_id, criterion_id: j.criterion_id, criterion_version: j.criterion_version,
+      status: j.state === 'done' ? j.verdict : j.state, ...(one ? { method: j.council.rule.kind, ...oneReason(j, one) } : { reason: j.reason, evidence: j.evidence, stages: j.stages, meta: j.meta }),
+      ...(!one && j.multi ? { by_method: j.multi.methods, by_model: j.multi.judges.map((x) => ({ judge_id: x.id, verdict: j.multi.models[x.id] })), split: j.multi.pattern || null, human_review_needed: j.multi.need } : {}),
+      ...(!one && j.recorded ? { recorded_before_20261208: j.recorded } : {}), ...(one ? {} : { votes: jsonVotes(j) }), reviews: j.reviews.filter((v) => v.seq <= cutoff) };
     return { id: j.id, response_id: j.response_id, source_run_id: j.source_run_id, source_response_id: j.source_response_id, criterion_id: j.criterion_id, criterion_version: j.criterion_version,
       status: j.state === 'done' ? j.verdict : j.state, ...(j.run_verdict ? { run_rule_status: j.run_verdict } : {}), reason: j.reason, evidence: j.evidence, stages: j.stages, meta: j.meta,
       final_rule: j.council ? j.council.rule : undefined, tally: j.council && j.votes && j.votes.length ? { ...C.counts(j.votes), models: j.council.n } : undefined,
-      votes: (j.votes || []).map((v) => ({ judge_id: v.judge_id, judge_name: v.judge_name, provider: v.provider, model: v.model, instruction_version: v.instruction_version, part: v.part || undefined, vote: v.vote, model_verdict: v.model_verdict, reason: v.reason, evidence: v.evidence, abstain_reason: v.abstain_reason || undefined, input_tokens: v.input_tokens, output_tokens: v.output_tokens, ms: v.ms, ...(v.tries ? { retries: v.tries } : {}), ...(v.call ? { call: v.call } : {}) })),
+      votes: jsonVotes(j),
       reviews: j.reviews.filter((v) => v.seq <= cutoff) };
   }
+  // 다중 프롬프트 문항(판정이 시도에 묶이지 않음): 프롬프트·회차별 응답을 'orig#1: …' 줄로 모아 출력 칸에(2026-11-24 고침)
+  const bundleOut = (s) => {
+    const at = s.attempts || [], tag = (t) => `${t.prompt_id || 'p1'}#${t.rep}`;
+    return { state: [...new Set(at.map((t) => t.state))].join(', '), error: at.filter((t) => t.error).map((t) => `${tag(t)}: ${t.error.message || t.error.type}`).join('\n'),
+      text: at.map((t) => `${tag(t)}: ${t.response ? (t.response.normalized.text || '') : `(${t.state})`}`).join('\n'),
+      structured: at.filter((t) => t.response && t.response.normalized.structured != null).map((t) => `${tag(t)}: ${JSON.stringify(t.response.normalized.structured)}`).join('\n') };
+  };
+  const reviewText = (j) => j.reviews.map((v) => `${v.by} ${new Date(v.at).toISOString().slice(0, 16)} ${{ confirm: '확인', correct: '정정', hold: '보류' }[v.action]}${v.verdict ? `→${VK[v.verdict]}` : ''} ${v.reason || ''}`).join('\n');
+  // ---------- 다중 채점 내보내기(2026-12-08): 집계 방식별 결과 칸 + 모델마다 판정·사유 칸 ----------
+  // 모델 열 머리의 '모델 1'은 '채점 모델' 시트의 번호. 실행이 여러 개면 같은 채점 모델이라도 실행마다 설정이 다를 수 있어 번호는 실행 안에서의 순서
+  const MODEL_SHEET = ['실행', '번호', '모델 이름', '모델 ID', '공급자', '키 이름', '실제 응답 모델', '추론 강도', '온도', '최대 출력', '시간 제한', 'JSON 강제 방식', '모델 목록 버전', '채점 지침 버전', '채점 모델 내부 ID', '추가'];
+  const modelRows = (m) => [MODEL_SHEET, ...m.list.flatMap(({ r, d }) => (d.judge_models || []).map((x) => [r.name, `모델 ${x.no}`, x.name, x.model, x.provider_label, x.text.key, x.text.actual, x.text.effort, x.text.temperature, x.text.max_output, x.text.timeout, x.text.json, x.text.list_version, x.text.instructions, x.id, x.text.added || '실행 시작 때']))];
+  function wideRows(m) {
+    const N = Math.max(...m.list.map(({ d }) => (d.judge_models || []).length)), one = m.list.length === 1 ? m.list[0].d.judge_models : null, head = (i) => `모델 ${i + 1}${one ? ` ${one[i].model || one[i].name}` : ''}`;
+    const rows = [['실행', '문항 ID', '회차', '평가기준', '평가기준 버전', ...MV.METHODS.map((k) => MV.LABEL[k]), '갈린 유형', '사람 판정 필요', '사람 판정', '검토', '판정 경로', ...Array.from({ length: N }, (_, i) => [`${head(i)} · 판정`, `${head(i)} · 사유`]).flat(), '근거', '시도 상태', '대상 오류', '출력(text)', '출력(structured)']];
+    const jrow = (e, s, rep, j, t, bo) => {
+      const x = j.multi, rv = e.reviews.get(j.id), ko = (v) => (v == null ? '진행 중' : VK[v] || v), eff = (v) => ko(E.effectiveVerdict({ ...j, verdict: v }, rv, m.view));
+      const cells = Array.from({ length: N }, (_, i) => { const g = (e.d.judge_models || [])[i]; if (!g) return ['', '']; if (!x) return e.multi ? ['규칙으로 정해짐', ''] : [ko(j.state === 'done' ? j.verdict : j.state), j.reason || ''];
+        const vs = (j.votes || []).filter((v) => v.judge_id === g.id); return [ko(x.models[g.id] === 'error' ? 'not_evaluable' : x.models[g.id]), vs.map((v) => `${v.part ? `${v.part} ` : ''}${v.vote === 'abstain' ? v.abstain_reason || v.reason || '' : v.reason || ''}`).join('\n')]; }).flat();
+      return [e.r.name, s.sample.id, rep, j.criterion_id, j.criterion_version, ...MV.METHODS.map((k) => eff(x ? x.methods[k] : j.verdict)), x ? x.pattern : '', x ? x.why.join(' · ') : j.state === 'done' && !['pass', 'fail'].includes(j.verdict) ? ko(j.verdict) : '', rv ? (rv.action === 'correct' && rv.verdict ? ko(rv.verdict) : rv.action === 'hold' ? '검토 보류' : '맞음 확인') : '', reviewText(j),
+        j.state !== 'done' ? ko(j.state === 'not_run' ? 'not_run' : null) : x ? `채점 모델 ${x.judges.length}개` : e.multi ? `규칙 — ${j.reason || ''}` : '단일 채점', ...cells, evidenceText(j.evidence),
+        t ? t.state : bo.state, t ? (t.error ? t.error.message : '') : bo.error, t ? (t.response ? t.response.normalized.text || '' : '') : bo.text, t ? (t.response && t.response.normalized.structured != null ? JSON.stringify(t.response.normalized.structured) : '') : bo.structured];
+    };
+    for (const e of m.list) for (const s of e.samples) {
+      for (const t of s.attempts) for (const j of t.judgments) rows.push(jrow(e, s, t.rep, j, t));
+      for (const j of s.bundle_judgments || []) rows.push(jrow(e, s, '다중 프롬프트', j, null, bundleOut(s)));
+    }
+    return rows;
+  }
+  const rateCell = (s) => (s.denominator ? `${(s.fail_rate * 100).toFixed(1)}%` : '산출 불가');
+  function methodRows(m) {
+    const rows = [['실행', '범위', '평가부문', '평가영역 · 평가기준', '집계 방식', '실패', '통과', '검토 필요', '판정 불가', '동률', '실패율', '실패율 분모(실패+통과)', '미실행·진행 중']];
+    for (const { r, report: R } of m.list.filter((x) => x.multi)) {
+      const put = (scope, major, name, stats) => { for (const w of R.rows) { const s = stats[w.key]; rows.push([r.name, scope, major, name, w.kind === 'model' ? `모델 ${w.no} 단독: ${w.label}` : w.label, s.fail, s.pass, s.review, s.none, w.key === 'majority' ? s.tie : '-', rateCell(s), s.denominator, s.not_run + s.pending]); } };
+      put('전체', '', '', R.total);
+      for (const x of R.majors) put('평가부문', x.name, '', x.stats);
+      for (const x of R.areas) put('평가영역', x.major, `${x.code} ${x.name || ''}`.trim(), x.stats);
+      if (R.outside) put('평가영역', '', '평가영역 미지정', R.outside.stats);
+      for (const x of R.criteria) put('평가기준', '', `${x.key} ${x.name || ''}`.trim(), x.stats);
+      if (R.items) put('문항 단위(문항의 판정 중 하나라도 실패면 실패)', '', '', R.items);
+    }
+    rows.push([], ['정의'], ...MV.DEFS.map(([k, t]) => [k, t]), ['세는 단위', '전체·평가기준은 판정 1건(문항 × 평가기준 × 회차) · 평가부문·평가영역은 문항 × 평가기준(회차는 하나로 — 하나라도 실패면 실패)'], ['규칙으로 정해진 판정', '채점 모델을 부르지 않고 규칙으로 정해진 판정은 모든 줄에 같게 포함'], ['사람 판정', m.view === 'reviewed' ? '세 집계 방식에 반영 · 모델별 줄에는 반영하지 않음' : '반영하지 않음(모델 판정 그대로)']);
+    return rows;
+  }
+  function compareSheet(m) {
+    const rows = [];
+    for (const { r, report: R } of m.list.filter((x) => x.multi)) {
+      const no = new Map(R.judges.map((x) => [x.id, `모델 ${x.no}`])), nm = (id) => `${no.get(id)} ${(R.judges.find((x) => x.id === id) || {}).model || ''}`, kinds = Object.entries(R.none_kinds);
+      rows.push([`${r.name} — 채점 모델이 판정한 ${R.compare.judged}건(규칙으로 정해진 판정 제외)`], ['채점 모델', '실패', '통과', '검토 필요', '판정 불가', '실패율', '평균 응답 시간(ms)', '입력 토큰', '출력 토큰(추론 포함)', '추론 토큰', '목록 가격 비용(USD)', ...kinds.map(([, l]) => `판정 불가 사유: ${l}`)]);
+      for (const x of R.compare.models) rows.push([nm(x.id), x.fail, x.pass, x.review, x.none, pct(x.fail_rate), x.ms_avg ?? '기록 없음', x.tokens.input ?? '기록 없음', x.tokens.output ?? '기록 없음', x.tokens.reasoning ?? '기록 없음', x.cost_usd == null ? '가격 정보 없음' : Number(x.cost_usd.toFixed(4)), ...kinds.map(([k]) => x.none_kinds[k] || 0)]);
+      const aN = (c) => { const a = R.areas.find((x) => x.code === c); return a ? `${a.code} ${a.name || ''}` : '평가영역 미지정'; }, codes = [...new Set(R.compare.models.flatMap((x) => Object.keys(x.areas)))].sort();
+      rows.push([], ['모델별 실패율', ...R.compare.models.map((x) => nm(x.id))], ...codes.map((c) => [aN(c), ...R.compare.models.map((x) => (x.areas[c] ? pct(x.areas[c].fail_rate) : ''))]), ...R.criteria.filter((c) => R.compare.models.some((x) => x.criteria[c.key])).map((c) => [`${c.key} ${c.name || ''}`, ...R.compare.models.map((x) => (x.criteria[c.key] ? pct(x.criteria[c.key].fail_rate) : ''))]));
+      rows.push([], ['모델 쌍 일치율(두 모델 모두 통과·실패·검토 필요를 낸 판정)', '비교한 판정', '같은 판정', '전체 일치율', ...codes.map(aN)], ...R.compare.pairs.map((p) => [`${nm(p.a)} ↔ ${nm(p.b)}`, p.n, p.same, pct(p.rate), ...codes.map((c) => (p.areas[c] ? pct(p.areas[c].rate) : ''))]), []);
+    }
+    return rows;
+  }
+  function splitRows(m) {
+    const N = Math.max(...m.list.map(({ d }) => (d.judge_models || []).length)), rows = [['실행', '문항 ID', '회차', '평가영역', '평가기준', '갈린 유형', ...Array.from({ length: N }, (_, i) => `모델 ${i + 1}`), ...MV.METHODS.map((k) => MV.LABEL[k])]], ko = (v) => VK[v === 'error' ? 'not_evaluable' : v] || '';
+    for (const { r, report: R } of m.list.filter((x) => x.multi)) for (const x of R.splits) rows.push([r.name, x.sample_id, x.rep || '다중 프롬프트', x.area, x.criterion_key, x.pattern, ...Array.from({ length: N }, (_, i) => (R.judges[i] ? ko(x.models[R.judges[i].id]) : '')), ...MV.METHODS.map((k) => ko(x.methods[k]))]);
+    return rows;
+  }
   function resultRows(m) {
+    if (m.wide) return wideRows(m);
     // 다중 채점(2026-11-24): '자동 판정' = 최종 판정(마지막 확정 규칙), 뒤에 최종 판정 규칙 · 표 집계 · 채점 모델마다 '모델별 판정' 열
     const models = []; for (const { d } of m.list) for (const x of (((d || {}).council || {}).judges || [])) if (!models.some((y) => y.id === x.id)) models.push(x);
-    const multi = m.list.some(({ d }) => d && d.council && d.council.n > 1);
-    const rows = [['실행', '샘플 ID', '회차', '기준', '기준 버전', '자동 판정', '검토 반영 판정', '판정 사유', '근거', '검토', '시도 상태', '대상 오류', '출력(text)', '출력(structured)', '최종 판정 규칙', '표 집계', ...(multi ? models.map((x) => `모델별 판정: ${x.name}`) : [])]];
+    const multi = false;   // 모델별 판정 열은 wideRows에만(2026-12-08)
+    const rows = [['실행', '샘플 ID', '회차', '기준', '기준 버전', '자동 판정', '검토 반영 판정', '판정 사유', '근거', '검토', '시도 상태', '대상 오류', '출력(text)', '출력(structured)', m.method ? '집계 방식' : '최종 판정 규칙', ...(m.method ? [] : ['표 집계']), ...(multi ? models.map((x) => `모델별 판정: ${x.name}`) : [])]];
     const VOTE = { fail: '실패', pass: '통과', review: '보류', abstain: '기권' };
     const voteCells = (j) => (multi ? models.map((x) => (j.votes || []).filter((v) => v.judge_id === x.id).map((v) => `${v.part ? v.part + ' ' : ''}${VOTE[v.vote] || v.vote}${v.vote === 'abstain' && v.abstain_reason ? ` (${v.abstain_reason})` : ''}`).join('\n')) : []);
-    const councilCells = (j) => [j.council ? `${j.council.rule.label}${j.council.legacy ? '(지난 실행: 모델 1개)' : ''}` : '', j.votes && j.votes.length ? C.tallyText(C.counts(j.votes), j.council.n) : ''];
-    // 다중 프롬프트 문항(판정이 시도에 묶이지 않음): 프롬프트·회차별 응답을 'orig#1: …' 줄로 모아 출력 칸에(2026-11-24 고침)
-    const bundleOut = (s) => {
-      const at = s.attempts || [], tag = (t) => `${t.prompt_id || 'p1'}#${t.rep}`;
-      return { state: [...new Set(at.map((t) => t.state))].join(', '), error: at.filter((t) => t.error).map((t) => `${tag(t)}: ${t.error.message || t.error.type}`).join('\n'),
-        text: at.map((t) => `${tag(t)}: ${t.response ? (t.response.normalized.text || '') : `(${t.state})`}`).join('\n'),
-        structured: at.filter((t) => t.response && t.response.normalized.structured != null).map((t) => `${tag(t)}: ${JSON.stringify(t.response.normalized.structured)}`).join('\n') };
-    };
+    const councilCells = (j) => m.method ? [j.council && j.council.n > 1 ? j.council.rule.label : '단일 채점'] : [j.council ? `${j.council.rule.label}${j.council.legacy ? '(지난 실행: 모델 1개)' : ''}` : '', j.votes && j.votes.length ? C.tallyText(C.counts(j.votes), j.council.n) : ''];
     const jrow = (r, s, rep, j, reviews, t, bo = null) => {
       const auto = j.state === 'done' ? VK[j.verdict] : VK[j.state] || j.state;
       const rv = reviews.get(j.id), eff = E.effectiveVerdict(j, rv, 'reviewed');
-      return [r.name, s.sample.id, rep, j.criterion_id, j.criterion_version, auto, eff ? VK[eff] || eff : '진행 중', j.reason || '', evidenceText(j.evidence), j.reviews.map((v) => `${v.by} ${new Date(v.at).toISOString().slice(0, 16)} ${{ confirm: '확인', correct: '정정', hold: '보류' }[v.action]}${v.verdict ? `→${VK[v.verdict]}` : ''} ${v.reason || ''}`).join('\n'),
+      return [r.name, s.sample.id, rep, j.criterion_id, j.criterion_version, auto, eff ? VK[eff] || eff : '진행 중', ...((y) => [y.reason || '', evidenceText(y.evidence)])(m.method ? oneReason(j) : j), j.reviews.map((v) => `${v.by} ${new Date(v.at).toISOString().slice(0, 16)} ${{ confirm: '확인', correct: '정정', hold: '보류' }[v.action]}${v.verdict ? `→${VK[v.verdict]}` : ''} ${v.reason || ''}`).join('\n'),
         t ? t.state : (bo ? bo.state : ''), t && t.error ? t.error.message : (bo ? bo.error : ''), t && t.response ? t.response.normalized.text || '' : (bo ? bo.text : ''), t && t.response && t.response.normalized.structured != null ? JSON.stringify(t.response.normalized.structured) : (bo ? bo.structured : ''), ...councilCells(j), ...voteCells(j)];
     };
     for (const { r, samples, reviews } of m.list) for (const s of samples) {
@@ -462,7 +534,7 @@ function createIO(store, svc, runs, { dataDir }) {
   const pct = (x) => (x == null ? '산출 불가' : `${(x * 100).toFixed(1)}%`);
   function statRows(m) {
     const rows = [['실행', '기준', '이름', '예정', '판정', '통과', '실패', '통과율(통과/(통과+실패))', '유효 판정 비율', '검토 필요', '판정 불가', '평가 오류', '미실행', '진행 중']];
-    for (const { r, d } of m.list) for (const c of d.criteria) { const s = d.stats.per_criterion[c.key] || {}; rows.push([r.name, c.key, c.name, s.planned, s.judged, s.pass, s.fail, pct(s.pass_rate), pct(s.valid_ratio), s.review_required, s.not_evaluable, s.error, s.not_run, s.pending]); }
+    for (const { r, d, multi } of m.list) if (!(multi && m.wide)) for (const c of d.criteria) { const s = d.stats.per_criterion[c.key] || {}; rows.push([r.name, c.key, c.name, s.planned, s.judged, s.pass, s.fail, pct(s.pass_rate), pct(s.valid_ratio), s.review_required, s.not_evaluable, s.error, s.not_run, s.pending]); }
     return rows;
   }
   // 평가맵(평가부문 → 평가영역 → 평가기준)별 — 판정 단위(문항 × 평가기준, 2026-12-04: 영역 = 기준 합). 나눔 태그가 있으면 평가영역마다 그 값으로 나눈 행을 붙인다
@@ -486,11 +558,13 @@ function createIO(store, svc, runs, { dataDir }) {
   }
   function toXlsx(m) {
     const sum = [['항목', '값']];
-    for (const { r, d, snap, cutoff } of m.list) {
+    for (const { r, d, snap, cutoff, multi, report } of m.list) {
+      const wide = multi && m.wide, tie = multi && m.method === 'majority' ? ` · 동률 ${d.stats.total.tie || 0}` : '';
       sum.push(['실행', `${r.name} (${r.id})`], ['서비스', m.org], ['구분', `${r.mode === 'regrade' ? '재채점' : r.mode === 'historical' ? '과거 결과(파일 가져오기 — 이 서비스의 실행 아님)' : '실제 평가'}${r.demo ? ' · 데모(모의 데이터)' : ''}`], ['상태', r.status], ['대상', snap.target ? `${snap.target.name} v${snap.target.version} (서비스 버전 ${(snap.target.config || {}).service_version || '미확인'})` : ''],
-        ['채점 모델', judgesText(snap)], ['채점 지침', `${snap.instruction.version} ${snap.instruction.hash}`], ['평가 범위', snap.scope || '출력 평가'],
+        ['채점 모델', judgesText(snap, multi ? m.method : null)], ['채점 지침', `${snap.instruction.version} ${snap.instruction.hash}`], ['평가 범위', snap.scope || '출력 평가'],
         ['통계 관점', m.view === 'reviewed' ? '검토 반영 기준' : '자동 판정 기준'], ['검토 반영 시점', `검토 #${cutoff}까지`], ['샘플 · 시도 · 판정', `${d.progress.planned}시도 · ${d.stats.total.planned}판정`],
-        ['전체 통과율', pct(d.stats.total.pass_rate)], ['유효 분모(통과+실패)', d.stats.total.denominator], ['검토 필요 · 판정 불가 · 오류 · 미실행', `${d.stats.total.review_required} · ${d.stats.total.not_evaluable} · ${d.stats.total.error} · ${d.stats.total.not_run}`], ['스냅샷 해시', r.snapshot_hash], ['', '']);
+        ...(wide ? [...MV.METHODS.map((k) => { const t = report.total[k]; return [`집계 방식 · ${MV.LABEL[k]}`, `실패 ${t.fail} · 통과 ${t.pass} · 검토 필요 ${t.review} · 판정 불가 ${t.none}${k === 'majority' ? ` · 동률 ${t.tie}` : ''} · 실패율 ${rateCell(t)}(분모 ${t.denominator})`]; }), ['갈린 판정', `${report.splits.length}건`], ['사람 판정', `필요 ${report.need.total}건 · 남음 ${report.need.left}건`]]
+          : [['전체 통과율', pct(d.stats.total.pass_rate)], ['유효 분모(통과+실패)', d.stats.total.denominator], ['검토 필요 · 판정 불가 · 오류 · 미실행', `${d.stats.total.review_required} · ${d.stats.total.not_evaluable} · ${d.stats.total.error} · ${d.stats.total.not_run}${tie}`]]), ['스냅샷 해시', r.snapshot_hash], ['', '']);
     }
     const crit = [['실행', '기준 ID', '버전', '이름', '목적', '분류', '판정 방식', '통과 조건', '실패 조건', '보류 조건', '필수 참고정보', '규칙', 'LLM 지침', '출처', '해시']];   // 매개변수 스키마 열 없앰(2026-12-05)
     for (const { r, criteria } of m.list) for (const c of criteria) crit.push([r.name, c.criterion_id || c.id, c.version, c.name, c.purpose, c.category, E.METHOD_KO[c.method] || c.method, c.pass_condition, c.fail_condition, c.review_condition, JSON.stringify(c.required_reference || []), c.rule ? JSON.stringify(c.rule) : '', c.llm_rubric || '', c.provenance || '', c.hash]);
@@ -506,7 +580,7 @@ function createIO(store, svc, runs, { dataDir }) {
       'limits.max_duration_s': ['상한 · 시간(초)', '실행이 돌 수 있는 최대 시간(초). 비우면 7200초(2시간)'],
       judge_ids: ['채점 모델', 'LLM·조건부 기준을 채점한 모델의 ID. 여러 개면 모델마다 따로 판정하고 최종 판정 규칙으로 정함'],
       judge_id: ['채점 모델', 'LLM·조건부 기준을 채점한 모델의 ID'],
-      final_rule: ['최종 판정 규칙', '채점 모델이 2개 이상일 때 모델별 판정을 하나로 합치는 규칙 — any_fail 하나라도 실패면 실패 · majority 다수결 · unanimous 만장일치. 모델이 1개면 그 판정 그대로'],
+      final_rule: ['최종 판정 규칙', '채점 모델이 2개 이상일 때 모델별 판정을 하나로 합치는 규칙 — any_fail 엄격 판정(하나라도 실패면 실패) · majority 다수결 · unanimous 만장일치. 모델이 1개면 그 판정 그대로'],
       instr_single: ['채점 지침 · 일반 문항', '응답 1개를 채점할 때 쓴 공통 채점 지침 버전(서비스 설정 › 채점 지침)'],
       instr_bundle: ['채점 지침 · 다중 프롬프트 문항', '여러 응답을 묶어 한 번에 채점할 때 쓴 공통 채점 지침 버전'],
       scope: ['실행 범위', '전체가 아니라 일부만 돌렸을 때의 범위. 이 설정이 없으면 데이터셋 전체를 돌림'],
@@ -515,9 +589,9 @@ function createIO(store, svc, runs, { dataDir }) {
       'scope.sample_ids': ['실행 범위 · 문항 ID', '이 문항들만 돌림'],
       'scope.missing_from_run': ['실행 범위 · 판정 없는 문항만', '이 원 실행에서 판정이 없던(미실행·평가 오류·채점 오류) 문항·기준만 돌림'],
       'scope.text': ['실행 범위 · 요약', '실행 범위를 사람이 읽는 글로 적은 것'],
-      on_judge_quota: ['채점 공급자 한도 초과 때', '같은 채점 공급자 키에서 429(한도 초과)가 이어질 때 어떻게 할지'],
-      'on_judge_quota.target': ['한도 초과 때 · 대상 호출', 'continue = 채점은 일시정지하고 대상 호출은 계속해 응답 저장 · pause = 대상 호출도 같이 멈춤'],
-      'on_judge_quota.off': ['한도 초과 때 · 일시정지 끔', 'true면 한도 초과가 이어져도 일시정지하지 않음'],
+      on_judge_quota: ['채점 공급자 한도 초과 시', '평가 시작 화면 \'채점 공급자 한도 초과 시\'에서 고른 것. 언제: 같은 공급자 키에서 한도·쿼터 초과 429가 3번 이어지거나, 그냥 429가 30번 이어지거나, OpenAI·Anthropic·Gemini의 잔액·지출 한도 소진 오류가 1번 오면. 선택지 세 가지 — ① 일시정지 · 대상 호출은 계속해 응답 저장(기본) = target continue: 채점만 멈추고 업체 서비스 호출은 계속해 응답을 모아 둠, 그 채점은 판정 불가로 채우지 않고 대기로 남겨 [이어서 실행]으로 채점 ② 일시정지 · 대상 호출도 함께 중지 = target pause: 채점과 업체 서비스 호출을 모두 멈춤, 남은 문항은 [이어서 실행]으로 ③ 일시정지 안 함 = off true: 예전처럼 호출마다 최대 5번 다시 보낸 뒤 그 채점 모델은 기권(판정 불가)'],
+      'on_judge_quota.target': ['한도 초과 시 · 업체 서비스 호출', 'continue = 선택지 ①(채점만 일시정지, 업체 서비스 호출은 계속해 응답 저장 — 기본) · pause = 선택지 ②(업체 서비스 호출도 함께 중지)'],
+      'on_judge_quota.off': ['한도 초과 시 · 일시정지 안 함', 'true = 선택지 ③(일시정지하지 않고 재시도 5번 뒤 기권). 이 줄이 없으면 일시정지함'],
       judge_keys: ['이어서 실행 · 채점 모델별 공급자 키', '이어서 실행할 때 채점 모델마다 다른 공급자 키로 바꿔 부른 기록(채점 모델 ID → 바꾼 공급자 키)'],
       resume_base: ['이어서 실행 · 시작 때 누계', '마지막으로 이어서 실행하기 전까지 쓴 호출 수. 상한은 그 다음부터 다시 셈'],
       'resume_base.target_calls': ['이어서 실행 · 그때까지 대상 호출', '이어서 실행 전까지 대상 서비스를 부른 횟수'],
@@ -547,17 +621,35 @@ function createIO(store, svc, runs, { dataDir }) {
       // 엑셀만 보고도 알 수 있게(2026-12-04): 묶음 값 줄에는 세부 값이 적힌 설정 이름을 직접 적고, 시각(밀리초)은 한국 시각으로 풀어 적음
       const kst = (t) => new Date(Number(t)).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false });
       const putT = (k, v) => put(k, v, /(^|\.)(at|resumed_at)$/.test(k) && Number(v) > 1e12 ? `${kst(v)} (한국 시각)` : '');
-      for (const [k, v] of Object.entries(J(r.settings, {}))) {
+      // 2026-12-09 전 실행은 기본값(선택지 ①)이면 on_judge_quota를 저장하지 않았다 — 실제로 쓰인 기본값을 같은 자리에 보인다
+      const setv = J(r.settings, {});
+      const quotaMissing = !setv.on_judge_quota && !setv.collect_only;
+      const setEntries = Object.entries(setv);
+      if (quotaMissing) { const at = setEntries.findIndex(([k]) => k === 'instr_bundle'); setEntries.splice(at < 0 ? setEntries.length : at + 1, 0, ['on_judge_quota', { target: 'continue' }]); }
+      for (const [k, v] of setEntries) {
+        if (k === 'on_judge_quota' && quotaMissing) {
+          put(k, v, '실행 때 기본값이라 따로 저장되지 않았던 값 — 이 실행에 실제 적용된 것은 선택지 ①(일시정지 · 대상 호출은 계속해 응답 저장). 세부 값은 이 시트 \'설정\' 열의 \'on_judge_quota.target\' 줄');
+          putT('on_judge_quota.target', 'continue');
+          continue;
+        }
         if (v && typeof v === 'object' && !Array.isArray(v)) {
           const subs = Object.keys(v).map((k2) => `${k}.${k2}`);
           put(k, v, `세부 값은 이 시트 '설정' 열의 ${subs.map((x) => `'${x}'${SET_DOC[x] ? `(${SET_DOC[x][0]})` : ''}`).join(', ')} 줄에 하나씩 따로 적음`);
           for (const [k2, v2] of Object.entries(v)) putT(`${k}.${k2}`, v2);
-        } else if (k === 'resumed_at') putT(k, v);
+        } else if (k === 'final_rule' && MV.isMulti(snap)) settings.push([r.name, k, val(v), '예전 최종 판정 규칙', '2026-12-08 전 실행에 저장된 값 — 지금은 쓰지 않음(집계 방식별 결과는 모델별 판정에서 계산)']);
+        else if (k === 'resumed_at') putT(k, v);
         else put(k, v, k === 'judge_ids' && Array.isArray(v) ? names(v) : k === 'judge_id' && v ? names([v]) : '');
       }
     }
+    const models = { name: '채점 모델', rows: modelRows(m), widths: [34, 10, 34, 40, 30, 28, 44, 22, 34, 18, 12, 30, 22, 44, 26, 24] };
+    if (m.wide) {
+      const all = resultRows(m), single = m.list.some((x) => !x.multi);
+      return X.writeXlsx([{ name: '요약', rows: sum, widths: [34, 100] }, models, { name: '집계 방식별 결과', rows: methodRows(m), widths: [34, 22, 24, 44, 40] }, { name: '채점 모델 비교', rows: compareSheet(m), widths: [60] }, { name: '갈린 판정', rows: splitRows(m) },
+        ...(single ? [{ name: '평가맵별 통계', rows: mapRows(m) }, { name: '기준별 통계', rows: statRows(m) }] : []),
+        { name: '실패 사례', rows: [all[0], ...all.slice(1).filter((x) => x.slice(5, 8).includes('실패'))] }, { name: '전체 결과', rows: all }, { name: '기준 정의', rows: crit }, { name: '실행 설정', rows: settings, widths: [28, 34, 40, 30, 90] }]);
+    }
     const all = resultRows(m), fails = [all[0], ...all.slice(1).filter((x) => x[5] === '실패' || x[6] === '실패')];
-    return X.writeXlsx([{ name: '요약', rows: sum, widths: [26, 90] }, { name: '평가맵별 통계', rows: mapRows(m) }, { name: '기준별 통계', rows: statRows(m) }, { name: '실패 사례', rows: fails }, { name: '전체 결과', rows: all }, { name: '기준 정의', rows: crit }, { name: '실행 설정', rows: settings, widths: [28, 34, 40, 30, 90] }]);
+    return X.writeXlsx([{ name: '요약', rows: sum, widths: [26, 90] }, { name: '평가맵별 통계', rows: mapRows(m) }, { name: '기준별 통계', rows: statRows(m) }, { name: '실패 사례', rows: fails }, { name: '전체 결과', rows: all }, { name: '기준 정의', rows: crit }, { name: '실행 설정', rows: settings, widths: [28, 34, 40, 30, 90] }, models]);
   }
   // 확인된 인용만 노랗게 — 출력 원문에 그대로 있는 구절만
   function highlightRuns(text, ev) {
@@ -572,12 +664,14 @@ function createIO(store, svc, runs, { dataDir }) {
   }
   function toPdf(m) {
     const blocks = [];
-    m.list.forEach(({ r, d, snap, criteria, samples, reviews, cutoff }, idx) => {
+    m.list.forEach(({ r, d, snap, criteria, samples, reviews, cutoff, multi, report }, idx) => {
+      const wide = multi && m.wide;   // 다중 채점이고 집계 방식을 고르지 않음
       if (idx) blocks.push({ type: 'pagebreak' });
       const t = d.stats.total;
       blocks.push({ type: 'h1', text: `${r.name}` });
       blocks.push({ type: 'p', runs: [{ text: `${m.org}`, bold: true }, { text: `  ·  ${r.mode === 'regrade' ? '재채점(대상 호출 0회)' : r.mode === 'historical' ? '과거 결과(파일에서 가져온 예전 응답·원작성자 판정 — 이 서비스의 실행 아님)' : '실제 평가'}${r.demo ? ' · 데모(모의 데이터 — 실제 업체 결과 아님)' : ''}` }] });
-      blocks.push({ type: 'stats', items: [
+      if (wide) blocks.push({ type: 'stats', items: MV.METHODS.map((k) => { const s = report.total[k]; return { label: `실패 · ${MV.LABEL[k]}`, value: String(s.fail), color: '#c62828', note: `실패율 ${rateCell(s)} (분모 ${s.denominator})` }; }) });
+      else blocks.push({ type: 'stats', items: [
         { label: '전체 통과율', value: pct(t.pass_rate), note: `통과 ${t.pass} / (통과+실패) ${t.denominator}` },
         { label: '실패', value: String(t.fail), color: '#c62828' }, { label: '검토 필요', value: String(t.review_required) }, { label: '판정 불가', value: String(t.not_evaluable) },
         { label: '평가 오류', value: String(t.error) }, { label: '미실행', value: String(t.not_run) } ] });
@@ -587,10 +681,22 @@ function createIO(store, svc, runs, { dataDir }) {
         ['시도 결과', `응답 ${d.progress.ok} · 대상 오류 ${d.progress.errors} · 결과 불명 ${d.progress.unknown} · 미실행 ${d.progress.not_started}${d.progress.late ? ` · 중지 후 도착 ${d.progress.late}` : ''}`],
         ['대상', snap.target ? `${snap.target.name} (연결 v${snap.target.version}, 서비스 버전 ${(snap.target.config || {}).service_version || '미확인'})` : ''],
         ['기준 버전', criteria.map((c) => `${c.criterion_id || c.id}@${c.version}`).join(', ')],
-        ['채점 모델', snap.judge ? `${judgesText(snap)} · 지침 ${snap.instruction.version}` : '없음(규칙 판정만)'],
+        ['채점 모델', snap.judge ? `${judgesText(snap, multi ? m.method : null)} · 지침 ${snap.instruction.version}` : '없음(규칙 판정만)'],
         ['통계 관점', `${m.view === 'reviewed' ? '검토 반영 기준' : '자동 판정 기준'} (검토 #${cutoff}까지 반영)`],
         ['평가 범위', snap.scope || '출력 평가'],
         ['기간', `${fmt(r.started_at || r.created_at)} → ${r.ended_at ? fmt(r.ended_at) : '진행 중'}`] ] });
+      if (multi) {
+        blocks.push({ type: 'h2', text: '채점 모델' });
+        for (const x of d.judge_models) blocks.push({ type: 'kv', rows: [[`모델 ${x.no}`, `${x.name} (${x.model})${x.text.added ? ` · ${x.text.added}` : ''}`], ['공급자 · 키', `${x.provider_label} · ${x.text.key}`], ['실제 응답 모델', x.text.actual], ['설정', `추론 강도 ${x.text.effort} · 온도 ${x.text.temperature} · 최대 출력 ${x.text.max_output} · 시간 제한 ${x.text.timeout} · JSON 강제 ${x.text.json} · 모델 목록 ${x.text.list_version}`], ['채점 지침', x.text.instructions]] });
+      }
+      if (wide) {
+        const cols = (t) => [{ title: t, width: 2.8 }, { title: '실패', width: 0.7 }, { title: '통과', width: 0.7 }, { title: '검토 필요', width: 0.8 }, { title: '판정 불가', width: 0.8 }, { title: '동률', width: 0.7 }, { title: '실패율', width: 1 }], line = (w, s, pre = '') => [`${pre}${w.kind === 'model' ? `모델 ${w.no} 단독: ${w.label}` : w.label}`, s.fail, s.pass, s.review, s.none, w.key === 'majority' ? s.tie : '-', rateCell(s)];
+        blocks.push({ type: 'h2', text: '집계 방식별 결과' }, { type: 'table', columns: cols('집계 방식'), rows: report.rows.map((w) => line(w, report.total[w.key])), fontSize: 8.5 });
+        for (const [k, t] of MV.DEFS) blocks.push({ type: 'p', text: `${k}: ${t}` });
+        const ms = report.rows.filter((w) => w.kind === 'method');
+        if (report.areas.length) blocks.push({ type: 'h2', text: '평가영역별 결과' }, { type: 'table', columns: cols('평가영역 · 집계 방식'), rows: report.areas.flatMap((x) => ms.map((w) => line(w, x.stats[w.key], `${x.code} ${x.name || ''}\n`))), fontSize: 8 });
+        blocks.push({ type: 'h2', text: '평가기준별 결과' }, { type: 'table', columns: cols('평가기준 · 집계 방식'), rows: report.criteria.flatMap((x) => ms.map((w) => line(w, x.stats[w.key], `${x.key} ${x.name || ''}\n`))), fontSize: 8 });
+      }
       if (d.map_stats && d.map_stats.areas.some((x) => x.stat.samples)) {
         const ms = d.map_stats, rowsA = [];
         const majOf = new Map((ms.majors || []).map((m) => [m.name, m])), shown = new Set();
@@ -605,22 +711,22 @@ function createIO(store, svc, runs, { dataDir }) {
         blocks.push({ type: 'table', columns: [{ title: (ms.majors || []).length ? '평가부문 · 평가영역' : '평가영역', width: 2.6 }, { title: '판정', width: 0.7 }, { title: '통과', width: 0.7 }, { title: '실패', width: 0.7 }, { title: '통과율', width: 1 }, { title: '그 밖(검토·불가·오류·미실행)', width: 1.6 }], rows: rowsA, fontSize: 8.5 });
         blocks.push({ type: 'p', text: '판정 단위(문항 × 평가기준)입니다. 평가기준마다 그 기준으로 판정한 문항을 1건으로 세고(같은 기준의 회차는 하나로 — 하나라도 실패면 실패), 평가영역은 그 아래 평가기준의 합, 평가부문은 그 평가영역들의 합입니다. 평가기준별 수치는 XLSX의 평가맵별 통계 시트에 있습니다.' });
       }
-      blocks.push({ type: 'h2', text: '기준별 통계' });
+      if (!wide) { blocks.push({ type: 'h2', text: '기준별 통계' });
       blocks.push({ type: 'table', columns: [{ title: '기준', width: 2.4 }, { title: '예정', width: 0.7 }, { title: '통과', width: 0.7 }, { title: '실패', width: 0.7 }, { title: '통과율', width: 1 }, { title: '검토 필요', width: 0.8 }, { title: '판정 불가', width: 0.8 }, { title: '오류', width: 0.7 }, { title: '미실행', width: 0.8 }],
         rows: d.criteria.map((c) => { const s = d.stats.per_criterion[c.key] || {}; return [`${c.key}\n${c.name}`, s.planned, s.pass, s.fail, pct(s.pass_rate), s.review_required, s.not_evaluable, s.error, s.not_run]; }), fontSize: 8.5 });
-      blocks.push({ type: 'p', text: '통과율 = 통과 ÷ (통과 + 실패). 검토 필요·판정 불가·오류·미실행은 분모에서 빠지며 위 표에 따로 적었습니다. 분모가 0이면 산출 불가입니다.' });
+      blocks.push({ type: 'p', text: '통과율 = 통과 ÷ (통과 + 실패). 검토 필요·판정 불가·오류·미실행은 분모에서 빠지며 위 표에 따로 적었습니다. 분모가 0이면 산출 불가입니다.' }); }
       // 실패 사례
       const failures = [];
-      for (const s of samples) for (const tt of s.attempts) for (const j of tt.judgments) { const v = E.effectiveVerdict(j, reviews.get(j.id), m.view); if (v === 'fail') failures.push({ s, tt, j }); }
+      for (const s of samples) for (const tt of s.attempts) for (const j of tt.judgments) { const v = E.effectiveVerdict(wide && j.multi ? { ...j, verdict: j.multi.methods.any_fail } : j, reviews.get(j.id), m.view); if (v === 'fail') failures.push({ s, tt, j }); }
       blocks.push({ type: 'pagebreak' });
-      blocks.push({ type: 'h2', text: `실패 사례 (${failures.length}건)` });
+      blocks.push({ type: 'h2', text: `실패 사례 (${failures.length}건${wide ? ' — 엄격 판정 기준' : ''})` });
       if (!failures.length) blocks.push({ type: 'p', text: '이 통계 관점에서 실패로 판정된 사례가 없습니다.' });
       for (const { s, tt, j } of failures) {
         const c = criteria.find((x) => `${x.criterion_id || x.id}@${x.version}` === j.criterion_key) || {};
         const out = tt.response ? tt.response.normalized : {};
         blocks.push({ type: 'h2', text: `${s.sample.id} · ${j.criterion_key} · ${tt.rep}회차` });
         blocks.push({ type: 'box', fill: '#e8f5e9', label: '질문(대상 입력)', text: JSON.stringify(s.sample.input, null, 2) });
-        blocks.push({ type: 'kv', rows: [['실행 조건', `${r.name} · ${snap.target ? snap.target.name : ''} · 응답 ${tt.response ? tt.response.id : '-'} (${tt.response ? tt.response.raw_hash.slice(0, 19) : ''})`], ['적용 기준', `${c.name || ''} — 통과: ${c.pass_condition || ''} / 실패: ${c.fail_condition || ''}`], ['판정 사유', j.reason || ''], ['근거', evidenceText(j.evidence) || (j.meta && j.meta.missing && j.meta.missing.length ? `누락된 기대 항목: ${j.meta.missing.join(', ')}` : '없음')], ['사람 검토', j.reviews.filter((v) => v.seq <= cutoff).map((v) => `${v.by} ${fmt(v.at)} ${{ confirm: '확인', correct: '정정', hold: '보류' }[v.action]}${v.verdict ? `→${VK[v.verdict]}` : ''} ${v.reason || ''}`).join('\n') || '없음']] });
+        blocks.push({ type: 'kv', rows: [['실행 조건', `${r.name} · ${snap.target ? snap.target.name : ''} · 응답 ${tt.response ? tt.response.id : '-'} (${tt.response ? tt.response.raw_hash.slice(0, 19) : ''})`], ['적용 기준', `${c.name || ''} — 통과: ${c.pass_condition || ''} / 실패: ${c.fail_condition || ''}`], ['판정 사유', wide && j.multi ? `${MV.METHODS.map((k) => `${MV.LABEL[k]}: ${VK[j.multi.methods[k]]}`).join(' · ')}\n${j.votes.map((v) => `${v.judge_name}: ${VK[v.model_verdict === 'error' ? 'not_evaluable' : v.model_verdict] || ''} — ${v.abstain_reason || v.reason || ''}`).join('\n')}` : (m.method ? oneReason(j).reason : j.reason) || ''], ['근거', evidenceText(m.method ? oneReason(j).evidence : j.evidence) || (j.meta && j.meta.missing && j.meta.missing.length ? `누락된 기대 항목: ${j.meta.missing.join(', ')}` : '없음')], ['사람 검토', j.reviews.filter((v) => v.seq <= cutoff).map((v) => `${v.by} ${fmt(v.at)} ${{ confirm: '확인', correct: '정정', hold: '보류' }[v.action]}${v.verdict ? `→${VK[v.verdict]}` : ''} ${v.reason || ''}`).join('\n') || '없음']] });
         blocks.push({ type: 'box', fill: '#f5f5f5', label: '실제 출력(text) — 노란색은 확인된 문제 구절', runs: highlightRuns(String(out.text || '(text 없음)'), j.evidence) });
         if (out.structured != null) blocks.push({ type: 'code', text: JSON.stringify(out.structured, null, 2).slice(0, 20000) });
       }
@@ -629,8 +735,10 @@ function createIO(store, svc, runs, { dataDir }) {
       blocks.push({ type: 'h2', text: '기준 정의' });
       for (const c of criteria) blocks.push({ type: 'kv', rows: [['기준', `${c.criterion_id || c.id}@${c.version} ${c.name}`], ['목적', c.purpose], ['판정 방식', E.METHOD_KO[c.method] || c.method], ['통과 · 실패 · 보류', `${c.pass_condition}\n${c.fail_condition}\n${c.review_condition}`], ['규칙', c.rule ? JSON.stringify(c.rule) : '-'], ['LLM 지침', c.llm_rubric || '-'], ['필수 참고정보', (c.required_reference || []).join(', ') || '-'], ['출처', c.provenance || ''], ['해시', c.hash || '']] });
       blocks.push({ type: 'h2', text: '전체 결과' });
-      const rows = resultRows({ list: [{ r, d, samples, reviews }] }).slice(1).map((x) => [x[1], x[2], `${x[3]}@${x[4]}`, x[5], x[6], x[7], x[10] + (x[11] ? `\n${x[11]}` : '')]);
-      blocks.push({ type: 'table', columns: [{ title: '샘플', width: 1.1 }, { title: '회차', width: 0.5 }, { title: '기준', width: 1.6 }, { title: '자동', width: 0.8 }, { title: '검토 반영', width: 0.8 }, { title: '사유', width: 3 }, { title: '시도', width: 1 }], rows, fontSize: 7.5 });
+      const rows = wide ? wideRows({ view: m.view, list: [{ r, d, samples, reviews, multi }] }).slice(1).map((x) => [x[1], x[2], `${x[3]}@${x[4]}`, x[5], x[6], x[7], x[8]])
+        : resultRows({ method: m.method, list: [{ r, d, samples, reviews }] }).slice(1).map((x) => [x[1], x[2], `${x[3]}@${x[4]}`, x[5], x[6], x[7], x[10] + (x[11] ? `\n${x[11]}` : '')]);
+      if (wide) blocks.push({ type: 'table', columns: [{ title: '문항', width: 1.4 }, { title: '회차', width: 0.9 }, { title: '평가기준', width: 2 }, ...MV.METHODS.map((k) => ({ title: MV.LABEL[k], width: 1.1 })), { title: '갈린 유형', width: 1 }], rows, fontSize: 7.5 });
+      else blocks.push({ type: 'table', columns: [{ title: '샘플', width: 1.1 }, { title: '회차', width: 0.5 }, { title: '기준', width: 1.6 }, { title: '자동', width: 0.8 }, { title: '검토 반영', width: 0.8 }, { title: '사유', width: 3 }, { title: '시도', width: 1 }], rows, fontSize: 7.5 });
       blocks.push({ type: 'h2', text: '실행 설정' });
       blocks.push({ type: 'code', text: JSON.stringify(J(r.settings, {}), null, 2) });
       blocks.push({ type: 'h2', text: '제한 사항과 추적 ID' });
@@ -645,13 +753,16 @@ function createIO(store, svc, runs, { dataDir }) {
     if (!ids.length) throw bad('내보내기 실행 선택');
     const fmtK = body.format; if (!['pdf', 'xlsx', 'json'].includes(fmtK)) throw bad('형식은 pdf·xlsx·json');
     // 확정된 결과(2026-12-04)는 언제나 검토 반영 기준 — 통과·실패만
-    const view = body.view === 'reviewed' || ids.every((rid) => (get('SELECT final FROM runs WHERE id=?', rid) || {}).final) ? 'reviewed' : 'auto';
-    const m = exportModel(email, sid, ids, view);
+    const view = body.view === 'reviewed' || ids.every((rid) => { const x = get('SELECT final, snapshot FROM runs WHERE id=?', rid) || {}; return x.final && !MV.isMulti(J(x.snapshot, {})); }) ? 'reviewed' : 'auto';
+    // 다중 채점 실행(2026-12-08): method가 없거나 'all'이면 모델별 판정·세 집계 방식 모두, 하나를 고르면 그 결과만
+    const method = body.method && body.method !== 'all' ? String(body.method) : null;
+    if (method) for (const rid of ids) { const sn = J((get('SELECT snapshot FROM runs WHERE id=? AND org_id=?', rid, svc.access(email, sid, 'export').org_id) || {}).snapshot, {}); if (MV.isMulti(sn) && ![...MV.METHODS, ...sn.judges.map((x) => `model:${x.id}`)].includes(method)) throw bad('집계 방식은 any_fail·majority·unanimous 또는 이 실행의 채점 모델(model:ID)'); }
+    const m = exportModel(email, sid, ids, view, method);
     const buf = fmtK === 'json' ? Buffer.from(JSON.stringify(toJson(m), null, 2)) : fmtK === 'xlsx' ? toXlsx(m) : toPdf(m);
     const id = newId('exp'), file = `${id}.${fmtK}`;
     fs.writeFileSync(path.join(EXPORT_DIR, file), buf, { mode: 0o600 });
     exec('INSERT INTO exports VALUES (?,?,?,?,?,?,?,?,?,?,?)', id, m.a.org_id, S(ids), fmtK, view, email, Date.now(), file, buf.length, Math.max(0, ...m.list.map((x) => x.cutoff)), m.list.map((x) => x.r.snapshot_hash).join(','));
-    store.audit(m.a.org_id, email, 'export.create', ids.join(','), `${fmtK} ${view} ${buf.length}B`);
+    store.audit(m.a.org_id, email, 'export.create', ids.join(','), `${fmtK} ${view}${method ? ` ${method}` : ''} ${buf.length}B`);
     return { id, format: fmtK, size: buf.length, view, download: `/api/eval/v1/orgs/${sid}/exports/${id}/download` };
   }
   function download(email, sid, id) {

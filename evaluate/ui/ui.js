@@ -6,7 +6,7 @@
   const API = '/api/eval/v1';
   // 화면 파일 버전(2026-11-24): 이 스크립트 주소의 ?v=를 함께 불러오는 guide.js·ops-ui.js에도 붙인다(캐시 때문에 옛 화면이 섞이지 않게)
   const UIV_Q = (() => { try { const v = new URL(document.currentScript.src).searchParams.get('v'); return v ? `?v=${encodeURIComponent(v)}` : ''; } catch { return ''; } })();
-  const VK = { pass: '통과', fail: '실패', review_required: '검토 필요', not_evaluable: '판정 불가', error: '평가 오류', not_run: '미실행' };
+  const VK = { pass: '통과', fail: '실패', review_required: '검토 필요', not_evaluable: '판정 불가', error: '평가 오류', not_run: '미실행', tie: '동률', multi: '모델별 판정' };
   const STATUS = { queued: '대기 중', running: '실행 중', stopping: '중지 중', completed: '완료', completed_with_errors: '완료(오류 있음)', stopped: '중지됨', paused: '일시정지', failed: '실패(시스템)' };
   const SUM = { fail_found: '실패 발견', all_pass: '전체 통과', incomplete: '판정 미완결' };
   const RS = { ready: '준비됨', blocked: '준비 안 됨', draft: '초안' };
@@ -38,7 +38,7 @@
   };
   const badgeT = (cls, text, title) => `<span class="ev-badge ${esc(cls)}" title="${esc(title)}">${esc(text)}</span>`;
   // 검토 한 건의 표시 이름(2026-12-04): 확인 = 자동 판정 맞음, 정정 = 사람 판정(자동이 통과·실패가 아니면 '판정'), 보류 = 검토 보류
-  const REV_LABEL = (rv, auto) => (rv.action === 'confirm' ? `자동 판정(${VK[auto] || auto}) 맞음` : rv.action === 'hold' ? '검토 보류' : `사람 판정: ${VK[rv.verdict] || rv.verdict}`);
+  const REV_LABEL = (rv, auto) => (rv.action === 'confirm' ? (rv.kept ? `자동 판정(${VK[rv.kept]}) 맞음 · 채점 모델 추가 전 확인` : `자동 판정(${VK[auto] || auto}) 맞음`) : rv.action === 'hold' ? '검토 보류' : `사람 판정: ${VK[rv.verdict] || rv.verdict}`);
   // 채점 모델 표시 이름(2026-12-02 — 키가 하나뿐이라 ' · 키 이름'을 붙이지 않음), 연결 시험 표시(429는 한도 초과 — 연결 실패가 아님)
   const jdn = (j) => (j.key_id ? String(j.display_name || j.name).split(' · ')[0] : (j.display_name || j.name));
   const jfail = (j) => (j.status && j.status.last_test_at && !j.status.ok ? (j.status.http_status === 429 ? '시험 때 한도 초과(429)' : '연결 시험 실패') : '');
@@ -53,9 +53,108 @@
   function callHtml(c) {
     if (!c) return ''; const s = c.settings || {}, u = c.usage;
     return `<div class="ev-call small">${c.model ? `<div>실제 모델 <b>${esc(c.model)}</b>${c.model_mismatch ? ` ${badge('warn', '요청 모델과 다름')} <span>요청 모델 ${esc(c.requested_model)}</span>` : ''}${c.model_stage ? ` <span class="muted">· 모델 단계 ${esc(c.model_stage)}</span>` : ''}</div>` : `<div>요청 모델 <b>${esc(c.requested_model || '')}</b></div>`}
-      <div class="muted">적용 설정: ${setText(s)}</div>${(s.dropped || []).length ? `<div class="muted">전송 제외: ${s.dropped.map(esc).join(' · ')}</div>` : ''}
+      <div class="muted">적용 설정: ${setText(s)}${s.json ? ` · JSON 강제 방식 ${esc(s.json)}` : ''}</div>${(s.dropped || []).length ? `<div class="muted">전송 제외: ${s.dropped.map(esc).join(' · ')}</div>` : ''}
       ${u ? `<div class="muted">토큰: 입력 ${num(u.input_tokens)} · 출력 ${num(u.output_tokens)}${u.reasoning_tokens != null ? `(추론 ${num(u.reasoning_tokens)} 포함)` : ''}</div>` : ''}${c.request_id ? `<div class="muted">공급자 요청 ID <span class="mono">${esc(c.request_id)}</span></div>` : ''}${c.error && (c.error.status || c.error.type) ? `<div class="muted">공급자 오류: ${[c.error.status && `HTTP ${c.error.status}`, c.error.type, c.error.code].filter(Boolean).map(esc).join(' · ')}</div>` : ''}</div>`;
   }
+  // ---------- 다중 채점: 집계 방식별 결과 · 채점 모델 정보(2026-12-08 지시) ----------
+  // 채점 모델이 2개 이상인 실행에는 단일 최종 판정이 없다 — 저장된 모델별 판정에서 서버(multi.js)가 계산한 집계 방식별 결과를 나란히 보인다
+  const MM = [['any_fail', '엄격 판정'], ['majority', '다수결'], ['unanimous', '만장일치']];
+  // 용어 설명(2026-12-08 지시): 마우스를 올리거나 키보드로 이동하면 나오는 짧은 설명. 정의(multi.js byMethod)가 바뀌면 같이 고친다
+  const TIPS = {
+    any_fail: '판정을 낸 채점 모델 중 하나라도 실패로 보면 실패. 실패가 없고 절반 넘게 통과로 보면 통과, 그 밖은 검토 필요',
+    majority: '판정을 낸 채점 모델의 절반을 넘는 판정으로 집계. 가장 많은 판정이 둘 이상이면 동률, 그 밖은 검토 필요',
+    unanimous: '판정을 낸 채점 모델이 모두 실패로 보면 실패. 절반 넘게 통과로 보면 통과(전부 통과가 아니어도 됨), 그 밖은 검토 필요',
+    tie: '가장 많은 판정이 둘 이상인 경우(예: 실패 2 · 통과 2). 다수결에서만 따로 계산',
+    review: '통과나 실패로 정해지지 않아 사람의 확인이 필요한 판정. 모델별 줄에서는 그 모델이 검토 필요로 답한 건수',
+    none: '판정을 낸 채점 모델이 고른 모델의 절반 이하인 경우. 모델별 줄에서는 그 모델이 판정을 내지 못한 건수(거절·채점 오류 포함)',
+    none_model: '그 채점 모델이 판정을 내지 못한 건수. 거절·출력 상한·채점 오류 포함',
+    review_model: '그 채점 모델이 통과·실패 대신 검토 필요로 답한 건수',
+    rate: '실패 ÷ (실패 + 통과). 검토 필요·판정 불가·동률은 계산에서 제외',
+    retry: '연결 오류·한도 초과·일시적 서버 오류로 실패한 채점 호출을 다시 보낸 횟수. 판정 수가 아니며, 다시 보내 성공하면 판정 불가에 들어가지 않음',
+  };
+  const term = (k, label) => (TIPS[k] ? `<span class="ev-term" tabindex="0" data-term="${k}">${label}</span>` : label);
+  const mmT = ([k, l]) => term(k, l);
+  const termTip = (() => {
+    let tip = null, el = null;
+    const close = () => { if (tip) tip.remove(); if (el) el.removeAttribute('aria-describedby'); tip = el = null; };
+    const open = (x) => {
+      if (el === x) return; close(); el = x;
+      tip = document.createElement('div'); tip.className = 'ev-rtip'; tip.id = 'ev-termtip'; tip.setAttribute('role', 'tooltip'); tip.textContent = TIPS[x.dataset.term] || ''; document.body.appendChild(tip); x.setAttribute('aria-describedby', tip.id);
+      const r = x.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      tip.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left))}px`; tip.style.top = `${r.bottom + 6 + h > window.innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6}px`;
+    };
+    const at = (e) => e.target && e.target.closest && e.target.closest('[data-term]');
+    document.addEventListener('mouseover', (e) => { const x = at(e); if (x) open(x); else if (el && el !== document.activeElement && !e.target.closest('#ev-termtip')) close(); });
+    document.addEventListener('focusin', (e) => { const x = at(e); if (x) open(x); else close(); });
+    document.addEventListener('focusout', (e) => { if (at(e)) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    window.addEventListener('scroll', () => { if (el) { const x = el; close(); if (x === document.activeElement && x.isConnected) open(x); } }, true);
+    // 자동 갱신으로 화면을 다시 그려도 보던 설명과 키보드 위치를 유지. draw는 다시 그리고 새 뿌리 요소를 돌려준다
+    return { keep(root, draw) {
+      const all = (r) => [...r.querySelectorAll('[data-term]')], i = el && root ? all(root).indexOf(el) : -1, foc = el && el === document.activeElement, k = el && el.dataset.term;
+      const out = draw(); if (i >= 0) { const y = all(out || root)[i]; close(); if (y && y.dataset.term === k) { if (foc) y.focus({ preventScroll: true }); open(y); } } return out;
+    }, close };
+  })();
+  const mmLine = (f) => MM.map((m) => `${mmT(m)} <b>${f(m[0])}</b>`).join(' · ');
+  const kov = (v) => VK[v === 'error' ? 'not_evaluable' : v] || '진행 중';
+  const vmini = (v) => `<span class="ev-v ${esc(v === 'error' ? 'not_evaluable' : v || 'pending')}">${kov(v)}</span>`;
+  // 채점 모델 설정 표 — 실행을 만든 때의 설정(실행 스냅샷)
+  const judgeTable = (js) => `<div class="ev-tablewrap"><table class="ev-jinfo"><thead><tr><th>채점 모델</th><th>공급자 · 키 이름</th><th>실제 응답 모델</th><th>추론 강도</th><th>온도</th><th>최대 출력</th><th>시간 제한</th><th>모델 목록 버전</th><th>채점 지침 버전</th></tr></thead><tbody>${js.map((x) => `<tr><td>${js.length > 1 ? `<span class="ev-mno">모델 ${x.no}</span> ` : ''}<b>${esc(x.name)}</b> ${ruleBadge(x.status)}${x.text.added ? ` <span title="추가한 사람 ${esc(x.added_by || '')}">${badge('info', x.text.added)}</span>` : ''}<div class="mono small">${esc(x.model)}</div></td><td>${esc(x.provider_label)}<div class="muted small">${esc(x.text.key)}</div></td><td>${x.actual.length ? x.actual.map((a) => `<div><span class="mono small">${esc(a.model)}</span> <span class="muted small">${a.n}건</span>${a.differs ? ` ${badge('warn', '요청과 다름')}` : ''}</div>`).join('') : '<span class="muted small">응답 기록 없음</span>'}</td><td>${esc(x.text.effort)}</td><td>${esc(x.text.temperature)}</td><td>${esc(x.max_output != null ? num(x.max_output) : x.text.max_output)}</td><td>${esc(x.text.timeout)}</td><td class="small">${esc(x.text.list_version)}</td><td class="small">${(x.instructions_used.length ? x.instructions_used : x.instructions).map((y) => `<div>${esc(y)}</div>`).join('')}</td></tr>`).join('')}</tbody></table></div>`;
+  // 실행 기록 카드의 한 줄 요약 + 펼치면 전체 설정
+  const judgeLine = (js) => (!js || !js.length ? '' : `<details class="ev-jline" data-jline><summary>채점 모델 ${js.length > 1 ? `${js.length}개` : ''} ${js.map((x) => `<span class="ev-chip">${js.length > 1 ? `<span class="ev-mno">모델 ${x.no}</span> ` : ''}${esc(x.model || x.name)} <span class="muted">${esc([x.provider_label, x.effort != null ? `추론 ${x.effort}` : '', x.temperature != null ? `온도 ${x.temperature}` : x.demo ? '' : '온도 미전송'].filter(Boolean).join(' · '))}</span>${x.actual.some((a) => a.differs) ? ` ${badge('warn', '실제 모델 다름')}` : ''}</span>`).join('')}</summary>${judgeTable(js)}</details>`);
+  // 실행 기록 카드: 집계 방식별 실패 수와 평가영역별 실패 수
+  const multiStrip = (m) => `<div class="ev-mmline"><span class="muted">집계 방식별 실패 수</span> ${mmLine((k) => m.methods[k].fail)}${m.need_left ? ` <span class="muted">· 사람 판정 필요 ${m.need_left}</span>` : ''}</div>${m.areas.length ? `<div class="ev-mstrip">${m.areas.map((a) => `<span class="am"><b>${esc(a.name || a.code)}</b><span class="n">실패 ${MM.map(([k]) => a.fail[k]).join(' · ')} / ${a.judged}</span></span>`).join('')}<span class="am muted">순서: ${MM.map(mmT).join(' · ')} / 판정 수</span></div>` : ''}`;
+  const mrate = (s) => (s.denominator ? `<b>${pct(s.fail_rate)}</b> <span class="muted small">${s.fail}/${s.denominator}</span>` : '<span class="muted">산출 불가</span>');
+  const mcells = (w, s) => `<td class="num">${s.fail ? `<b class="ev-fail">${s.fail}</b>` : 0}</td><td class="num">${s.pass}</td><td class="num">${s.review}</td><td class="num">${s.none}</td><td class="num">${w.key === 'majority' ? s.tie : '<span class="muted">-</span>'}</td><td class="num">${mrate(s)}</td>`;
+  const mlabel = (w) => (w.kind === 'model' ? `<span class="ev-mno">모델 ${w.no}</span> ${esc(w.label)} <span class="muted small">단독</span>` : `<b>${term(w.key, esc(w.label))}</b>`);
+  const MHEAD = `<th class="num">실패</th><th class="num">통과</th><th class="num">${term('review', '검토 필요')}</th><th class="num">${term('none', '판정 불가')}</th><th class="num">${term('tie', '동률')}</th><th class="num">${term('rate', '실패율')}</th>`;
+  function methodCard(R, v) {
+    const tab = v.mtab || 'total', rows = R.rows.filter((w) => tab === 'total' || w.kind === 'method' || v.mmodels);
+    const block = (title, n, stats, attr = '') => `<tr class="ev-mblock" ${attr}><td colspan="7">${title} <span class="muted small">판정 ${n}</span></td></tr>${rows.map((w) => `<tr class="${w.kind}"><td class="in">${mlabel(w)}</td>${mcells(w, stats[w.key])}</tr>`).join('')}`;
+    const body = tab === 'total' ? R.rows.map((w, i) => `${w.kind === 'model' && R.rows[i - 1].kind === 'method' ? '<tr class="ev-mblock"><td colspan="7">모델별 <span class="muted small">각 채점 모델 하나로만 채점했을 때</span></td></tr>' : ''}<tr class="${w.kind}"><td>${mlabel(w)}</td>${mcells(w, R.total[w.key])}</tr>`).join('')
+      : tab === 'area' ? ([...R.majors.map((m) => `<tr class="ev-mmajor"><td colspan="7"><b>${esc(m.name)}</b> <span class="small"><span class="muted">집계 방식별 실패 수</span> ${mmLine((k) => m.stats[k].fail)}</span></td></tr>${R.areas.filter((a) => a.major === m.name).map((a) => block(`<b>${esc(a.name || a.code)}</b>`, a.judgments, a.stats, `data-marea="${esc(a.code)}"`)).join('')}`), ...R.areas.filter((a) => !a.major).map((a) => block(`<b>${esc(a.name || a.code)}</b>`, a.judgments, a.stats, `data-marea="${esc(a.code)}"`)), R.outside ? block('<b>평가영역 미지정</b>', R.outside.judgments, R.outside.stats, 'data-marea="_outside"') : ''].join('') || '<tr><td colspan="7" class="ev-empty">평가영역 정보 없음</td></tr>')
+        : R.criteria.map((c) => block(clabel(...ckey(c.key), c.name), c.judgments, c.stats, `data-mcrit="${esc(c.key)}"`)).join('');
+    return `<div class="ev-card" data-methodcard><div class="ev-head"><h3 style="margin:0">집계 방식별 결과</h3><span class="muted small">모델별 판정에서 계산 · 기본 집계 방식 없음</span><span class="sp"></span><div class="ev-tabs"><button class="sm ${v.view !== 'reviewed' ? 'on' : ''}" data-view="auto">모델 판정 그대로</button><button class="sm ${v.view === 'reviewed' ? 'on' : ''}" data-view="reviewed">사람 판정 반영</button></div></div>
+      <div class="ev-row"><div class="ev-tabs">${[['total', '전체'], ['area', '평가영역별'], ['crit', '평가기준별']].map(([k, l]) => `<button class="sm ${tab === k ? 'on' : ''}" data-mtab="${k}">${l}</button>`).join('')}</div>${tab !== 'total' ? `<label class="chk small"><input type="checkbox" data-mmodels ${v.mmodels ? 'checked' : ''}> 모델별 줄 표시</label><span class="muted small">평가영역·평가기준 이름 선택 시 아래 목록을 그 문항으로 한정</span>` : ''}</div>
+      <div class="ev-tablewrap"><table class="ev-mtbl"><thead><tr><th>집계 방식</th>${MHEAD}</tr></thead><tbody>${body}</tbody></table></div>
+      <dl class="ev-mdefs">${R.defs.map(([k, t]) => `<dt>${esc(k)}</dt><dd>${esc(t)}</dd>`).join('')}<dt>세는 단위</dt><dd>${tab === 'area' ? '문항 × 평가기준(같은 평가기준의 회차는 하나로 — 하나라도 실패면 실패)' : '판정 1건(문항 × 평가기준 × 회차)'} · 전체 ${R.judgments}건 중 채점 모델이 판정 ${R.by_models}건, 규칙으로 정해진 판정 ${R.fixed}건(모든 줄에 같게 포함)${R.judgments - R.by_models - R.fixed ? `, 미실행·진행 중 ${R.judgments - R.by_models - R.fixed}건(제외)` : ''}</dd></dl></div>`;
+  }
+  function compareCard(R, v) {
+    const C = R.compare, tab = v.ctab || 'models', inf = new Map(R.judges.map((x) => [x.id, x])), nm = (id) => { const x = inf.get(id) || {}; return `<span class="ev-mno">모델 ${x.no}</span> ${esc(x.model || x.name)}`; };
+    const codes = [...new Set(C.models.flatMap((m) => Object.keys(m.areas)))].sort(), an = (c) => (c ? esc((R.areas.find((a) => a.code === c) || {}).name || c) : '평가영역 미지정');
+    const rate = (s) => (!s ? '<span class="muted">-</span>' : s.fail_rate == null ? '<span class="muted small">산출 불가</span>' : `<span class="ev-heat" style="--h:${Math.round(s.fail_rate * 100)}%">${pct(s.fail_rate)}</span> <span class="muted small">${s.fail}/${s.fail + s.pass}</span>`);
+    const heads = C.models.map((m) => `<th class="num">${nm(m.id)}</th>`).join('');
+    const kinds = Object.entries(R.none_kinds).filter(([k]) => C.models.some((m) => m.none_kinds[k]));
+    const body = tab === 'models' ? `<table><thead><tr><th>채점 모델</th><th class="num">실패</th><th class="num">통과</th><th class="num">${term('review_model', '검토 필요')}</th><th class="num">${term('none_model', '판정 불가')}</th><th class="num">${term('rate', '실패율')}</th></tr></thead><tbody>${C.models.map((m) => `<tr><td>${nm(m.id)}</td><td class="num">${m.fail}</td><td class="num">${m.pass}</td><td class="num">${m.review}</td><td class="num">${m.none}</td><td class="num">${rate(m)}</td></tr>`).join('')}</tbody></table>`
+      : tab === 'area' ? `<table><thead><tr><th>평가영역</th>${heads}</tr></thead><tbody>${codes.map((c) => `<tr><td>${an(c)}</td>${C.models.map((m) => `<td class="num">${rate(m.areas[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+      : tab === 'crit' ? `<table><thead><tr><th>평가기준</th>${heads}</tr></thead><tbody>${R.criteria.filter((c) => C.models.some((m) => m.criteria[c.key])).map((c) => `<tr><td>${clabel(...ckey(c.key), c.name)}</td>${C.models.map((m) => `<td class="num">${rate(m.criteria[c.key])}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+      : tab === 'pair' ? `<table><thead><tr><th>모델 쌍</th><th class="num">전체 일치율</th>${codes.map((c) => `<th class="num">${an(c)}</th>`).join('')}</tr></thead><tbody>${C.pairs.map((p) => `<tr><td>${nm(p.a)} <span class="muted">↔</span> ${nm(p.b)}</td><td class="num"><b>${pct(p.rate)}</b> <span class="muted small">${p.same}/${p.n}</span></td>${codes.map((c) => { const a = p.areas[c]; return `<td class="num">${a ? `${pct(a.rate)} <span class="muted small">${a.same}/${a.n}</span>` : '<span class="muted">-</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`
+      : `<table><thead><tr><th>채점 모델</th><th class="num">평균 응답 시간</th><th class="num">입력 토큰</th><th class="num">출력 토큰</th><th class="num">그중 추론 토큰</th><th class="num">목록 가격 비용</th>${kinds.map(([, l]) => `<th class="num">${esc(l)}</th>`).join('')}${kinds.length ? '' : '<th>판정 불가 사유</th>'}</tr></thead><tbody>${C.models.map((m) => `<tr><td>${nm(m.id)}</td><td class="num">${m.ms_avg == null ? '-' : `${(m.ms_avg / 1000).toFixed(1)}초`}</td><td class="num">${num(m.tokens.input)}</td><td class="num">${num(m.tokens.output)}</td><td class="num">${m.tokens.reasoning == null ? '<span class="muted small">기록 없음</span>' : num(m.tokens.reasoning)}</td><td class="num">${m.cost_usd == null ? '<span class="muted small">가격 정보 없음</span>' : `$${m.cost_usd.toFixed(4)}<div class="muted small">입력 ${m.price.input} · 출력 ${m.price.output} /100만</div>`}</td>${kinds.map(([k]) => `<td class="num">${m.none_kinds[k] || 0}</td>`).join('')}${kinds.length ? '' : '<td class="muted small">없음</td>'}</tr>`).join('')}</tbody></table>`;
+    const note = { models: '실패율 = 실패 ÷ (실패 + 통과)', area: '칸 = 그 평가영역에서 모델의 실패율과 실패/(실패+통과)', crit: '칸 = 그 평가기준에서 모델의 실패율과 실패/(실패+통과)', pair: '일치율 = 두 모델이 모두 통과·실패·검토 필요를 낸 판정 중 판정이 같은 비율', cost: '응답 시간은 기록된 호출의 평균 · 비용은 실행을 만든 때의 목록 가격 × 기록된 토큰(할인·구간 요금·실패한 재시도 미반영) · 오른쪽 칸은 판정 불가 사유별 건수' }[tab];
+    return `<div class="ev-card" data-cmpcard><div class="ev-head"><h3 style="margin:0">채점 모델 비교</h3><span class="muted small">채점 모델이 판정한 ${C.judged}건(규칙으로 정해진 판정 제외) · 사람 판정 미반영</span></div>
+      <div class="ev-tabs">${[['models', '모델별 판정'], ['area', '평가영역별 실패율'], ['crit', '평가기준별 실패율'], ['pair', '모델 쌍 일치율'], ['cost', '시간·토큰·비용·판정 불가 사유']].map(([k, l]) => `<button class="sm ${tab === k ? 'on' : ''}" data-ctab="${k}">${l}</button>`).join('')}</div>
+      <div class="ev-tablewrap">${body}</div><p class="muted small">${note}</p></div>`;
+  }
+  function splitCard(R, v) {
+    const f = v.sf || (v.sf = { pattern: '', area: '', crit: '', page: 1 }), inf = R.judges;
+    const list = R.splits.filter((x) => (!f.pattern || x.pattern === f.pattern) && (!f.area || (x.area || '_') === f.area) && (!f.crit || x.criterion_key === f.crit)), size = 20, pages = Math.max(1, Math.ceil(list.length / size)); f.page = Math.min(f.page, pages);
+    const uniq = (g) => [...new Set(R.splits.map(g))].sort(), an = (c) => (c === '_' ? '평가영역 미지정' : (R.areas.find((a) => a.code === c) || {}).name || c), cn = (k) => (R.criteria.find((c) => c.key === k) || {}).name;
+    return `<div class="ev-card" data-splitcard><div class="ev-head"><h3 style="margin:0">판정이 갈린 문항</h3><span class="muted small">판정 ${R.splits.length}건 · 문항 ${new Set(R.splits.map((x) => x.sample_id)).size}개 · 통과·실패·검토 필요 중 둘 이상이 나온 판정(판정 불가는 유형 계산에서 제외)</span></div>
+      ${R.splits.length ? `<div class="ev-row"><div class="ev-tabs"><button class="sm ${f.pattern ? '' : 'on'}" data-spat="">전체 ${R.splits.length}</button>${Object.entries(R.patterns).sort((a, b) => b[1] - a[1]).map(([p, n]) => `<button class="sm ${f.pattern === p ? 'on' : ''}" data-spat="${esc(p)}">${esc(p)} <span>${n}</span></button>`).join('')}</div><span class="sp" style="flex:1"></span>
+        <select data-sf="area" style="width:auto"><option value="">전체 평가영역</option>${uniq((x) => x.area || '_').map((c) => `<option value="${esc(c)}" ${f.area === c ? 'selected' : ''}>${esc(an(c))}</option>`).join('')}</select><select data-sf="crit" style="width:auto;max-width:260px"><option value="">전체 평가기준</option>${uniq((x) => x.criterion_key).map((k) => `<option value="${esc(k)}" ${f.crit === k ? 'selected' : ''}>${esc(ctext(...ckey(k), cn(k)))}</option>`).join('')}</select></div>
+      <div class="ev-tablewrap"><table class="ev-splits"><thead><tr><th>문항</th><th>평가기준</th><th>유형</th>${inf.map((x) => `<th title="${esc(x.model || x.name)}"><span class="ev-mno">모델 ${x.no}</span><div class="small muted">${esc(x.model || x.name)}</div></th>`).join('')}${MM.map((m) => `<th>${mmT(m)}</th>`).join('')}<th>사람 판정</th></tr></thead><tbody>${list.slice((f.page - 1) * size, f.page * size).map((x) => `<tr data-sopen="${esc(x.sample_id)}" data-srep="${x.rep || ''}"><td><b>${esc(x.sample_id)}</b>${x.rep > 1 ? ` <span class="muted small">${x.rep}회차</span>` : ''}</td><td>${clabel(...ckey(x.criterion_key), cn(x.criterion_key))}</td><td>${esc(x.pattern)}</td>${inf.map((g) => `<td>${vmini(x.models[g.id])}</td>`).join('')}${MM.map(([k]) => `<td class="agg">${vmini(x.methods[k])}</td>`).join('')}<td class="small">${x.review ? (x.review.action === 'correct' ? kov(x.review.verdict) : x.review.action === 'hold' ? '검토 보류' : '맞음 확인') : '<span class="muted">-</span>'}</td></tr>`).join('') || `<tr><td colspan="${7 + inf.length}" class="ev-empty">조건에 맞는 판정 없음</td></tr>`}</tbody></table></div>
+      ${pages > 1 ? `<div class="ev-pager"><button class="sm" data-spg="-1" ${f.page <= 1 ? 'disabled' : ''}>이전</button><span class="muted">${f.page} / ${pages} · ${list.length}건</span><button class="sm" data-spg="1" ${f.page >= pages ? 'disabled' : ''}>다음</button></div>` : ''}<p class="muted small">행 선택 시 아래 문항 상세에 모델별 판정과 사유 표시</p>` : '<div class="ev-empty">갈린 판정 없음</div>'}</div>`;
+  }
+  // ---------- 채점 진행(2026-12-08 지시) — 서버 judgeprog.js가 센 값 ----------
+  const pbar = (label, p, text, cls = '') => { const n = Math.floor((p || 0) * 100 + 1e-9); return `<div class="ev-pline ${cls}"><div class="ev-row"><b>${label} ${n}%</b><span class="muted small">${text}</span></div><div class="ev-bar" role="progressbar" aria-label="${label}" aria-valuenow="${n}" aria-valuemin="0" aria-valuemax="100"><i style="width:${((p || 0) * 100).toFixed(1)}%"></i></div></div>`; };
+  const jpText = (q) => (q.basis === 'calls' ? `채점 호출 ${num(q.calls.done)}/${num(q.calls.planned)}` : `판정 ${num(q.judgments.done)}/${num(q.judgments.total)}`);
+  const jpBars = (r, pg, q) => [r.mode !== 'regrade' || !q ? pbar('응답 진행', pg.pct, `처리 ${num(pg.terminal)}/${num(pg.planned)} 시도`) : '', q ? pbar('채점 진행', q.pct, jpText(q), 'judge') : ''].join('');
+  const jpState = (m, live) => (m.pause === 'cause' ? badge('warn', '일시정지 원인') : m.pause === 'same_key' ? badge('warn', '같은 키라 함께 멈춤') : m.pause ? '<span class="muted">일시정지로 대기</span>' : m.planned && m.done >= m.planned ? badge('pass', '완료')
+    : !live ? '<span class="muted">멈춤</span>' : [m.slow ? badge('warn', '응답 지연') : '', m.calling ? `응답 대기 ${m.calling}건 · 최장 ${dur(m.wait_ms) || '0초'}` : '', m.retrying ? `재시도 대기 ${m.retrying}건` : ''].filter(Boolean).join(' ') || '<span class="muted">호출 순서 대기</span>');
+  const jpModels = (q, live) => (!q || q.basis !== 'calls' ? '' : `<details class="ev-jprog" ${live || q.calls.done < q.calls.planned ? 'open' : ''}><summary><b>채점 모델별 진행</b>${live && q.may_drop ? ' <span class="muted small">규칙으로 정해지는 판정은 채점 호출이 없어 예정 수가 진행 중 줄어들 수 있음</span>' : ''}</summary><div class="ev-tablewrap"><table><thead><tr><th>채점 모델</th><th>진행</th><th class="num">끝남 / 예정</th><th>지금 상태</th><th class="num">평균 응답</th><th class="num">${term('none_model', '판정 불가')}</th><th class="num">${term('retry', '재시도')}</th></tr></thead><tbody>${q.models.map((m) => `<tr class="${m.pause === 'cause' || m.slow ? 'warn' : ''}"><td>${q.models.length > 1 || m.no > 1 ? `<span class="ev-mno">모델 ${m.no}</span> ` : ''}${esc(m.model || m.name)}</td><td class="bar"><div class="ev-bar" role="progressbar" aria-label="${esc(m.model || m.name)} 채점 진행" aria-valuenow="${Math.floor((m.pct || 0) * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${((m.pct || 0) * 100).toFixed(1)}%"></i></div></td><td class="num"><b>${num(m.done)}</b> / ${num(m.planned)}</td><td class="small">${jpState(m, live)}</td><td class="num">${m.ms_avg == null ? '-' : `${(m.ms_avg / 1000).toFixed(1)}초`}</td><td class="num">${m.error + m.none}${m.error ? `<div class="muted small">채점 오류 ${m.error}</div>` : ''}</td><td class="num">${m.retries}</td></tr>`).join('')}</tbody></table></div></details>`);
+  // 실행 카드: 안 끝난 실행만
+  const jpCard = (r) => { const q = r.judge_progress, c = r.counts || {}; if (!q) return ''; const live = ['queued', 'running', 'stopping'].includes(r.status);
+    return `<div class="ev-jcard">${r.mode !== 'regrade' ? pbar('응답 진행', c.attempts ? ((c.processed || 0) + (c.not_started || 0)) / c.attempts : 0, `${num((c.processed || 0) + (c.not_started || 0))}/${num(c.attempts || 0)}`) : ''}${pbar('채점 진행', q.pct, `${jpText(q)}${live && r.mode === 'regrade' && q.remain_ms ? ` · 남은 시간 약 ${dur(q.remain_ms)}` : ''}`, 'judge')}${q.pause ? `<div class="small ev-jpause">${q.pause.settling ? '일시정지 준비 중' : '일시정지'} · 채점 모델 ${esc(q.pause.judge_name)} · 공급자 키 ${esc(q.pause.key_name || '없음(모델에 저장한 키)')}</div>` : ''}</div>`; };
   const vb = (v) => badge(v || 'pending', VK[v] || (v ? v : '진행 중'));
   const J = (v) => JSON.stringify(v, null, 2);
   const parseJ = (s, what) => { const t = String(s || '').trim(); if (!t) return {}; try { return JSON.parse(t); } catch (e) { throw new Error(`${what}: JSON 형식 오류(${e.message})`); } };
@@ -309,8 +408,8 @@
   function sections() { return SECTIONS.filter(([k]) => k !== 'service' || perm('members') || perm('usage')); }
   // 업체용 화면의 세 장소: 홈(소개) · 워크스페이스(평가하기~서비스 설정) · 매뉴얼. 로고를 누르면 고르는 메뉴가 열린다
   const WS_KEYS = SECTIONS.map(([k]) => k).filter((k) => k !== 'manual');
-  const placeOf = (sec) => (sec === 'home' ? 'home' : sec === 'manual' ? 'manual' : 'ws');
-  const PLACE = { home: '홈', ws: '워크스페이스', manual: '매뉴얼' };
+  const placeOf = (sec) => (sec === 'home' ? 'home' : sec === 'manual' ? 'manual' : sec === 'catalog' ? 'catalog' : 'ws');
+  const PLACE = { home: '홈', ws: '워크스페이스', catalog: '카탈로그', manual: '매뉴얼' };   // 카탈로그 메뉴는 공개본에서 숨겨짐
   const lastWs = () => { const k = LS.get('ws', 'run'); return WS_KEYS.includes(k) ? k : 'run'; };
   function goPlace(pl) { S.view = {}; show(pl === 'ws' ? lastWs() : pl); window.scrollTo(0, 0); }
   // 머리글 드롭다운(로고 = 장소 메뉴, 오른쪽 = 프로필 메뉴): 클릭·화살표·Home/End·Esc·Tab, 바깥 클릭이면 닫힘
@@ -365,6 +464,7 @@
       }
       bindPlaces();
       const pl = document.getElementById('evPlace'); if (pl) pl.textContent = PLACE[place];
+      const cm = document.querySelector('#evPlaces [data-place="catalog"]'); if (cm) cm.hidden = !(S.me && S.me.catalog);
       const o = curOrg();
       document.querySelectorAll('#evPlaces [data-place]').forEach((x) => { if (x.dataset.place === place) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
       document.title = `${place === 'ws' && o ? `${o.name} · ` : ''}AgentTA ${PLACE[place]}`;
@@ -384,13 +484,14 @@
   // 주소의 #: #home, #manual/<항목>, #workspace(마지막 메뉴), #<메뉴> — 링크로 바로 열 수 있게(앱 화면에서만)
   function setHash() {
     if (S.mode !== 'app') return;
-    const h = S.section === 'manual' ? `#manual/${S.view.manual || 'overview'}` : `#${S.section}`;
+    const h = S.section === 'manual' ? `#manual/${S.view.manual || 'overview'}` : S.section === 'catalog' ? (S.view.cat === 'item' && S.view.catItem ? `#catalog/item/${encodeURIComponent(S.view.catItem)}` : `#catalog/${S.view.cat || 'map'}`) : `#${S.section}`;
     if (location.hash !== h) history.replaceState(null, '', h);
   }
   function fromHash() {
-    const m = String(location.hash || '').match(/^#([a-z]+)(?:\/([\w-]+))?/);
+    const m = String(location.hash || '').match(/^#([a-z]+)(?:\/([\w-]+))?(?:\/([^/?#]+))?/);
     if (!m) return null;
     if (m[1] === 'manual') S.view.manual = m[2] || S.view.manual;
+    if (m[1] === 'catalog') { S.view.cat = m[2] || S.view.cat; if (m[2] === 'item') { try { S.view.catItem = decodeURIComponent(m[3] || ''); } catch { S.view.catItem = m[3] || ''; } } }   // #catalog/item/<항목 ID>(2026-12-10)
     return m[1];
   }
   function ensureGuide() {
@@ -409,6 +510,17 @@
     const b = frame('');
     window.EvalGuide.renderManual(b, S.view.manual, { open: (id) => { S.view.manual = id; renderManual(); setHash(); (S.mode === 'app' ? window : S.root).scrollTo ? window.scrollTo(0, 0) : 0; } });
   }
+  // 카탈로그(보기 전용) — evaluate/ui/aicat.js(공개본에는 없음 — /me의 catalog가 false라 메뉴가 숨겨짐)
+  function ensureCatalog() {
+    if (window.EvalCatalog) return Promise.resolve();
+    return new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/api/eval/aicat.js' + UIV_Q; s.onload = res; s.onerror = () => rej(new Error('카탈로그 화면을 불러오지 못함')); document.head.appendChild(s); });
+  }
+  async function renderCatalog() {
+    if (!S.me.catalog) { S.section = 'home'; setHash(); return renderHome(); }
+    await ensureCatalog();
+    const b = frame('');
+    await window.EvalCatalog.render(b, { api, toast, modal, tab: S.view.cat, item: S.view.catItem, onTab: (t, id) => { S.view.cat = t; if (id) S.view.catItem = id; setHash(); } });
+  }
   async function show(section) {
     clearTimers();
     S.section = section === 'org' ? 'service' : section === 'workspace' ? lastWs() : section || S.section;   // 예전 주소 #org, 장소 주소 #workspace
@@ -423,6 +535,7 @@
       }
       if (S.section === 'home' && S.mode === 'app') return await renderHome();
       if (S.section === 'manual') return await renderManual();
+      if (S.section === 'catalog' && S.mode === 'app') return await renderCatalog();
       if (!S.me.orgs.length) return renderOnboard();   // 워크스페이스인데 서비스가 없으면: 예시로 연습 또는 서비스 등록
       await loadCritNames();
       const fn = { run: renderRun, history: renderHistory, criteria: renderCriteria, samples: renderSamples, connections: renderConnections, service: renderService }[S.section] || renderRun;
@@ -628,12 +741,11 @@
     const doneRuns = runs.filter((r) => ['completed', 'completed_with_errors', 'stopped', 'paused'].includes(r.status));
     if (!v.target && targets.length === 1) v.target = targets[0].id;
     if (!v.dataset && datasets.length === 1) v.dataset = datasets[0].id;
-    // 채점 모델 여러 개(2026-11-24 다중 채점): 처음에는 서비스 기본 채점 모델·기본 최종 판정 규칙. 없으면 예전처럼 키가 있는 첫 모델 하나
+    // 채점 모델 여러 개(2026-11-24 다중 채점): 처음에는 서비스 기본 채점 모델(최종 판정 규칙은 고르지 않음 — 2026-12-08). 없으면 예전처럼 키가 있는 첫 모델 하나
     const activeJ = judges.filter((j) => !(j.config && j.config.active === false) && !noKey(j)), ost = (orgD && orgD.settings) || {};
     if (!Array.isArray(v.judges)) { const dj = (ost.default_judges || []).filter((id) => activeJ.some((j) => j.id === id)); const okJ = activeJ.filter((j) => !(j.status && j.status.last_test_at && !j.status.ok) && !(j.key && j.key.status && j.key.status.last_test_at && !j.key.status.ok));   // 연결 시험에 실패한 모델·키는 자동으로 고르지 않음
       v.judges = dj.length ? dj : okJ.length ? [(okJ.find((j) => !j.demo && j.secrets_set.includes('api_key')) || okJ[0]).id] : []; }
     v.judges = v.judges.filter((id) => !judges.some((j) => j.id === id && noKey(j)));   // 키 미설정 모델은 선택 불가(2026-12-08)
-    if (!v.finalRule) v.finalRule = ost.default_final_rule || 'any_fail';
     // 채점 지침(2026-11-24): 이번 실행에 쓸 개별·일괄 지침 — 처음은 서비스 기본
     if (instrL) for (const k of ['single', 'bundle']) { const key = k === 'single' ? 'instrSingle' : 'instrBundle'; if (!v[key]) v[key] = instrL[k].current.builtin ? 'default' : instrL[k].current.id; }
     const instrSel = (k, key) => !instrL ? '' : `<select data-k="${key}">${[['default', `${instrL[k].default.name}`], ...instrL[k].versions.map((x) => [x.id, x.name])].map(([id, n]) => `<option value="${esc(id)}" ${v[key] === id ? 'selected' : ''}>${esc(n)}${(instrL[k].current.builtin ? 'default' : instrL[k].current.id) === id ? ' (서비스 기본)' : ''}</option>`).join('')}</select>`;
@@ -682,7 +794,7 @@
           for (const s of all) { for (const c of s.checks) { const k = `${c.criterion_id}@${c.criterion_version}`; linked[k] = (linked[k] || 0) + 1; } if (s.readiness.state === 'blocked') blocked.push(s); }
         }
         body = `<div class="ev-card"><h3>평가 데이터셋</h3>
-          <div class="ev-grid">${datasets.map((x) => `<div class="ev-opt ${v.dataset === x.id ? 'on' : ''}" data-ds="${esc(x.id)}"><div class="t">${esc(x.name)} ${x.synthetic ? badge('demo', '합성') : ''}</div><div class="muted">${x.sample_count}샘플 · 준비 ${x.states.ready} · 준비 안 됨 ${x.states.blocked} · 초안 ${x.states.draft}${x.latest_version ? ` · 확정 v${x.latest_version.n}` : ''}${x.final_run ? ` · 확정 결과 있음(통과 ${x.final_run.pass} · 실패 ${x.final_run.fail})` : ''}</div></div>`).join('') || '<div class="ev-empty">평가 데이터셋 없음 · [샘플]에서 생성 또는 가져오기</div>'}</div></div>
+          <div class="ev-grid">${datasets.map((x) => `<div class="ev-opt ${v.dataset === x.id ? 'on' : ''}" data-ds="${esc(x.id)}"><div class="t">${esc(x.name)} ${x.synthetic ? badge('demo', '합성') : ''}</div><div class="muted">${x.sample_count}샘플 · 준비 ${x.states.ready} · 준비 안 됨 ${x.states.blocked} · 초안 ${x.states.draft}${x.latest_version ? ` · 확정 v${x.latest_version.n}` : ''}${x.final_run ? ` · 확정 결과 있음(${x.final_run.methods ? `집계 방식별 실패 수 ${MM.map(([k, l]) => `${term(k, l)} ${x.final_run.methods[k].fail}`).join(' · ')}` : `통과 ${x.final_run.pass} · 실패 ${x.final_run.fail}`})` : ''}</div></div>`).join('') || '<div class="ev-empty">평가 데이터셋 없음 · [샘플]에서 생성 또는 가져오기</div>'}</div></div>
           ${ds ? `<div class="ev-card"><h3>연결된 기준</h3>${Object.keys(linked).length ? `<div class="ev-tablewrap"><table><thead><tr><th>기준</th><th></th><th>방식</th><th>상태</th><th class="num">연결 샘플</th></tr></thead><tbody>${Object.entries(linked).map(([k, n]) => { const c = crits.find((x) => `${x.criterion_id}@${x.version}` === k); return `<tr><td>${c ? clabel(c.criterion_id, c.version, c.name) : `<span class="mono">${esc(k)}</span>`}</td><td>${c ? '' : '(없음)'}</td><td>${c ? METHOD[c.method] : ''}</td><td>${c ? badge(c.status, c.status === 'published' ? '발행' : '초안') : badge('fail', '없음')}</td><td class="num">${n}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="ev-empty">이 평가 데이터셋의 샘플에 연결된 기준 없음</div>'}
             ${blocked.length ? `<div class="ev-warn"><b>준비 안 된 샘플 ${blocked.length}개</b> · 수정·제외 후 실행<ul>${blocked.slice(0, 20).map((s) => `<li><b>${esc(s.sample_id)}</b>: ${esc(s.readiness.problems.map((p) => `${p.path} ${idToName(p.message)}`).join(' / '))}</li>`).join('')}</ul></div>
               <label class="chk"><input type="checkbox" data-exb ${v.excludeBlocked ? 'checked' : ''}> 준비 안 된 샘플 제외</label>` : ''}</div>` : ''}`;
@@ -700,9 +812,8 @@
     sb.innerHTML = `<div class="ev-card"><h3>실행 설정</h3>
       <div class="form2">
         <div><label class="f">실행 이름</label><input data-k="name" value="${esc(v.name || '')}" placeholder="비우면 날짜·시각 사용"></div>
-        <div><label class="f">채점 모델 <span class="hint">LLM·조건부 기준에 사용 · 여러 개 선택 시 모델마다 따로 판정 후 최종 판정 규칙 적용</span></label><div class="ev-jpick">${judges.map((j) => { const off = j.config && j.config.active === false; return `<label class="chk" style="display:block"><input type="checkbox" data-jc="${esc(j.id)}" ${v.judges.includes(j.id) ? 'checked' : ''} ${off || noKey(j) ? 'disabled' : ''}> ${esc(jdn(j))}${jinfo(j)} <span class="muted small">${j.demo ? '(모의)' : ''}${noKey(j) ? ' (API 키 미설정 — 선택 불가 · 연결 설정에서 키 입력 필요)' : ''}${off ? ' (비활성)' : ''}${jfail(j) ? ` (${jfail(j)})` : ''}</span></label>`; }).join('') || '<span class="muted small">등록된 채점 모델 없음(규칙 기준만)</span>'}</div></div>
+        <div><label class="f">채점 모델 <span class="hint">LLM·조건부 기준에 사용 · 여러 개 선택 시 모델마다 따로 판정해 모두 기록 · 집계 방식(${MM.map(mmT).join('·')})은 결과에서 나란히 확인</span></label><div class="ev-jpick">${judges.map((j) => { const off = j.config && j.config.active === false; return `<label class="chk" style="display:block"><input type="checkbox" data-jc="${esc(j.id)}" ${v.judges.includes(j.id) ? 'checked' : ''} ${off || noKey(j) ? 'disabled' : ''}> ${esc(jdn(j))}${jinfo(j)} <span class="muted small">${j.demo ? '(모의)' : ''}${noKey(j) ? ' (API 키 미설정 — 선택 불가 · 연결 설정에서 키 입력 필요)' : ''}${off ? ' (비활성)' : ''}${jfail(j) ? ` (${jfail(j)})` : ''}</span></label>`; }).join('') || '<span class="muted small">등록된 채점 모델 없음(규칙 기준만)</span>'}</div></div>
         ${instrL ? `<div><label class="f">채점 지침 · 일반 문항 <span class="hint">응답 1개 채점 — 서비스 설정 › 채점 지침에서 수정</span></label>${instrSel('single', 'instrSingle')}</div><div><label class="f">채점 지침 · 다중 프롬프트 문항 <span class="hint">응답을 묶어 한 번에 채점(일괄 판정)</span></label>${instrSel('bundle', 'instrBundle')}</div>` : ''}
-        <div><label class="f">최종 판정 규칙 <span class="hint">채점 모델이 2개 이상일 때 — 모델마다 한 표(실패·통과·보류·기권)</span></label><select data-k="finalRule">${[['any_fail', '하나라도 실패면 실패(기본)'], ['majority', '다수결'], ['unanimous', '만장일치']].map(([k, l]) => `<option value="${k}" ${v.finalRule === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         ${v.mode === 'live' ? `<div><label class="f">반복 횟수 <span class="hint">1–5회, 회차별 판정을 따로 보존</span></label><input type="number" min="1" max="5" data-k="repeats" value="${v.repeats}"></div>
         <div><label class="f">대상 동시 호출</label><input type="number" min="1" max="16" data-k="tc" value="${v.tc}"></div>` : ''}
         <div><label class="f">채점 동시 호출</label><input type="number" min="1" max="16" data-k="jc" value="${v.jc}"></div>
@@ -715,7 +826,7 @@
     const read = () => { sb.querySelectorAll('[data-k]').forEach((x) => { const k = x.dataset.k; v[k] = x.type === 'number' ? (x.value === '' ? '' : Number(x.value)) : x.value; }); v.judges = [...sb.querySelectorAll('[data-jc]')].filter((x) => x.checked).map((x) => x.dataset.jc); v.scAreas = [...sb.querySelectorAll('[data-sca]')].filter((x) => x.checked).map((x) => x.dataset.sca); };
     sb.querySelectorAll('[data-k], [data-jc], [data-sca]').forEach((x) => x.onchange = () => { read(); v.plan = null; sb.querySelector('[data-plan]').innerHTML = '<div class="ev-note">설정 변경됨 · [사전 검증] 재실행 필요</div>'; });
     sb.querySelector('[data-prev]').onclick = () => { read(); v.step = 2; renderRun(); };
-    const body = () => ({ mode: v.mode, target_id: v.target, dataset_id: v.dataset, source_run_id: v.source, criteria_overrides: v.overrides, judge_ids: v.judges || [], final_rule: v.finalRule || 'any_fail', instr_single: v.instrSingle || undefined, instr_bundle: v.instrBundle || undefined, repeats: v.repeats, target_concurrency: v.tc, judge_concurrency: v.jc, exclude_blocked: !!v.excludeBlocked, name: v.name, limits: { max_target_calls: v.mt || undefined, max_judge_calls: v.mj || undefined, max_duration_s: v.md || undefined }, scope: scopeBody(v), on_judge_quota: quotaBody(v.quota) });
+    const body = () => ({ mode: v.mode, target_id: v.target, dataset_id: v.dataset, source_run_id: v.source, criteria_overrides: v.overrides, judge_ids: v.judges || [], instr_single: v.instrSingle || undefined, instr_bundle: v.instrBundle || undefined, repeats: v.repeats, target_concurrency: v.tc, judge_concurrency: v.jc, exclude_blocked: !!v.excludeBlocked, name: v.name, limits: { max_target_calls: v.mt || undefined, max_judge_calls: v.mj || undefined, max_duration_s: v.md || undefined }, scope: scopeBody(v), on_judge_quota: quotaBody(v.quota) });
     sb.querySelector('[data-validate]').onclick = async (e) => {
       read(); e.target.disabled = true;
       try { v.plan = await api('POST', P('/runs/validate'), body()); v.idem = 'ui-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -780,7 +891,7 @@
       const ST = { not_started: '미전송 시도', pending: '대기 중 시도', error: '대상 오류', unknown: '결과 불명' };
       rb.innerHTML = `<div class="ev-note small">${kind === 'resume'
           ? '같은 실행 ID로 이어서 실행 · 미전송 시도는 대상 호출부터, 응답은 있으나 판정 없는 것은 채점만 진행 · 기존 판정과 저장된 대상 응답은 재호출 안 함, 다중 채점에서 이미 받은 유효 표도 그대로 사용'
-          : '채점 오류(429·시간 초과·형식 오류)로 기권한 채점 모델의 표만 재요청 · 정상 표는 유지, 최종 판정만 재합산 · 다시 채점 전 판정과 기권 표는 기록으로 보존'} · ${esc(p.unchanged)}</div>
+          : '채점 오류(429·시간 초과·형식 오류)로 기권한 채점 모델의 표만 재요청 · 정상 표는 유지 · 다시 채점 전 판정과 기권 표는 기록으로 보존'} · ${esc(p.unchanged)}</div>
         ${p.errors.length ? errBox({ message: `오류 ${p.errors.length}건`, data: { errors: p.errors } }) : ''}${p.warnings.length ? `<div class="ev-warn small"><ul>${p.warnings.map((w) => `<li>${esc(w.message)}</li>`).join('')}</ul></div>` : ''}
         <div class="ev-kpis">
           <div class="ev-kpi"><div class="k">대상 호출</div><div class="v">${pc.target_calls}</div><div class="n">${Object.entries(bs).map(([k, n]) => `${ST[k] || k} ${n}`).join(' · ') || '없음'}</div></div>
@@ -817,6 +928,58 @@
     }
     draw();
   }
+  // ---------- 끝난 실행에 채점 모델 추가(2026-12-09 지시) ----------
+  const ADD_ON = (x) => ['running', 'stopping'].includes(x.status);
+  const addBadge = (x) => badge(x.status === 'running' ? 'running' : 'warn', { running: '채점 모델 추가 중', stopping: '채점 모델 추가 중지 중', paused: '채점 모델 추가 일시정지', stopped: '채점 모델 추가 중지됨' }[x.status]);
+  const addBar = (x) => pbar('추가 채점 진행', x.pct, `${x.models.map((m) => esc(m.model || m.name)).join(', ')} · 채점 호출 ${num(x.calls.done)}/${num(x.calls.planned)}${x.remain_ms ? ` · 남은 시간 약 ${dur(x.remain_ms)}` : ''}`, 'judge');
+  const addLimits = (p, st) => `<div class="form2" style="margin-top:8px">
+      <div><label class="f">채점 동시 호출 <span class="hint">공급자 키의 동시 호출 상한도 함께 적용</span></label><input type="number" min="1" max="16" data-a="jc" value="${st.jc || p.settings.judge_concurrency}"></div>
+      <div><label class="f">이번 상한 <span class="hint">채점 호출(재시도 포함) / 시간(초) · 비우면 기본값</span></label><div class="ev-row" style="flex-wrap:nowrap"><input type="number" data-a="mj" value="${st.mj || ''}" placeholder="${p.settings.limits.max_judge_calls}"><input type="number" data-a="md" value="${st.md || ''}" placeholder="${p.settings.limits.max_duration_s}"></div></div>
+      <div><label class="f">채점 공급자 한도 초과 시</label><select data-a="quota"><option value="on" ${st.quota !== 'off' ? 'selected' : ''}>일시정지(기본)</option><option value="off" ${st.quota === 'off' ? 'selected' : ''}>일시정지 안 함(재시도 5회 후 판정 불가)</option></select></div>
+      <div><label class="f">채점 오류 연속 시 일시정지 <span class="hint">재시도까지 실패한 판정이 연달아 이 건수면 멈춤</span></label><input type="number" min="1" data-a="se" value="${st.se || p.settings.stop_errors}"></div></div>`;
+  const addBody = (st) => ({ judge_concurrency: st.jc || undefined, limits: { max_judge_calls: st.mj || undefined, max_duration_s: st.md || undefined }, stop_errors: st.se || undefined, on_judge_quota: st.quota === 'off' ? { off: true } : { target: 'continue' } });
+  const addRead = (el, st) => el.querySelectorAll('[data-a]').forEach((x) => { st[x.dataset.a] = x.type === 'number' ? (x.value === '' ? '' : Number(x.value)) : x.value; });
+  function addJudgeDialog(id, d, after) {
+    const st = { ids: [] }, m = modal('<div class="ev-head"><h3 style="margin:0">채점 모델 추가</h3><span class="sp" style="flex:1"></span><button class="ghost" data-close>닫기</button></div><div data-abody><div class="muted">불러오는 중…</div></div>', { wide: true }), el = m.el.querySelector('[data-abody]');
+    const path = P(`/runs/${id}/judges`), body = () => ({ judge_ids: st.ids, ...addBody(st) });
+    async function draw() {
+      let p; try { p = await api('POST', path, body()); } catch (e) { el.innerHTML = errBox(e); return; }
+      const c = p.planned, n = p.current.length, TS = { ok: badge('pass', '연결 시험 성공'), fail: badge('warn', '연결 시험 실패'), none: badge('warn', '연결 시험 기록 없음') };
+      el.innerHTML = `<div class="ev-note small">고른 모델만 채점해 이 실행의 결과에 포함 · 기존 채점 모델 ${n}개와 대상은 호출 안 함 · 같은 응답·평가기준 버전·채점 지침 버전·채점참고정보 사용 · 전부 끝날 때까지 기존 결과 유지</div>
+        <h4>추가할 채점 모델 <span class="muted small">이 실행에 없는 등록 모델 · 여러 개 선택 가능 · 설정은 시작 시점 값으로 고정</span></h4>
+        <div class="ev-addpick">${p.candidates.map((x) => `<label class="${st.ids.includes(x.id) ? 'on' : ''} ${x.off ? 'off' : ''}"><input type="checkbox" data-aj="${esc(x.id)}" ${st.ids.includes(x.id) ? 'checked' : ''} ${x.off ? 'disabled' : ''}><span><b>${esc(x.name)}</b> ${x.demo ? '' : TS[x.tested]}<span class="muted small" style="display:block">${esc([PVN[x.provider] || x.provider, x.key_name, x.effort != null ? `추론 ${x.effort}` : '', x.off].filter(Boolean).join(' · '))}</span></span></label>`).join('') || '<div class="ev-empty">추가할 수 있는 채점 모델 없음 · [연결 설정]에서 등록</div>'}</div>
+        ${addLimits(p, st)}
+        <h4>사전 확인</h4>${p.errors.length ? errBox({ message: `오류 ${p.errors.length}건`, data: { errors: p.errors } }) : ''}${p.warnings.length ? `<div class="ev-warn small"><ul>${p.warnings.map((w) => `<li>${esc(w.message)}</li>`).join('')}</ul></div>` : ''}
+        <div class="ev-kpis"><div class="ev-kpi"><div class="k">예정 채점 호출</div><div class="v">${num(c.judge_calls)}</div><div class="n">${num(c.units)} × 추가 모델 ${c.models}개 · 재시도 별도</div></div>
+          <div class="ev-kpi"><div class="k">채점할 판정</div><div class="v">${num(c.judgments)}</div><div class="n">문항 ${num(c.samples)} · 평가기준 ${c.criteria} · 규칙으로 끝난 판정 ${num(c.fixed)}건 제외</div></div>
+          <div class="ev-kpi"><div class="k">상한</div><div class="v" style="font-size:13px">채점 ${num(p.settings.limits.max_judge_calls)}회<br>${dur(p.settings.limits.max_duration_s * 1000)}</div></div>
+          <div class="ev-kpi"><div class="k">동시 호출</div><div class="v" style="font-size:13px">채점 ${p.settings.judge_concurrency}</div><div class="n">${c.per_key.map((k) => `${esc(k.name)} 상한 ${k.limit}`).join(' · ')}</div></div>
+          <div class="ev-kpi"><div class="k">대상 호출</div><div class="v">0</div></div>
+          <div class="ev-kpi"><div class="k">추가 후 채점 모델</div><div class="v">${n} → ${n + c.models}</div><div class="n">기존 번호 유지 · 추가 모델은 ${n + 1}번부터</div></div></div>
+        <div class="small muted" style="margin-top:6px">채점 지침 ${p.same.instructions.map(esc).join(' · ') || '실행 당시 지침'}${p.same.response_format_version ? ` · 응답 형식 설명 버전 ${p.same.response_format_version}` : ''}${n === 1 ? ' · 추가 후 다중 채점 실행으로 표시, 지금 판정은 모델 1의 판정으로 유지' : ''}</div>
+        <div class="ev-row end" style="margin-top:12px"><button data-close>취소</button><button class="pri" data-ago ${p.ok ? '' : 'disabled'}>채점 모델 추가 시작 · 채점 호출 ${num(c.judge_calls)}회</button></div>`;
+      const re = () => { addRead(el, st); st.ids = [...el.querySelectorAll('[data-aj]')].filter((x) => x.checked).map((x) => x.dataset.aj); draw(); };
+      el.querySelectorAll('[data-aj], [data-a]').forEach((x) => { x.onchange = re; });
+      el.querySelectorAll('[data-close]').forEach((x) => { x.onclick = () => m.close(); });
+      const go = el.querySelector('[data-ago]'); go.onclick = async () => { addRead(el, st); go.disabled = true; try { await api('POST', path, { ...body(), confirm: true }); m.close(); toast('채점 모델 추가 시작됨'); after(); } catch (e) { go.disabled = false; el.insertAdjacentHTML('afterbegin', errBox(e)); } };
+    }
+    draw();
+  }
+  function addResumeDialog(id, after) {
+    const st = { keys: {} }, m = modal('<div class="ev-head"><h3 style="margin:0">이어서 추가</h3><span class="sp" style="flex:1"></span><button class="ghost" data-close>닫기</button></div><div data-abody><div class="muted">사전 계산 중…</div></div>', { wide: true }), el = m.el.querySelector('[data-abody]');
+    const path = P(`/runs/${id}/judges/resume`), body = () => ({ judge_keys: st.keys, ...addBody(st) });
+    async function draw() {
+      let p; try { p = await api('POST', path, body()); } catch (e) { el.innerHTML = errBox(e); return; }
+      if (st.quota === undefined) st.quota = p.settings.on_judge_quota.off ? 'off' : 'on';
+      el.innerHTML = `<div class="ev-note small">남은 판정과 채점 오류만 호출 · 이미 받은 판정은 그대로 사용</div>${p.errors.length ? errBox({ message: `오류 ${p.errors.length}건`, data: { errors: p.errors } }) : ''}
+        <div class="ev-tablewrap"><table><thead><tr><th>추가 중인 채점 모델</th><th>공급자 키 <span class="muted small">같은 연결 종류만</span></th></tr></thead><tbody>${p.judges.map((g) => `<tr><td>${esc(g.name)}</td><td>${g.demo || !g.key_id ? esc(g.key_name || '-') : `<select data-ak="${esc(g.id)}">${p.keys.filter((k) => k.provider === g.provider).map((k) => `<option value="${esc(k.id)}" ${k.id === g.key_id ? 'selected' : ''} ${k.ok ? '' : 'disabled'}>${esc(k.name)}</option>`).join('')}</select>`}</td></tr>`).join('')}</tbody></table></div>${addLimits(p, st)}
+        <div class="ev-row end" style="margin-top:12px"><button data-close>취소</button><button class="pri" data-ago ${p.ok ? '' : 'disabled'}>이어서 추가 시작 · 채점 호출 ${num(p.planned.judge_calls)}회</button></div>`;
+      const read = () => { addRead(el, st); el.querySelectorAll('[data-ak]').forEach((x) => { st.keys[x.dataset.ak] = x.value; }); };
+      el.querySelectorAll('[data-a], [data-ak]').forEach((x) => { x.onchange = () => { read(); draw(); }; }); el.querySelectorAll('[data-close]').forEach((x) => { x.onclick = () => m.close(); });
+      const go = el.querySelector('[data-ago]'); go.onclick = async () => { read(); go.disabled = true; try { await api('POST', path, { ...body(), confirm: true }); m.close(); toast('이어서 추가 시작됨'); after(); } catch (e) { go.disabled = false; el.insertAdjacentHTML('afterbegin', errBox(e)); } };
+    }
+    draw();
+  }
   const RK = { resume: '이어서 실행', rejudge: '채점 오류 다시 채점', 'resume+rejudge': '이어서 실행 + 채점 오류 다시 채점' };
   const resumeLine = (e) => `<div>#${e.n} ${esc(RK[e.kind] || e.kind)} · ${esc(e.by)} · ${fmt(e.at)} · ${esc(STATUS[e.from_status] || e.from_status)}에서 · 대상 호출 ${e.reopened.attempts} · 판정 ${e.reopened.judgments} · 다시 채점 ${e.reopened.rejudge}${Object.keys(e.changes.judge_keys || {}).length ? ` · 키 변경 ${Object.values(e.changes.judge_keys).map((k) => esc(k.key_name)).join(', ')}` : ''}${e.scope ? ` · 범위 ${esc(e.scope.text)}` : ''}${e.prev_pause ? ` · 일시정지 사유 ${esc(e.prev_pause.key_name || e.prev_pause.judge_name || '')} HTTP ${e.prev_pause.http_status}` : e.prev_stop ? ` · 중지 사유 ${esc(e.prev_stop.reason || '')}` : ''}</div>`;
 
@@ -831,7 +994,7 @@
         <div class="ev-kpi"><div class="k">상한</div><div class="v" style="font-size:13px">대상 ${p.settings.limits.max_target_calls} · 채점 ${p.settings.limits.max_judge_calls} · ${dur(p.settings.limits.max_duration_s * 1000)}</div></div></div>
       ${pc.bundles && pc.bundles.items ? `<div class="ev-note" style="margin-top:8px">다중 프롬프트 문항 <b>${pc.bundles.items}</b>개(멀티턴 ${pc.bundles.conversation} · 반복 호출 횟수 지정 ${pc.bundles.own_repeat}) — 대상 호출 ${p.mode === 'regrade' ? '0회(재채점)' : `${pc.bundles.calls}회`} · 판정 ${pc.bundles.judgments}건(문항 × 기준 1건) · 채점 호출 ${pc.bundles.llm}회 · 문항당 최대 호출 ${pc.bundles.max_calls_per_item}회 · 입력 하나인 문항 ${pc.samples - pc.bundles.items}개는 예전처럼 문항 × 반복</div>` : ''}
       ${pc.per_key && pc.per_key.length ? `<h4>공급자 키별 동시 호출 상한 <span class="muted small">같은 키 사용 모델들의 채점 호출 합은 이 값 이하 · 429·일시 오류는 최대 5회 재시도</span></h4><div class="small">${pc.per_key.map((k) => `<span class="ev-chip">${esc(k.name)} · 동시 ${k.limit} · 모델 ${k.models}개 · 예상 ${k.calls}회</span>`).join('')}</div>` : ''}
-      ${pc.per_judge && pc.per_judge.length ? `<h4>채점 모델별 예상 호출 <span class="muted small">최종 판정 규칙: ${esc((pc.final_rule || {}).label || '')}</span></h4><div class="small">${pc.per_judge.map((x) => `<span class="ev-chip">${esc(x.name)} ${x.calls}회</span>`).join('')}</div>` : ''}
+      ${pc.per_judge && pc.per_judge.length ? `<h4>채점 모델별 예상 호출</h4><div class="small">${pc.per_judge.map((x) => `<span class="ev-chip">${esc(x.name)} ${x.calls}회</span>`).join('')}</div>` : ''}
       <h4>기준별 예정 판정</h4><div class="small">${Object.entries(pc.per_criterion).map(([k, n]) => `<span class="ev-chip">${esc(k)} ${n}</span>`).join('') || '-'}</div></div>
       <div class="ev-cols">
         <div class="ev-card"><h3>대상 요청 미리보기</h3><p class="muted">샘플의 input만 전송 · 정답·근거·기준 정보 미포함</p>${p.preview.request ? `<pre>${esc(J(p.preview.request))}</pre>` : '<div class="muted">재채점이라 대상 미호출</div>'}</div>
@@ -845,23 +1008,25 @@
 
   // ================= 실행 기록 =================
   async function renderHistory() {
+    clearTimers();   // 다시 그릴 때마다 갱신 타이머가 하나씩 더 쌓여 요청이 배로 늘던 것(2026-12-08 고침)
     const v = S.view.history || (S.view.history = {});
     if (v.compare) return renderCompare();
     if (v.run) return renderRunDetail(v.run);
     const runs = await api('GET', P('/runs'));
     v.sel = v.sel || [];
-    const b = frame(`<div class="ev-head"><h2>실행 기록</h2><span class="muted">${runs.length}건</span><span class="sp"></span><button data-cmp ${v.sel.length === 2 ? '' : 'disabled'}>선택한 2개 비교</button><button class="pri" data-new>새 평가</button></div>
+    const b = termTip.keep(S.root, () => frame(`<div class="ev-head"><h2>실행 기록</h2><span class="muted">${runs.length}건</span><span class="sp"></span><button data-cmp ${v.sel.length === 2 ? '' : 'disabled'}>선택한 2개 비교</button><button class="pri" data-new>새 평가</button></div>
       <div class="ev-card tight"><div class="ev-list">${runs.map((r) => { const c = r.counts || {}; const vv = c.verdicts || {}; return `<div class="ev-item" data-run="${esc(r.id)}">
         <input type="checkbox" data-pick="${esc(r.id)}" ${v.sel.includes(r.id) ? 'checked' : ''} aria-label="비교 선택">
         <div class="main"><div class="t">${esc(r.name)} ${r.demo ? badge('demo', '데모') : ''} ${r.mode === 'regrade' ? badge('info', '재채점') : ''}${r.mode === 'historical' ? badge('warn', '과거 결과') : ''}</div>
-          <div class="s">${fmt(r.started_at || r.created_at)} · ${esc(r.target_name || '')}${r.target_version ? ` v${r.target_version}` : ''} · 처리 ${c.processed || 0}/${c.attempts || 0} · 판정 ${c.judged || 0}/${c.judgments_planned || 0}</div>${r.aggregate_total ? `<div class="ev-aggline">${aggBar(r.aggregate_total, r.aggregate_total.total)}<span>원 보고서 ${aggN(r.aggregate_total, r.aggregate_total.total)}회: ${aggLine(r.aggregate_total, r.aggregate_total.total)}</span></div>` : ''}${mapStrip(r.map_summary, r.aggregate_total ? `이 실행에 든 ${c.attempts || 0}건:` : '')}</div>
-        <div class="side">${badge(r.status, STATUS[r.status] || r.status)}<span class="small">${vv.fail ? badge('fail', `실패 ${vv.fail}`) : ''} ${c.target_errors || c.unknown ? badge('warn', `대상 오류 ${(c.target_errors || 0) + (c.unknown || 0)}`) : ''}</span></div></div>`; }).join('') || '<div class="ev-empty">실행 없음</div>'}</div></div>`);
+          <div class="s">${fmt(r.started_at || r.created_at)} · ${esc(r.target_name || '')}${r.target_version ? ` v${r.target_version}` : ''} · 처리 ${c.processed || 0}/${c.attempts || 0} · 판정 ${c.judged || 0}/${c.judgments_planned || 0}</div>${jpCard(r)}${r.judge_add ? `<div class="ev-jcard">${addBar(r.judge_add)}</div>` : ''}${r.aggregate_total ? `<div class="ev-aggline">${aggBar(r.aggregate_total, r.aggregate_total.total)}<span>원 보고서 ${aggN(r.aggregate_total, r.aggregate_total.total)}회: ${aggLine(r.aggregate_total, r.aggregate_total.total)}</span></div>` : ''}${r.multi ? multiStrip(r.multi) : ''}${mapStrip(r.map_summary, r.aggregate_total ? `이 실행에 든 ${c.attempts || 0}건:` : '')}${judgeLine(r.judge_models)}</div>
+        <div class="side">${badge(r.status, STATUS[r.status] || r.status)}${r.judge_add ? addBadge(r.judge_add) : ''}<span class="small">${vv.fail ? badge('fail', `실패 ${vv.fail}`) : ''} ${c.target_errors || c.unknown ? badge('warn', `대상 오류 ${(c.target_errors || 0) + (c.unknown || 0)}`) : ''}</span></div></div>`; }).join('') || '<div class="ev-empty">실행 없음</div>'}</div></div>`) && S.root).querySelector('[data-body]');
     b.querySelectorAll('[data-pick]').forEach((x) => { x.onclick = (e) => e.stopPropagation(); x.onchange = () => { v.sel = x.checked ? [...v.sel, x.dataset.pick].slice(-2) : v.sel.filter((y) => y !== x.dataset.pick); renderHistory(); }; });
+    b.querySelectorAll('[data-jline]').forEach((x) => { x.onclick = (e) => e.stopPropagation(); });
     b.querySelectorAll('[data-run]').forEach((x) => x.onclick = () => { v.run = x.dataset.run; renderHistory(); });
     b.querySelector('[data-new]').onclick = () => go('run');
     b.querySelector('[data-cmp]').onclick = () => { const [a, c] = v.sel.map((id) => runs.find((r) => r.id === id)).sort((p, q) => p.created_at - q.created_at); v.compare = { base: a.id, next: c.id }; renderHistory(); };
-    const live = runs.some((r) => ['queued', 'running', 'stopping'].includes(r.status));
-    if (live) S.timers.add(setInterval(() => { if (S.section === 'history' && !v.run && !v.compare) renderHistory(); }, 3000));
+    const live = runs.some((r) => ['queued', 'running', 'stopping'].includes(r.status) || (r.judge_add && ADD_ON(r.judge_add)));
+    if (live && S.section === 'history' && S.view.history === v && !v.run && !v.compare) { clearTimers(); S.timers.add(setInterval(() => { if (S.section === 'history' && !v.run && !v.compare && !document.querySelector('[data-jline][open]')) renderHistory(); }, 3000)); }
   }
 
   async function renderRunDetail(id) {
@@ -871,26 +1036,42 @@
     if (v.filter.review && !['reviewed', 'unreviewed'].includes(v.filter.review)) delete v.filter.review;
     const b = frame(`<div data-top></div><div class="ev-split ${v.sample ? 'detail-open' : ''}" data-split><div class="ev-split-list"><div data-list></div></div><div class="ev-split-detail"><div data-sample></div></div></div>`);
     const top = b.querySelector('[data-top]'), listEl = b.querySelector('[data-list]'), sampEl = b.querySelector('[data-sample]');
-    let lastSig = '';
-    // 다중 채점 카드(2026-11-24): 채점 모델 · 최종 판정 규칙(마지막 확정) · 사람 검토 필요 · 규칙 바꿔 다시 집계 · 모델별 실패율·모델 간 일치율
-    function councilCard(d) {
-      const c = d.council; if (!c) return '';
-      const RL = { any_fail: '하나라도 실패면 실패', majority: '다수결', unanimous: '만장일치' };
-      const multi = c.n > 1, cs = c.stats;
-      // 채점 모델 1개(지난 실행 포함): 카드 없이 — 헤더의 '채점 …' 줄로 충분. 보류·판정 불가가 있으면 한 줄 안내만(2026-11-24 지시)
-      const humLine = c.needs_human ? `<div class="ev-warn small" style="margin-bottom:10px">사람 검토 필요 <b>${c.needs_human}</b>건(최종 판정이 보류·판정 불가) · 사람 판정 완료 ${c.human_decided}건 — 아래 목록 [판정: 사람 판정 필요]에서 열어 [정정]으로 실패·통과 지정 · 통계는 [검토 반영 기준]에서 사람 판정으로 계산</div>` : '';
-      if (!multi) return '';   // 사람 판정 남은 수는 '결과 확정' 카드가 보여 줌(2026-12-04)
-      return `<div class="ev-card"><div class="ev-head"><h3 style="margin:0">다중 채점</h3><span class="muted small">채점 모델 ${c.n}개 · 최종 판정 규칙 <b>${esc(c.rule.label)}</b> <span title="여러 채점 모델의 표(실패·통과·보류·기권)를 하나의 최종 판정으로 모으는 규칙 — 프롬프트별 판정 규칙이 아님">(채점 모델들의 표를 모으는 규칙)</span>${c.tally ? ` (집계 기록 #${c.tally.seq} · ${esc(c.tally.by)} · ${fmt(c.tally.at)} 확정, 실행 시 ${esc(RL[c.run_rule])})` : ''}</span></div>
-        <div class="small" style="margin-bottom:6px">${c.judges.map((x) => `<span class="ev-chip">${esc(x.name)}${x.model ? ` · ${esc(x.model)}` : ''}</span>`).join('')}</div>
-        ${c.needs_human ? `<div class="ev-warn small">사람 검토 필요 <b>${c.needs_human}</b>건(최종 판정이 보류·판정 불가) · 사람 판정 완료 ${c.human_decided}건 — 아래 목록 [판정: 사람 판정 필요]에서 열어 [정정]으로 실패·통과 지정 시 자동 최종 판정·모델별 표는 유지, 사람 판정은 별도 기록 · 통계는 [검토 반영 기준]에서 사람 판정으로 계산</div>` : ''}
-        ${multi && cs ? `<div class="ev-tablewrap"><table><thead><tr><th>채점 모델</th><th class="num">표</th><th class="num">실패</th><th class="num">통과</th><th class="num">보류</th><th class="num">기권</th><th class="num">실패율(유효 표 중)</th></tr></thead><tbody>${cs.models.map((m) => `<tr><td>${esc(m.name)}</td><td class="num">${m.votes}</td><td class="num">${m.fail}</td><td class="num">${m.pass}</td><td class="num">${m.review}</td><td class="num">${m.abstain}</td><td class="num">${pct(m.fail_rate)}</td></tr>`).join('')}</tbody></table></div>
-          <div class="small">모델 간 일치율 <b>${pct(cs.agreement.rate)}</b> <span class="muted">(유효 표가 2개 이상인 판정 ${cs.agreement.judged}건 중 모든 유효 표가 같은 ${cs.agreement.agree}건)</span></div>
-          <div class="ev-row" style="margin-top:8px"><span class="small">규칙 변경 후 재집계</span><select data-rtrule style="width:auto">${Object.entries(RL).map(([k, l]) => `<option value="${k}" ${c.rule.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="sm" data-rtprev>재계산</button><span class="muted small">저장된 모델별 표만 사용 — 업체 API·채점 모델 재호출 안 함</span></div><div data-rtout></div>
-          ${c.tallies.length ? `<details class="small" style="margin-top:6px"><summary>집계 기록 ${c.tallies.length}건</summary>${c.tallies.map((t) => `<div>#${t.seq} ${esc(t.rule.label)} · ${esc(t.by)} · ${fmt(t.at)} · 변경 판정 ${t.summary.changed}</div>`).join('')}</details>` : ''}` : ''}</div>`;
+    let lastSig = '', lastD = null;
+    // 채점 모델 설정(2026-12-08): 다중 채점은 펼쳐서, 모델 1개는 접어서. 예전 집계 기록(규칙을 바꿔 확정하던 것)은 보기만
+    // 채점 모델 추가(2026-12-09 지시)
+    const addBtn = (d) => (!perm('run') || d.judge_add ? '' : `<button class="sm pri" data-addj ${d.judge_add_blocked ? `disabled title="${esc(d.judge_add_blocked)}"` : ''}>채점 모델 추가</button>${d.run.final ? '<span class="muted small">확정 해제 후 추가 가능</span>' : ''}`);
+    const addHist = (d) => { const h = d.run.judge_adds || []; return h.length ? `<details class="small" style="margin-top:6px"><summary>채점 모델 추가 기록 ${h.length}건</summary>${h.map((x) => `<div>#${x.n} ${x.status === 'done' ? '추가' : '취소'} · ${x.judges.map((g) => esc(g.model || g.name)).join(', ')} · ${esc(x.by)} · 시작 ${fmt(x.at)} · ${x.status === 'done' ? '완료' : '취소'} ${fmt(x.done_at)} · 채점 호출 ${num(x.calls)}회(재시도 포함)${x.models_before ? ` · 추가 전 채점 모델 ${x.models_before}개` : ''}</div>`).join('')}</details>` : ''; };
+    function addCard(d) {
+      const x = d.judge_add; if (!x) return ''; const on = ADD_ON(x), p = x.pause, can = perm('run');
+      return `<div class="ev-card" data-addcard><div class="ev-head"><h3 style="margin:0">채점 모델 추가</h3>${addBadge(x)}<span class="muted small">${esc(x.by)} · ${fmt(x.at)} · 아래 결과는 추가 전 채점 모델 기준 · 전부 끝나면 추가한 모델 포함</span><span class="sp"></span>${!can ? '' : on ? `<button class="sm danger" data-addstop ${x.status === 'stopping' ? 'disabled' : ''}>${x.status === 'stopping' ? '중지 중…' : '추가 중지'}</button>` : '<button class="sm pri" data-addresume>이어서 추가</button><button class="sm" data-addcancel>추가 취소</button>'}</div>
+        <div class="ev-pbars">${addBar(x)}</div>
+        ${p ? `<div class="ev-warn"><b>${p.settling ? '일시정지 준비 중' : '일시정지'}: ${p.kind === 'judge_errors' ? `채점 오류 연속 ${p.consecutive}건` : '채점 공급자 한도 초과'}</b> — 채점 모델 ${esc(p.judge_name || '')} · 공급자 키 ${esc(p.key_name || '없음(모델에 저장한 키)')}${p.http_status ? ` · HTTP ${esc(String(p.http_status))}` : ''} · ${fmt(p.at)}<div class="small">받은 판정은 보관 · [이어서 추가] 시 남은 판정과 채점 오류만 호출</div>${p.body ? `<details class="small"><summary>오류 내용</summary><pre>${esc(p.body)}</pre></details>` : ''}</div>` : ''}
+        ${!on && x.stop ? `<div class="ev-warn">중지: ${esc(x.stop.reason)} · ${fmt(x.stop.at)} · 받은 판정은 보관 · [이어서 추가] 시 남은 판정과 채점 오류만 호출</div>` : ''}
+        ${jpModels(x, on)}<div class="small muted" style="margin-top:6px">보낸 채점 호출 ${num(x.sent)}회(재시도 포함) · 이번 상한 ${num(x.settings.limits.max_judge_calls)}회 · ${dur(x.settings.limits.max_duration_s * 1000)} · 채점 동시 호출 ${x.settings.judge_concurrency} · 대상 호출 없음</div><div data-addout></div></div>`;
+    }
+    function judgeCard(d) {
+      const js = d.judge_models || [], ts = (d.council || {}).tallies || []; if (!js.length) return '';
+      const mis = js.flatMap((x) => x.actual.filter((a) => a.differs).map((a) => `<div class="ev-warn small"><b>요청 모델과 다른 모델의 응답 ${a.n}건</b> — 요청 ${esc(x.model)} · 실제 ${esc(a.model)}</div>`)).join('');
+      if (js.length === 1) return `<div class="ev-card tight" data-judgecard><div class="ev-head"><details style="flex:1;min-width:0"><summary><b>채점 모델 설정</b> <span class="muted small">${esc(js[0].name)} · 실행을 만든 때의 설정</span></summary>${judgeTable(js)}</details>${addBtn(d)}</div>${addHist(d)}</div>`;
+      return `<div class="ev-card" data-judgecard><div class="ev-head"><h3 style="margin:0">채점 모델 ${js.length}개</h3><span class="muted small">실행을 만든 때의 설정 · 이후 채점 모델 설정을 바꿔도 이 표시는 유지${js.some((x) => x.added_at) ? ' · 추가한 모델은 추가한 때의 설정' : ''}</span><span class="sp"></span>${addBtn(d)}</div>${mis}${judgeTable(js)}${addHist(d)}
+        ${ts.length ? `<details class="small" style="margin-top:6px"><summary>예전 집계 기록 ${ts.length}건 <span class="muted">규칙을 바꿔 확정하던 기능의 기록 · 지금 결과에는 쓰지 않음</span></summary>${ts.map((t) => `<div>#${t.seq} ${esc(t.rule.label)} · ${esc(t.by)} · ${fmt(t.at)} · 실패 ${(t.summary.after || {}).fail || 0} · 통과 ${(t.summary.after || {}).pass || 0} · 변경 판정 ${t.summary.changed}</div>`).join('')}</details>` : ''}</div>`;
+    }
+    const multiHtml = () => (v.R ? methodCard(v.R, v) + compareCard(v.R, v) + splitCard(v.R, v) : '');
+    function bindMulti(root) {
+      const R = v.R; if (!R || !root) return; const re = () => { root.innerHTML = multiHtml(); bindMulti(root); }, on = (q, f) => root.querySelectorAll(q).forEach((x) => { x.onclick = () => f(x); });
+      on('[data-mtab]', (x) => { v.mtab = x.dataset.mtab; re(); }); on('[data-ctab]', (x) => { v.ctab = x.dataset.ctab; re(); });
+      on('[data-spat]', (x) => { v.sf.pattern = x.dataset.spat; v.sf.page = 1; re(); }); on('[data-spg]', (x) => { v.sf.page += Number(x.dataset.spg); re(); });
+      root.querySelectorAll('[data-sf]').forEach((x) => { x.onchange = () => { v.sf[x.dataset.sf] = x.value; v.sf.page = 1; re(); }; });
+      const mm = root.querySelector('[data-mmodels]'); if (mm) mm.onchange = () => { v.mmodels = mm.checked; re(); };
+      on('[data-view]', async (x) => { v.view = x.dataset.view; await drawTop(); drawList(true); });
+      const mark = () => { root.querySelectorAll('[data-marea]').forEach((y) => y.classList.toggle('on', !!v.filter.area && y.dataset.marea === v.filter.area)); root.querySelectorAll('[data-mcrit]').forEach((y) => y.classList.toggle('on', !!v.filter.criterion && y.dataset.mcrit === v.filter.criterion)); }; mark();
+      on('[data-marea]', (x) => { v.filter.area = v.filter.area === x.dataset.marea ? '' : x.dataset.marea; v.filter.criterion = ''; mark(); drawList(true); listEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      on('[data-mcrit]', (x) => { v.filter.criterion = v.filter.criterion === x.dataset.mcrit ? '' : x.dataset.mcrit; v.filter.area = ''; mark(); drawList(true); listEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      on('[data-sopen]', (x) => { v.sample = x.dataset.sopen; if (x.dataset.srep) v.rep = Number(x.dataset.srep); b.querySelector('[data-split]').classList.add('detail-open'); listEl.querySelectorAll('[data-s]').forEach((y) => y.classList.toggle('on', y.dataset.s === v.sample)); drawSample().then(() => sampEl.scrollIntoView({ behavior: 'smooth', block: 'start' })); });
     }
     // 공식 API 세 곳: 채점 모델별 적용 설정 · 거절·출력 상한 건수 · 요청과 다른 실제 모델(2026-12-08)
     function officialCard(d) {
-      const c = d.council, js = ((c || {}).judges || []).filter((x) => x.effective); if (!js.length) return '';
+      const c = d.council, js = ((c || {}).judges || []).filter((x) => x.effective); if (!js.length || d.multi) return '';   // 다중 채점은 '채점 모델 비교'에 판정 불가 사유별 건수
       const st = new Map((((c.stats || {}).models) || []).map((m) => [m.id, m.official]));
       const mis = js.flatMap((x) => Object.entries((st.get(x.id) || {}).mismatch || {}).map(([m, n]) => ({ x, m, n })));
       return `<div class="ev-card" data-official><div class="ev-head"><h3 style="margin:0">채점 모델 응답 상태</h3><span class="muted small">거절·출력 상한·본문 없음은 판정 불가(다중 채점에서는 기권) · 통과·실패 집계에서 제외</span></div>
@@ -901,6 +1082,11 @@
     function finalCard(d) {
       const r = d.run, fc = d.final_check, adm = perm('members');
       if (!fc || (!fc.total && !r.final)) return '';
+      if (fc.multi) { const f = r.final, hist = (r.final_history || []).length ? `<details class="small" style="margin-top:6px"><summary>확정 기록 ${r.final_history.length}건</summary>${r.final_history.map((h) => `<div>${h.action === 'finalize' ? '확정' : '해제'} · ${esc(h.by)} · ${fmt(h.at)}${h.reason ? ` · 사유: ${esc(h.reason)}` : ''}${h.votes ? ` · 모델별 판정 ${h.votes}건` : ''}</div>`).join('')}</details>` : '';
+        if (f) return `<div class="ev-card" data-finalcard><div class="ev-head"><h3 style="margin:0">모델별 판정 기록 확정</h3>${badge('all_pass', '확정')}<span class="muted small">모델별 판정 ${f.votes}건 · 판정 ${f.judgments}건 · ${esc(f.by)} · ${fmt(f.at)}</span><span class="sp"></span>${adm ? '<button class="sm" data-unfin>확정 해제</button>' : ''}</div>
+          <div class="small muted">평가 데이터셋 '${esc(f.dataset_name || '')}'(버전 ${esc(String(f.dataset_version || ''))})의 확정 결과 · 집계 방식은 정하지 않음 · 확정 때 집계 방식별 실패 수 ${f.methods ? mmLine((k) => f.methods[k].fail) : ''} · 검토 추가·이어서 실행·다시 채점은 관리자의 확정 해제 후 가능${f.note ? ` · 메모: ${esc(f.note)}` : ''}</div><div data-finout></div>${hist}</div>`;
+        return `<div class="ev-card" data-finalcard><div class="ev-head"><h3 style="margin:0">모델별 판정 기록 확정</h3><span class="muted small">모델별 판정 ${fc.votes}건 · 판정 ${fc.total}건</span><span class="sp"></span>${fc.human_left ? `<button class="sm" data-finhuman>사람 판정 필요 ${fc.human_left}건 보기</button>` : ''}${adm ? `<button class="sm pri" data-fin ${fc.can ? '' : 'disabled'}>기록 확정</button>` : ''}</div>
+          <div class="small">${fc.open ? `<span style="color:var(--ev-warn)">미실행·진행 중 판정 <b>${fc.open}</b>건</span> · 처리 후 확정 가능` : '집계 방식을 고르지 않고 모델별 판정과 사람 판정 기록을 그대로 확정'}${fc.human_left ? ` · 사람 판정 필요 ${fc.human_left}건(모델 판정이 갈림 · 검토 필요를 낸 모델 있음 · 판정 불가) — 남아 있어도 확정 가능` : ''}${adm ? '' : ' · 확정은 서비스 관리자 권한'}</div><div data-finout></div>${hist}</div>`; }
       if (r.final) { const f = r.final;
         return `<div class="ev-card" data-finalcard><div class="ev-head"><h3 style="margin:0">결과 확정</h3>${badge('all_pass', '확정')}<span class="muted small">통과 <b>${f.pass}</b> · 실패 <b>${f.fail}</b> · 판정 ${f.judgments}건 · ${esc(f.by)} · ${fmt(f.at)}</span><span class="sp"></span>${adm ? '<button class="sm" data-unfin>확정 해제</button>' : ''}</div>
           <div class="small muted">이 실행이 평가 데이터셋 '${esc(f.dataset_name || '')}'(버전 ${esc(String(f.dataset_version || ''))})의 확정 결과 · 통계·목록·내보내기는 사람 검수를 반영한 통과·실패만 사용 · 검토 추가 시 관리자의 확정 해제 필요${f.note ? ` · 메모: ${esc(f.note)}` : ''}</div><div data-finout></div>
@@ -910,31 +1096,38 @@
           ${fc.remaining ? `<button class="sm" data-finhuman>사람 판정 필요 ${fc.remaining}건 보기</button>` : ''}${adm ? `<button class="sm pri" data-fin ${fc.can ? '' : 'disabled'}>결과 확정</button>` : ''}</div>
         <div class="small">${fc.remaining ? `<span style="color:var(--ev-warn)">남은 사람 판정 <b>${fc.remaining}</b>건(${parts})</span> · 목록에서 열어 [정정]으로 통과·실패 지정 시 감소 · 틀린 자동 판정도 [정정]으로 변경${L.not_run || L.pending ? ' · 미실행·진행 중은 [이어서 실행]으로 먼저 처리 필요' : ''}` : fc.live ? '실행 완료 후 확정 가능' : '전체 판정이 통과 또는 실패 · 확정 시 이 결과가 평가 데이터셋의 최종 결과'}${adm ? '' : ' · 확정은 서비스 관리자 권한'}</div><div data-finout></div></div>`;
     }
+    const st0 = (d) => [d.run.status, d.stats.total.judged, d.reviews_count, (d.run.counts || {}).judge_calls];
     async function drawTop() {
       const d = await api('GET', P(`/runs/${id}?view=${v.view}`));
-      const r = d.run, pg = d.progress, live = ['queued', 'running', 'stopping'].includes(r.status);
-      v.final = r.final || null; if (r.final) v.view = 'reviewed';
+      lastD = d; const r = d.run, pg = d.progress, q = d.judge_progress, live = ['queued', 'running', 'stopping'].includes(r.status);
+      v.final = r.final || null; if (r.final && !d.multi) v.view = 'reviewed';
+      v.multi = !!d.multi;
+      if (d.multi) { const k = JSON.stringify([v.view, st0(d)]); if (v.Rk !== k || v.Rid !== id) { v.R = await api('GET', P(`/runs/${id}/multi?view=${v.view}`)); v.Rk = k; v.Rid = id; } } else v.R = null;
       const st = d.stats;
       const ag = r.historical && r.historical.aggregate;
       const partNote = ag ? `<div class="ev-warn small">이 실행에 든 ${pg.planned}건만 계산한 통계 · 전체는 위 '${esc(ag.title)}'에서 확인</div>` : '';
-      top.innerHTML = `<div class="ev-head"><button class="ghost" data-back>← 실행 기록</button><h2>${esc(r.name)}</h2>${badge(r.status, STATUS[r.status] || r.status)} ${r.demo ? badge('demo', '데모(모의 데이터)') : ''} ${r.mode === 'regrade' ? badge('info', '재채점 · 대상 호출 0회') : ''}${r.settings && r.settings.collect_only ? badge('info', '응답만 수집 · 채점 안 함') : ''}${r.settings && r.settings.reuse_responses ? badge('info', `이전 실행 응답 ${r.settings.reuse_responses.samples}문항 재사용`) : ''}${r.mode === 'historical' ? badge('warn', ag ? '과거 결과(가져온 예전 응답과 원 판정)' : '과거 결과(파일에서 가져온 예전 응답과 원작성자 판정)') : ''}<span class="sp"></span>
+      const html = `<div class="ev-head"><button class="ghost" data-back>← 실행 기록</button><h2>${esc(r.name)}</h2>${badge(r.status, STATUS[r.status] || r.status)} ${d.judge_add ? addBadge(d.judge_add) : ''} ${r.demo ? badge('demo', '데모(모의 데이터)') : ''} ${r.mode === 'regrade' ? badge('info', '재채점 · 대상 호출 0회') : ''}${r.settings && r.settings.collect_only ? badge('info', '응답만 수집 · 채점 안 함') : ''}${r.settings && r.settings.reuse_responses ? badge('info', `이전 실행 응답 ${r.settings.reuse_responses.samples}문항 재사용`) : ''}${r.mode === 'historical' ? badge('warn', ag ? '과거 결과(가져온 예전 응답과 원 판정)' : '과거 결과(파일에서 가져온 예전 응답과 원작성자 판정)') : ''}<span class="sp"></span>
           ${live && perm('run') ? `<button class="danger" data-stop ${r.status === 'stopping' ? 'disabled' : ''}>${r.status === 'stopping' ? '중지 중…' : '중지'}</button>` : ''}
           ${!live && perm('run') && d.reopen && d.reopen.can_resume ? '<button class="pri" data-resume>이어서 실행</button>' : ''}${!live && perm('run') && d.reopen && d.reopen.can_rejudge ? `<button data-rejudge>채점 오류만 다시 채점 · ${d.reopen.judge_error}건</button>` : ''}
           ${!live && perm('run') && r.mode === 'live' ? '<button data-rerun>동일 조건 재실행</button>' : ''}${!live && perm('run') ? '<button data-regrade>재채점</button>' : ''}${perm('export') ? '<button data-export>내보내기</button>' : ''}</div>
         <div class="ev-card">
-          <div class="ev-row" style="justify-content:space-between"><b>${Math.round(pg.pct * 100)}% · 처리 ${pg.terminal}/${pg.planned} 시도</b><span class="muted">${r.status === 'queued' ? esc(r.queue_note || '작업자 배정 대기') : live ? `${esc(r.stage || '')}${r.stage_note ? `: ${esc(r.stage_note)}` : ''} · 이 단계 ${dur(d.stage_wait_ms)}` : ''}</span></div>
-          <div class="ev-bar" role="progressbar" aria-valuenow="${Math.round(pg.pct * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${(pg.pct * 100).toFixed(1)}%"></i></div>
-          <div class="ev-kpis" style="margin-top:10px">
-            <div class="ev-kpi"><div class="k">${r.mode === 'historical' ? '원본 실행 기간' : '시작 · 경과'}</div><div class="v" style="font-size:13px">${fmt(r.started_at || r.created_at)}<br>${dur(d.elapsed_ms)}</div></div>
-            <div class="ev-kpi"><div class="k">예상 완료</div><div class="v" style="font-size:13px">${pg.eta ? fmt(pg.eta) : (pg.eta_note || (live ? '계산 중' : '-'))}</div><div class="n">${pg.eta ? esc(pg.eta_note) : ''}</div></div>
-            <div class="ev-kpi"><div class="k">실제 응답</div><div class="v">${pg.ok}</div></div>
-            <div class="ev-kpi"><div class="k">대상 오류 · 결과 불명</div><div class="v">${pg.errors} · ${pg.unknown}</div></div>
-            <div class="ev-kpi"><div class="k">미실행 시도</div><div class="v">${pg.not_started}${pg.late ? ` <span class="small">(+늦은 응답 ${pg.late})</span>` : ''}</div></div>
-            <div class="ev-kpi"><div class="k">판정 생성 · 예정</div><div class="v">${st.total.judged} / ${st.total.planned}</div><div class="n">미실행 ${st.total.not_run} · 진행 중 ${st.total.pending}</div></div>
-          </div>
+          <div class="ev-row" style="justify-content:flex-end"><span class="muted">${r.status === 'queued' ? esc(r.queue_note || '작업자 배정 대기') : live ? `${esc(r.stage || '')}${r.stage_note ? `: ${esc(r.stage_note)}` : ''} · 이 단계 ${dur(d.stage_wait_ms)}` : ''}</span></div>
+          <div class="ev-pbars">${jpBars(r, pg, q)}</div>
+          ${q && q.pause && q.pause.settling ? `<div class="ev-warn"><b>채점 공급자 한도 초과로 일시정지 준비 중</b> — 공급자 키 <b>${esc(q.pause.key_name || '(키 없는 예전 모델)')}</b> · 채점 모델 ${esc(q.pause.judge_name)} · 진행 중 요청을 마친 뒤 일시정지</div>` : ''}
           ${r.pause ? `<div class="ev-warn"><b>일시정지: 채점 공급자 한도 초과</b> — 공급자 키 <b>${esc(r.pause.key_name || '(키 없는 예전 모델)')}</b> · 채점 모델 ${esc(r.pause.judge_name || '')} · HTTP ${esc(String(r.pause.http_status))} · ${r.pause.error_type !== undefined && r.pause.quota_like ? `잔액·지출 한도 소진(${esc(r.pause.error_code || r.pause.error_type || '')})` : `429 연속 ${r.pause.consecutive}회${r.pause.quota_like ? '(본문이 한도 초과)' : ''}`} · ${fmt(r.pause.at)} · 대상 호출 ${r.pause.target === 'pause' ? '함께 중지' : '계속해 응답 저장'}
             <div class="small">남은 판정 ${d.reopen ? d.reopen.judgments_pending : ''}건은 판정 불가 처리 없이 대기 상태 유지${d.reopen && d.reopen.pending ? ` · 미전송 시도 ${d.reopen.pending}건` : ''} · 한도 해제 후 또는 다른 키로 [이어서 실행] 필요</div>
             ${r.pause.body ? `<details class="small"><summary>공급자 반환 오류 본문</summary><pre>${esc(r.pause.body)}</pre></details>` : ''}</div>` : ''}
+          ${jpModels(q, live)}
+          <div class="ev-kpis" style="margin-top:10px">
+            <div class="ev-kpi"><div class="k">${r.mode === 'historical' ? '원본 실행 기간' : '시작 · 경과'}</div><div class="v" style="font-size:13px">${fmt(r.started_at || r.created_at)}<br>${dur(d.elapsed_ms)}</div></div>
+            <div class="ev-kpi"><div class="k">예상 남은 시간</div><div class="v" style="font-size:13px">${((ms) => (ms ? `약 ${dur(ms)}` : live ? (q && q.pause ? '일시정지 예정' : '계산 중') : '-'))(q ? q.remain_ms : pg.eta ? pg.eta - Date.now() : null)}</div><div class="n">${(q ? q.remain_ms : pg.eta) ? `${fmt(q ? Date.now() + q.remain_ms : pg.eta)} 완료 예상 · 최근 처리량 기준` : ''}</div></div>
+            <div class="ev-kpi"><div class="k">${r.mode === 'regrade' ? '저장 응답' : '실제 응답'}</div><div class="v">${pg.ok}</div></div>
+            <div class="ev-kpi"><div class="k">대상 오류 · 결과 불명</div><div class="v">${pg.errors} · ${pg.unknown}</div></div>
+            <div class="ev-kpi"><div class="k">미실행 시도</div><div class="v">${pg.not_started}${pg.late ? ` <span class="small">(+늦은 응답 ${pg.late})</span>` : ''}</div></div>
+            <div class="ev-kpi"><div class="k">판정 완료 · 남음</div><div class="v">${st.total.judged} · ${st.total.pending}</div><div class="n">예정 ${st.total.planned} · 미실행 ${st.total.not_run}</div></div>
+            ${q && q.basis === 'calls' ? `${d.multi ? `<div class="ev-kpi"><div class="k">${term('none', '집계 판정 불가')}</div><div class="v">${((n) => (new Set(n).size === 1 ? n[0] : n.join(' · ')))(MM.map(([k]) => d.multi.methods[k].none))}</div><div class="n">집계 방식별 결과 표의 판정 불가</div></div>` : ''}<div class="ev-kpi"><div class="k">${term('none_model', d.multi ? '모델별 판정 불가 합' : '판정 불가')}</div><div class="v">${q.error + q.none}</div><div class="n">채점 오류 ${q.error} · 거절·출력 상한·모델이 판정 불가로 답함 ${q.none}</div></div>
+            <div class="ev-kpi"><div class="k">${term('retry', '채점 호출 재시도')}</div><div class="v">${q.retries}</div><div class="n">${Object.entries(q.retry_kinds || {}).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${esc(k)} ${n}`).join(' · ') || '없음'}</div></div>` : ''}
+          </div>
           ${d.reopen && d.reopen.resumes.length ? `<details class="small" style="margin-top:6px"><summary>이어서 실행 기록 ${d.reopen.resumes.length}건 <span class="muted">(통계·내보내기는 실행 하나로 계산)</span></summary>${d.reopen.resumes.map(resumeLine).join('')}</details>` : ''}
           ${d.reopen && d.reopen.scope ? `<div class="small muted" style="margin-top:4px">실행 범위: ${esc(d.reopen.scope.text || '')}</div>` : ''}
           ${r.stop ? `<div class="ev-warn">중지: ${esc(r.stop.reason)} (${r.stop.kind === 'limit' ? '한도 자동 중지' : r.stop.kind === 'system' ? '시스템' : r.stop.kind === 'operator' ? '운영팀 조치' : `요청 ${esc(r.stop.by || '')}`}, ${fmt(r.stop.requested_at)})${r.stop.accepted_at ? ` · 새 배정 차단 ${fmt(r.stop.accepted_at)}` : ''}</div>` : ''}
@@ -942,8 +1135,8 @@
         </div>
         ${ag ? aggregateCard(ag) : ''}
         ${finalCard(d)}
-        ${councilCard(d)}${officialCard(d)}
-        ${d.map_stats ? `<div class="ev-card" data-mapcard><div class="ev-head"><h3 style="margin:0">${d.map_stats.majors && d.map_stats.majors.length ? '평가부문·평가영역별 결과' : '평가영역별 결과'}</h3><span class="muted small">판정 단위(문항 × 평가기준) · ${v.view === 'reviewed' ? '검토 반영 기준' : '자동 판정 기준'}${d.map_stats.standard ? ' · 공통 표준 평가영역' : d.map_stats.saved ? '' : ' · 태그에서 추정한 평가영역'}</span><span class="sp"></span>
+        ${addCard(d)}${judgeCard(d)}${officialCard(d)}
+        ${d.multi ? `<div data-multi>${multiHtml()}</div>` : `${d.map_stats ? `<div class="ev-card" data-mapcard><div class="ev-head"><h3 style="margin:0">${d.map_stats.majors && d.map_stats.majors.length ? '평가부문·평가영역별 결과' : '평가영역별 결과'}</h3><span class="muted small">판정 단위(문항 × 평가기준) · ${v.view === 'reviewed' ? '검토 반영 기준' : '자동 판정 기준'}${d.map_stats.standard ? ' · 공통 표준 평가영역' : d.map_stats.saved ? '' : ' · 태그에서 추정한 평가영역'}</span><span class="sp"></span>
             ${d.map_stats.split_tag ? `<label class="small ev-row" style="gap:4px"><input type="checkbox" data-msplit ${v.mapSplit ? 'checked' : ''}> ${esc(d.map_stats.split_tag)}별 분리</label>` : ''}
             <button class="sm ghost" data-mopen>${Object.keys(v.mapOpen || {}).length ? '평가기준 모두 접기' : '평가기준 모두 펼치기'}</button>${perm('write') ? '<button class="sm" data-medit>평가맵 편집</button>' : ''}</div>
           ${partNote}${mapTable(d.map_stats, v)}
@@ -953,7 +1146,8 @@
           ${partNote}<div class="ev-tablewrap"><table><thead><tr><th>기준</th><th class="num">예정</th><th class="num">통과</th><th class="num">실패</th><th class="num">통과율</th><th class="num">유효 비율</th><th class="num">검토 필요</th><th class="num">판정 불가</th><th class="num">오류</th><th class="num">미실행</th></tr></thead>
           <tbody>${d.criteria.map((c) => { const s = st.per_criterion[c.key] || {}; return `<tr><td>${clabel(...ckey(c.key), c.name)}<div class="muted small">${METHOD[c.method] || ''}</div></td><td class="num">${s.planned || 0}</td><td class="num">${s.pass || 0}</td><td class="num">${s.fail || 0}</td><td class="num"><b>${pct(s.pass_rate)}</b></td><td class="num">${pct(s.valid_ratio)}</td><td class="num">${s.review_required || 0}</td><td class="num">${s.not_evaluable || 0}</td><td class="num">${s.error || 0}</td><td class="num">${s.not_run || 0}</td></tr>`; }).join('')}
           <tr><td><b>전체</b></td><td class="num">${st.total.planned}</td><td class="num">${st.total.pass}</td><td class="num">${st.total.fail}</td><td class="num"><b>${pct(st.total.pass_rate)}</b></td><td class="num">${pct(st.total.valid_ratio)}</td><td class="num">${st.total.review_required}</td><td class="num">${st.total.not_evaluable}</td><td class="num">${st.total.error}</td><td class="num">${st.total.not_run}</td></tr></tbody></table></div>
-          <p class="muted">통과율 = 통과 ÷ (통과 + 실패) · 검토 필요·판정 불가·오류·미실행은 분모에서 제외, 옆 칸에 별도 집계 · 분모가 0이면 '산출 불가'</p></div>`;
+          <p class="muted">통과율 = 통과 ÷ (통과 + 실패) · 검토 필요·판정 불가·오류·미실행은 분모에서 제외, 옆 칸에 별도 집계 · 분모가 0이면 '산출 불가'</p></div>`}`;
+      termTip.keep(top, () => { top.innerHTML = html; return top; });
       top.querySelector('[data-back]').onclick = () => { S.view.history = {}; renderHistory(); };
       const me = top.querySelector('[data-medit]'); if (me) me.onclick = () => mapEditor(() => { lastSig = ''; drawTop(); });
       const msp = top.querySelector('[data-msplit]'); if (msp) msp.onchange = () => { v.mapSplit = msp.checked; drawTop(); };
@@ -963,17 +1157,22 @@
       if (v.filter.area) top.querySelectorAll('[data-marea]').forEach((y) => y.classList.toggle('on', y.dataset.marea === v.filter.area));
       top.querySelectorAll('[data-mcrit]').forEach((x) => { x.classList.toggle('on', v.filter.criterion === x.dataset.mcrit); x.onclick = () => { v.filter.criterion = v.filter.criterion === x.dataset.mcrit ? '' : x.dataset.mcrit; v.filter.area = ''; drawList(true); top.querySelectorAll('[data-marea]').forEach((y) => y.classList.remove('on')); top.querySelectorAll('[data-mcrit]').forEach((y) => y.classList.toggle('on', y.dataset.mcrit === v.filter.criterion)); listEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
       top.querySelectorAll('[data-view]').forEach((x) => x.onclick = () => { v.view = x.dataset.view; drawTop(); drawList(true); if (v.sample) drawSample(); });
+      bindMulti(top.querySelector('[data-multi]'));
       const sp = top.querySelector('[data-stop]'); if (sp) sp.onclick = async () => { if (!confirm('실행 중지 확인 · 새 요청 배정 즉시 차단, 진행 중 요청에는 취소 전송')) return; try { await api('POST', P(`/runs/${id}/stop`), { reason: '사용자 중지' }); drawTop(); } catch (e) { toast(e.message, true); } };
       const rr = top.querySelector('[data-rerun]'); if (rr) rr.onclick = async () => { try { const x = await api('POST', P(`/runs/${id}/rerun`), {}); S.view.history = { run: x.run.id }; toast('같은 조건으로 재실행 시작'); renderHistory(); } catch (e) { modal(errBox(e) + '<div class="ev-row end"><button data-close>닫기</button></div>'); } };
       const rsm = top.querySelector('[data-resume]'); if (rsm) rsm.onclick = () => reopenDialog(id, 'resume', () => { lastSig = ''; drawTop(); });
       const rjd = top.querySelector('[data-rejudge]'); if (rjd) rjd.onclick = () => reopenDialog(id, 'rejudge', () => { lastSig = ''; drawTop(); });
+      const aj = (q, f) => { const x = top.querySelector(q); if (x) x.onclick = f; };
+      aj('[data-addj]', () => addJudgeDialog(id, d, renderHistory)); aj('[data-addresume]', () => addResumeDialog(id, renderHistory));
+      aj('[data-addstop]', async () => { try { await api('POST', P(`/runs/${id}/judges/stop`), {}); drawTop(); } catch (e) { toast(e.message, true); } });
+      aj('[data-addcancel]', () => { const o = top.querySelector('[data-addout]'); o.innerHTML = '<div class="ev-warn" style="margin-top:8px">추가 취소 시 지금까지 받은 추가 모델의 판정은 결과에 미포함 · 기존 채점 모델의 결과는 그대로<div class="ev-row" style="margin-top:6px"><button class="sm" data-no>닫기</button><button class="sm danger" data-yes>추가 취소 확인</button></div></div>'; o.querySelector('[data-no]').onclick = () => { o.innerHTML = ''; }; o.querySelector('[data-yes]').onclick = async () => { try { await api('POST', P(`/runs/${id}/judges/cancel`), {}); toast('채점 모델 추가 취소됨'); renderHistory(); } catch (e) { o.innerHTML = errBox(e); } }; });
       const rg = top.querySelector('[data-regrade]'); if (rg) rg.onclick = () => { S.view.run = { step: 2, mode: 'regrade', source: id, jc: 4, repeats: 1, tc: 2 }; go('run', true); };
-      const ex = top.querySelector('[data-export]'); if (ex) ex.onclick = () => exportDialog([id], v.view);
+      const ex = top.querySelector('[data-export]'); if (ex) ex.onclick = () => exportDialog([id], v.view, d.multi ? d.judge_models : null);
       const fh = top.querySelector('[data-finhuman]'); if (fh) fh.onclick = () => { v.filter = { verdict: 'human' }; drawList(true); listEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
       const fo = () => top.querySelector('[data-finout]');
       const fn = top.querySelector('[data-fin]'); if (fn) fn.onclick = () => {
         const fc = d.final_check;
-        fo().innerHTML = `<div class="ev-note" style="margin-top:8px">통과 <b>${fc.pass}</b> · 실패 <b>${fc.fail}</b>로 확정 · 확정 후 검토 추가 불가, 관리자가 사유를 입력해 해제할 때까지 결과 고정<div class="ev-row" style="margin-top:6px"><input data-finnote placeholder="메모(선택)" style="flex:1"><button class="sm" data-finno>취소</button><button class="sm pri" data-finok>확정</button></div></div>`;
+        fo().innerHTML = `<div class="ev-note" style="margin-top:8px">${fc.multi ? `모델별 판정 <b>${fc.votes}</b>건의 기록 확정${fc.human_left ? ` · 사람 판정 필요 ${fc.human_left}건은 그대로 남음` : ''}` : `통과 <b>${fc.pass}</b> · 실패 <b>${fc.fail}</b>로 확정`} · 확정 후 검토 추가 불가, 관리자가 사유를 입력해 해제할 때까지 결과 고정<div class="ev-row" style="margin-top:6px"><input data-finnote placeholder="메모(선택)" style="flex:1"><button class="sm" data-finno>취소</button><button class="sm pri" data-finok>확정</button></div></div>`;
         fo().querySelector('[data-finno]').onclick = () => { fo().innerHTML = ''; };
         fo().querySelector('[data-finok]').onclick = async () => { try { await api('POST', P(`/runs/${id}/finalize`), { note: fo().querySelector('[data-finnote]').value }); toast('결과 확정 완료'); lastSig = ''; await drawTop(); drawList(true); if (v.sample) drawSample(); } catch (e) { fo().innerHTML = errBox(e); } };
       };
@@ -982,34 +1181,26 @@
         fo().querySelector('[data-unno]').onclick = () => { fo().innerHTML = ''; };
         fo().querySelector('[data-unok]').onclick = async () => { try { await api('POST', P(`/runs/${id}/unfinalize`), { reason: fo().querySelector('[data-unreason]').value }); toast('확정 해제 완료'); lastSig = ''; await drawTop(); drawList(true); if (v.sample) drawSample(); } catch (e) { fo().innerHTML = errBox(e); } };
       };
-      // 다중 채점: 규칙 바꿔 다시 계산(미리 보기) → [이 규칙으로 확정](새 집계 기록, 이전 기록은 남김) — 저장된 모델별 표만 쓰고 아무것도 다시 부르지 않음
-      const rt = top.querySelector('[data-rtprev]'); if (rt) rt.onclick = async () => {
-        const rule = top.querySelector('[data-rtrule]').value, out = top.querySelector('[data-rtout]');
-        try { const x = await api('POST', P(`/runs/${id}/retally`), { rule }); const cnt = (o) => Object.entries(o).map(([k, n]) => `${VK[k] || k} ${n}`).join(' · ') || '-';
-          out.innerHTML = `<div class="ev-note">${esc(x.rule.label)}로 다시 계산: 모델별 표가 있는 판정 ${x.judgments_with_votes}건 중 <b>${x.changed}건</b> 변경<div class="small">지금 ${cnt(x.before)} → ${cnt(x.after)}</div>${x.changes.slice(0, 8).map((c) => `<div class="small mono">${esc(c.sample_id)} · ${esc(c.criterion_key)}: ${VK[c.from] || c.from} → ${VK[c.to] || c.to}</div>`).join('')}${(x.changed || x.rule.kind !== d.council.rule.kind) && perm('run') ? `<div class="ev-row" style="margin-top:6px"><button class="sm pri" data-rtok>이 규칙으로 확정</button><span class="muted small">새 집계 기록 추가 · 통계는 이 규칙으로 집계(이전 기록 유지)</span></div>` : ''}</div>`;
-          const ok = out.querySelector('[data-rtok]'); if (ok) ok.onclick = async () => { try { const y = await api('POST', P(`/runs/${id}/retally`), { rule, confirm: true }); toast(`${y.rule.label}로 확정 완료(집계 기록 #${y.seq})`); lastSig = ''; drawTop(); if (v.sample) drawSample(); } catch (e) { toast(e.message, true); } };
-        } catch (e) { out.innerHTML = errBox(e); }
-      };
-      const sig = JSON.stringify([r.status, pg.terminal, st.total.judged, d.reviews_count, r.final && r.final.at, d.council && d.council.tally && d.council.tally.seq]);
+      const sig = JSON.stringify([r.status, pg.terminal, st.total.judged, d.reviews_count, r.final && r.final.at, d.council && d.council.tally && d.council.tally.seq, (d.judge_models || []).length]);
       if (sig !== lastSig) { lastSig = sig; drawList(); }
-      return live;
+      return live || !!(d.judge_add && ADD_ON(d.judge_add));
     }
     async function drawList(reset) {
       if (reset) v.page = 1;
       const f = v.filter, q = new URLSearchParams({ view: v.view, page: v.page, ...Object.fromEntries(Object.entries(f).filter(([, x]) => x)) });
       const scroll = listEl.querySelector('.ev-list') ? listEl.querySelector('.ev-list').scrollTop : 0;
       const d = await api('GET', P(`/runs/${id}/results?${q}`));
-      const det = await api('GET', P(`/runs/${id}`));
+      const det = lastD || await api('GET', P(`/runs/${id}`));   // 위에서 방금 받은 실행 상세를 다시 쓴다(갱신 때 요청 하나 줄임, 2026-12-08)
       listEl.innerHTML = `<div class="ev-card tight">
         <div class="ev-row" style="margin-bottom:6px"><input data-f="q" placeholder="문항 ID 검색" value="${esc(f.q || '')}" style="flex:1;min-width:120px">
-          <select data-f="verdict" style="width:auto"><option value="">전체 판정</option>${[['pass', '통과'], ['fail', '실패'], ['human', '사람 판정 필요']].map(([k, l]) => `<option value="${k}" ${f.verdict === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+          <select data-f="verdict" style="width:auto"><option value="">전체 판정</option>${(v.multi ? [['split', '모델 판정 갈림'], ['human', '사람 판정 필요']] : [['pass', '통과'], ['fail', '실패'], ['human', '사람 판정 필요']]).map(([k, l]) => `<option value="${k}" ${f.verdict === k ? 'selected' : ''}>${l}</option>`).join('')}${v.multi ? [...MM, ...(d.judges || []).map((x, i) => [`model:${x.id}`, `모델 ${i + 1} ${x.name}`])].map(([k, l]) => `<optgroup label="${esc(l)}">${[['fail', '실패'], ['pass', '통과'], ['review_required', '검토 필요'], ['not_evaluable', '판정 불가'], ...(k === 'majority' ? [['tie', '동률']] : [])].map(([w, t]) => `<option value="${esc(`${k}=${w}`)}" ${f.verdict === `${k}=${w}` ? 'selected' : ''}>${esc(l)}: ${t}</option>`).join('')}</optgroup>`).join('') : ''}</select></div>
         <div class="ev-row" style="margin-bottom:6px"><select data-f="criterion" style="flex:1;min-width:120px"><option value="">전체 평가기준</option>${det.criteria.map((c) => `<option value="${esc(c.key)}" ${f.criterion === c.key ? 'selected' : ''}>${esc(ctext(...ckey(c.key), c.name))}</option>`).join('')}</select>
-          ${v.final ? '' : `<select data-f="review" style="width:auto"><option value="">전체 검토</option><option value="unreviewed" ${f.review === 'unreviewed' ? 'selected' : ''}>미검토</option><option value="reviewed" ${f.review === 'reviewed' ? 'selected' : ''}>검토함</option></select>`}
+          ${v.final && !v.multi ? '' : `<select data-f="review" style="width:auto"><option value="">전체 검토</option><option value="unreviewed" ${f.review === 'unreviewed' ? 'selected' : ''}>미검토</option><option value="reviewed" ${f.review === 'reviewed' ? 'selected' : ''}>검토함</option></select>`}
           <span class="muted">${d.total}개</span></div>
         ${f.area ? `<div class="ev-row" style="margin-bottom:6px"><span class="ev-chip">평가영역: ${esc(((d.areas || []).find((a) => a.code === f.area) || {}).name || (f.area === '_outside' ? '평가맵 밖' : f.area))}</span><button class="sm ghost" data-farea>× 해제</button></div>` : ''}
         <div class="ev-list" style="max-height:70vh;overflow:auto">${d.items.map((x) => `<div class="ev-item ${v.sample === x.sample_id ? 'on' : ''}" data-s="${esc(x.sample_id)}"><div class="main"><div class="t">${esc(x.sample_id)}${x.type || x.area ? ` <span class="ev-chip" title="${esc(x.type || x.area)}">${esc(((d.areas || []).find((a) => a.code === x.area) || {}).name || x.type || x.area)}</span>` : ''}</div><div class="s">${esc(x.input_preview)}</div>
-          <div class="small">${Object.entries(x.verdicts).map(([k, vs]) => `<span class="ev-chip" title="${esc(k)}">${esc(cname(...ckey(k)))}: ${vs.map((y) => VK[y] || '진행 중').join('/')}${x.human && x.human[k] ? ` → <b>${x.human[k].map((y) => (y === 'hold' ? '검토 보류' : `사람 ${VK[y]}`)).join('/')}</b>` : ''}${x.tallies && x.tallies[k] ? ` <span class="muted">(${x.tallies[k].map((t) => `실패 ${t.fail}/${t.n}`).join(', ')})</span>` : ''}</span>`).join('')}</div></div>
-          <div class="side">${x.fail_now ? badgeT('fail_found', '실패', '이 문항의 평가기준 중 하나라도 실패(사람 판정 반영) · 다른 기준 통과 지정에도 실패 유지') : ''}${x.human_left ? badgeT('warn', `사람 판정 필요 ${x.human_left}`, '검토 필요·판정 불가·검토 보류 상태로 사람의 통과·실패 지정이 필요한 평가기준 수') : ''}${!x.fail_now && !x.human_left ? badgeT('all_pass', '통과', '모든 평가기준이 통과(사람 판정 반영)') : ''}${x.reviewed ? (x.human_left ? badgeT('info', '검토 중', '검토 기록 있음 · 미판정 평가기준 있음') : badgeT('info', '검토함', '검토 기록 있음 · 미판정 기준 없음')) : ''}</div></div>`).join('') || '<div class="ev-empty">조건에 맞는 샘플 없음</div>'}</div>
+          <div class="small">${x.multi ? Object.entries(x.multi.crit).map(([k, ys]) => `<span class="ev-chip" title="${esc(k)}">${esc(cname(...ckey(k)))}: ${ys.map((y) => (y.fixed ? `${VK[y.fixed] || '진행 중'}(규칙)`.replace(/^(미실행|진행 중)\(규칙\)$/, '$1') : [['fail', '실패'], ['pass', '통과'], ['review', '검토 필요'], ['none', '판정 불가']].filter(([c]) => y.counts[c]).map(([c, l]) => `${l} ${y.counts[c]}`).join(' · '))).join(' / ')}${x.human && x.human[k] ? ` → <b>${x.human[k].map((y) => (y === 'hold' ? '검토 보류' : `사람 ${VK[y]}`)).join('/')}</b>` : ''}</span>`).join('') : Object.entries(x.verdicts).map(([k, vs]) => `<span class="ev-chip" title="${esc(k)}">${esc(cname(...ckey(k)))}: ${vs.map((y) => VK[y] || '진행 중').join('/')}${x.human && x.human[k] ? ` → <b>${x.human[k].map((y) => (y === 'hold' ? '검토 보류' : `사람 ${VK[y]}`)).join('/')}</b>` : ''}${x.tallies && x.tallies[k] ? ` <span class="muted">(${x.tallies[k].map((t) => `실패 ${t.fail}/${t.n}`).join(', ')})</span>` : ''}</span>`).join('')}</div></div>
+          <div class="side">${x.multi ? `<div class="ev-mitem">${MM.map(([k, l]) => `<div><span class="muted">${term(k, l)}</span> <span title="문항 단위 — 문항의 판정 중 하나라도 실패면 실패">${vmini(x.multi.item[k])}</span></div>`).join('')}</div>${x.multi.split ? badgeT('info', '갈림', '채점 모델의 판정이 갈린 평가기준 있음') : ''}${x.human_left ? badgeT('warn', `사람 판정 필요 ${x.human_left}`, '모델 판정이 갈렸거나, 검토 필요를 낸 모델이 있거나, 판정 불가인 평가기준 수') : ''}${x.reviewed ? badgeT('info', '검토함', '검토 기록 있음') : ''}` : `${x.fail_now ? badgeT('fail_found', '실패', '이 문항의 평가기준 중 하나라도 실패(사람 판정 반영) · 다른 기준 통과 지정에도 실패 유지') : ''}${x.human_left ? badgeT('warn', `사람 판정 필요 ${x.human_left}`, '검토 필요·판정 불가·검토 보류 상태로 사람의 통과·실패 지정이 필요한 평가기준 수') : ''}${!x.fail_now && !x.human_left ? badgeT('all_pass', '통과', '모든 평가기준이 통과(사람 판정 반영)') : ''}${x.reviewed ? (x.human_left ? badgeT('info', '검토 중', '검토 기록 있음 · 미판정 평가기준 있음') : badgeT('info', '검토함', '검토 기록 있음 · 미판정 기준 없음')) : ''}`}</div></div>`).join('') || '<div class="ev-empty">조건에 맞는 샘플 없음</div>'}</div>
         ${d.total > d.size ? `<div class="ev-pager"><button class="sm" data-pg="-1" ${d.page <= 1 ? 'disabled' : ''}>이전</button><span class="muted">${d.page} / ${Math.ceil(d.total / d.size)}</span><button class="sm" data-pg="1" ${d.page * d.size >= d.total ? 'disabled' : ''}>다음</button></div>` : ''}</div>`;
       const lst = listEl.querySelector('.ev-list'); if (lst && !reset) lst.scrollTop = scroll;
       listEl.querySelectorAll('[data-f]').forEach((x) => { const h = () => { v.filter[x.dataset.f] = x.value; drawList(true); }; if (x.tagName === 'INPUT') x.oninput = debounce(h, 300); else x.onchange = h; });
@@ -1082,6 +1273,12 @@
       const c = j.council; if (!c) return '';
       const VOTE = { fail: '실패', pass: '통과', review: '보류', abstain: '기권' }, VB = { fail: 'fail', pass: 'pass', review: 'review_required', abstain: 'not_run' };
       const hum = (j.reviews || []).filter((x) => x.action === 'correct' && x.verdict).slice(-1)[0];
+      if (j.multi) { const m = j.multi, VT = { fail: '실패', pass: '통과', review: '검토 필요', abstain: '판정 불가' }, no = new Map(m.judges.map((x, i) => [x.id, i + 1])), vs = [...j.votes].sort((x, y) => (x.part || '').localeCompare(y.part || '') || no.get(x.judge_id) - no.get(y.judge_id));
+        return `<div class="ev-mjd">${MM.map(([k, l]) => `<div><span class="muted small">${term(k, l)}</span>${vmini(m.methods[k])}</div>`).join('')}<div><span class="muted small">모델 판정</span><b>${m.split ? `갈림 ${esc(m.pattern)}` : '갈리지 않음'}</b></div></div>
+          ${m.need ? `<div class="small muted">사람 판정 필요: ${m.why.map(esc).join(' · ')}</div>` : ''}
+          <div class="ev-tablewrap"><table class="ev-votes"><thead><tr><th>채점 모델</th><th>판정</th><th>사유</th><th></th></tr></thead><tbody>${vs.map((v) => `<tr><td><span class="ev-mno">모델 ${no.get(v.judge_id) || '-'}</span><div class="small">${esc(v.model || v.judge_name)}</div>${v.call ? `<details class="small" ${v.call.model_mismatch ? 'open' : ''}><summary>실제 모델·적용 설정</summary>${callHtml(v.call)}</details>` : ''}</td><td>${v.part ? `<span class="mono small">${esc(v.part)}</span> ` : ''}${vmini({ review: 'review_required', abstain: 'not_evaluable' }[v.vote] || v.vote)}</td><td class="small">${esc(v.vote === 'abstain' ? (v.abstain_reason || v.reason || '') : (v.reason || ''))}${(v.evidence || []).length ? `<div class="muted">${v.evidence.slice(0, 2).map((e) => esc(e.quote ? `“${e.quote}”` : `${e.path}=${JSON.stringify(e.value)}`)).join(' ')}</div>` : ''}</td><td class="num small muted">${v.ms != null ? `${(v.ms / 1000).toFixed(1)}초` : ''}${v.input_tokens != null ? `<div>입력 ${num(v.input_tokens)} · 출력 ${num(v.output_tokens)}</div>` : ''}${v.tries ? `<div>재시도 ${v.tries}회</div>` : ''}</td></tr>`).join('')}</tbody></table></div>
+          ${(j.replaced_votes || []).length ? `<div class="muted small">재요청 전 판정: ${j.replaced_votes.map((v) => `${esc(v.judge_name)} ${VT[v.vote] || v.vote}${v.abstain_reason ? `(${esc(v.abstain_reason)})` : ''} · ${fmt(v.created_at)}`).join(' / ')}</div>` : ''}
+          ${j.recorded ? `<details class="small"><summary>실행 당시 기록 <span class="muted">지금 결과에는 쓰지 않음</span></summary><div>당시 규칙 ${esc(j.recorded.rule)} · 당시 최종 판정 ${esc(VK[j.recorded.verdict] || j.recorded.verdict)}</div><div class="muted">${esc(j.recorded.reason || '')}</div></details>` : ''}`; }
       const humNote = hum && ['review_required', 'not_evaluable'].includes(j.verdict) ? `<div class="ev-note small">사람 판정 <b>${VK[hum.verdict]}</b> · ${esc(hum.by)} · ${fmt(hum.at)} · ${esc(hum.reason || '')} <span class="muted">(자동 최종 판정 ${VK[j.verdict]}·모델별 표 유지)</span></div>`
         : hum ? `<div class="ev-note small">사람 판정 <b>${VK[hum.verdict]}</b> 유지 · ${esc(hum.by)} · ${fmt(hum.at)} · ${esc(hum.reason || '')} <span class="muted">(지금 자동 최종 판정은 ${VK[j.verdict]})</span></div>` : '';
       if (c.legacy && !j.votes.length) return humNote;   // 지난 실행·규칙 기준: 모델 1개, 하나라도 실패로 봄(따로 보일 것 없음)
@@ -1108,29 +1305,30 @@
       const evs = failVotes.length ? failVotes.flatMap((v) => v.evidence || []) : (j.verdict === 'fail' ? (j.evidence || []) : []);
       const cited = new Set(evs.filter((e) => e.prompt_id).map((e) => `${e.prompt_id}#${e.rep != null ? e.rep : '*'}`));
       const isCited = (a) => cited.has(tag(a)) || cited.has(`${a.prompt_id || 'p1'}#*`);
-      const errs = d.attempts.filter((a) => a.state !== 'responded' && !used.includes(a));
+      const errs = d.attempts.filter((a) => a.state !== 'responded' && !used.includes(a)), failed = j.multi ? failVotes.length > 0 : j.verdict === 'fail';   // 다중 채점은 실패를 낸 모델이 하나라도 있을 때
       const mark = (a) => {
         if (each && parts.has(tag(a))) { const v = parts.get(tag(a)); return v === 'fail' ? badge('fail', '실패') : v === 'pass' ? badge('ok', '문제 없음') : badge('warn', VK[v] || v); }
-        if (j.verdict === 'fail' && isCited(a)) return badge('fail', '실패 원인');
-        if (j.verdict === 'fail' && !cited.size) return badge('', '근거 인용 없음');
+        if (failed && isCited(a)) return badge('fail', j.multi ? '실패 근거로 인용' : '실패 원인');
+        if (failed && !cited.size) return badge('', '근거 인용 없음');
         return badge('ok', '문제 없음');
       };
       return `<div class="ev-note small" style="margin:6px 0"><b>응답 ${used.length}개를 ${each ? '하나씩' : '함께'} 채점함</b>: ${used.map((a) => esc(name(a))).join(' · ')}
         <div class="ev-row" style="margin-top:4px;gap:6px;flex-wrap:wrap">${used.map((a) => `<span class="ev-chip" title="${esc(tag(a))}">${esc(name(a))} ${mark(a)}</span>`).join('')}${errs.map((a) => `<span class="ev-chip" title="${esc(tag(a))}">${esc(name(a))} ${badge('warn', '응답 없음(채점 제외)')}</span>`).join('')}</div>
-        ${!each && j.verdict === 'fail' ? '<div class="muted" style="margin-top:2px">실패 원인 = 실패 표를 낸 채점 모델이 근거로 인용한 응답 · 표시 없는 응답도 전부 함께 채점</div>' : ''}</div>`;
+        ${!each && failed ? '<div class="muted" style="margin-top:2px">실패 원인 = 실패 판정을 낸 채점 모델이 근거로 인용한 응답 · 표시 없는 응답도 전부 함께 채점</div>' : ''}</div>`;
     }
     // 검토 버튼(2026-12-04 지시 — 헷갈리는 것 정리): 버튼 하나 = 검토 하나(완료), 결과는 마지막 검토.
     //   자동 판정이 통과·실패가 아니면 [통과로 판정][실패로 판정](사유 선택)·[채점 모델 원래 판정 채택]·[검토 보류] — '확인'은 없음
     //   통과·실패면 [자동 판정(x) 맞음][반대로 정정](사유 필수)·[검토 보류]. 사람이 이미 정했으면 결과만 보이고 [다시 정하기]
+    const autoOf = (j) => (j.multi ? j.multi.same || 'multi' : j.verdict);   // 다중 채점은 세 집계 방식이 같은 통과·실패일 때만 '맞음' 확인 가능
     function reviewBox(j) {
-      const last = j.reviews[j.reviews.length - 1], auto = j.verdict, open = !['pass', 'fail'].includes(auto);
+      const last = j.reviews[j.reviews.length - 1], auto = autoOf(j), open = !['pass', 'fail'].includes(auto);
       const mv = j.meta && j.meta.unverified > 0 && ['pass', 'fail'].includes(j.meta.model_verdict) ? j.meta.model_verdict : null;
-      const decided = last && last.action === 'correct' && last.verdict, held = last && last.action === 'hold';
+      const decided = last && last.action === 'correct' && last.verdict, held = last && last.action === 'hold', kept = last && last.action === 'confirm' && last.kept;
       const B = (act, v, label, tone, dr) => `<button class="sm ${tone || ''}" data-act="${act}"${v ? ` data-v="${v}"` : ''}${dr ? ` data-dr="${esc(dr)}"` : ''}>${esc(label)}</button>`;
       const btns = open
         ? [mv ? B('correct', mv, `채점 모델 원래 판정(${VK[mv]}) 채택`, 'pri', `근거 대조로 보류된 채점 모델 원래 판정(${VK[mv]}) 채택`) : '', B('correct', 'pass', '통과로 판정'), B('correct', 'fail', '실패로 판정'), B('hold', '', '검토 보류')]
-        : [B('confirm', '', decided || held ? `정정 취소(자동 판정 ${VK[auto]}로)` : `자동 판정(${VK[auto]}) 맞음`), B('correct', auto === 'pass' ? 'fail' : 'pass', `${auto === 'pass' ? '실패' : '통과'}로 정정`), B('hold', '', '검토 보류')];
-      const now = decided ? `사람 판정 <b>${esc(VK[last.verdict])}</b>${last.reason ? ` · ${esc(last.reason)}` : ''}` : held ? `검토 보류 · ${esc(last.reason || '')} — 아직 판정 안 됨` : last && last.action === 'confirm' && !open ? `자동 판정 <b>${esc(VK[auto])}</b> 맞음으로 확인함` : open ? '<b>아직 판정 안 됨</b> — 통과·실패 지정 필요' : '아직 검토 안 함';
+        : [B('confirm', '', decided || held ? `정정 취소(자동 판정 ${VK[auto]}로)` : `${j.multi ? '모델 판정' : '자동 판정'}(${VK[auto]}) 맞음`), B('correct', auto === 'pass' ? 'fail' : 'pass', `${auto === 'pass' ? '실패' : '통과'}로 정정`), B('hold', '', '검토 보류')];
+      const now = kept ? `자동 판정 <b>${esc(VK[kept])}</b> 맞음으로 확인함 · 채점 모델 추가 전 확인 유지` : decided ? `사람 판정 <b>${esc(VK[last.verdict])}</b>${last.reason ? ` · ${esc(last.reason)}` : ''}` : held ? `검토 보류 · ${esc(last.reason || '')} — 아직 판정 안 됨` : last && last.action === 'confirm' && !open ? `자동 판정 <b>${esc(VK[auto])}</b> 맞음으로 확인함` : open ? '<b>아직 판정 안 됨</b> — 통과·실패 지정 필요' : '아직 검토 안 함';
       const ctl = `<div class="ev-row" data-ctl style="margin-top:4px;flex-wrap:wrap;gap:6px${decided || held ? ';display:none' : ''}"><input data-reason placeholder="${open ? '사유(선택 · 검토 보류는 필수)' : '사유(정정·검토 보류는 필수)'}" style="flex:1;min-width:160px">${btns.join('')}</div>`;
       return `<div data-review="${esc(j.id)}" data-open="${open ? 1 : ''}" style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--ev-line, rgba(128,128,128,.25))">
         <div class="small">검토 결과: ${now}${decided || held ? ' <button class="sm ghost" data-redo>다시 지정</button>' : ''}</div>${ctl}
@@ -1150,7 +1348,7 @@
       });
     }
     function judgmentsHtml(list, crit, canRev, bundleD) {
-      return list.map((j) => { const c = crit(j.criterion_key); const last = j.reviews[j.reviews.length - 1]; return `<div class="ev-jd"><div class="top">${vb(j.state === 'done' ? j.verdict : j.state === 'not_run' ? 'not_run' : null)}<b title="${esc(j.criterion_key)}">${esc(c.name || cname(...ckey(j.criterion_key)))}</b><span class="muted small">v${esc(ckey(j.criterion_key)[1])}</span>${j.meta && j.meta.original_verdict_label ? badge(ORIG_TONE[j.meta.original_verdict] || 'info', `원 판정: ${j.meta.original_verdict_label}`) : ''}${last ? badge(last.action === 'correct' ? (last.verdict === 'pass' ? 'ok' : last.verdict === 'fail' ? 'fail' : 'warn') : last.action === 'hold' ? 'warn' : 'info', REV_LABEL(last, j.verdict)) : ''}</div>
+      return list.map((j) => { const c = crit(j.criterion_key); const last = j.reviews[j.reviews.length - 1]; return `<div class="ev-jd"><div class="top">${j.multi ? badge(j.multi.split ? 'warn' : j.multi.same || 'review_required', j.multi.split ? `모델 판정 갈림 ${j.multi.pattern}` : j.multi.same ? `모델 판정 ${VK[j.multi.same]}` : `모델 판정 ${VK[j.multi.methods.any_fail]}`) : vb(j.state === 'done' ? j.verdict : j.state === 'not_run' ? 'not_run' : null)}<b title="${esc(j.criterion_key)}">${esc(c.name || cname(...ckey(j.criterion_key)))}</b><span class="muted small">v${esc(ckey(j.criterion_key)[1])}</span>${j.meta && j.meta.original_verdict_label ? badge(ORIG_TONE[j.meta.original_verdict] || 'info', `원 판정: ${j.meta.original_verdict_label}`) : ''}${last ? badge(last.action === 'correct' ? (last.verdict === 'pass' ? 'ok' : last.verdict === 'fail' ? 'fail' : 'warn') : last.action === 'hold' ? 'warn' : 'info', REV_LABEL(last, autoOf(j))) : ''}</div>
           ${j.meta && j.meta.judged_by ? `<div class="small muted">${esc(j.meta.judged_by)}${j.meta.attempt ? ` · 시도 ${esc(j.meta.attempt)}` : ''}${j.meta.source_report ? ` · 보고서 <span class="mono">${esc(j.meta.source_report)}</span>` : ''}</div>` : ''}
           ${bundleCoverHtml(j, bundleD)}
           <p>${esc(j.reason || '')}</p>
@@ -1163,43 +1361,47 @@
           ${j.meta ? checksHtml(j.meta.checks) : ''}
           ${(j.evidence || []).length ? `<ul class="ev-ev">${j.evidence.map((e) => `<li>${e.prompt_id ? `<span class="ev-chip">${esc(e.prompt_id)}#${esc(e.rep)}</span> ` : ''}${evText(e)}</li>`).join('')}</ul>` : ''}
           ${j.meta && j.meta.missing && j.meta.missing.length ? `<div class="small">누락된 기대 항목: ${j.meta.missing.map(esc).join(', ')}</div>` : ''}
-          ${(j.stages || []).some((s) => s.prompt_id || s.stage === 'part') ? `<div class="small" style="margin:4px 0">${j.stages.filter((s) => s.prompt_id || s.stage === 'part').map((s) => `<span class="ev-chip" title="${esc(s.reason || '')}">${esc(s.prompt_id || 'p1')}#${s.rep} ${VK[s.verdict] || s.verdict}</span>`).join('')}</div>` : (j.stages || []).length > 1 ? `<div class="small muted">단계: ${j.stages.map((s) => `${s.stage === 'rule' ? '규칙' : 'LLM'} ${VK[s.verdict] || s.verdict || '미결정'}`).join(' → ')}</div>` : ''}
+          ${(j.stages || []).some((s) => s.prompt_id || s.stage === 'part') ? `<div class="small" style="margin:4px 0">${j.stages.filter((s) => s.prompt_id || s.stage === 'part').map((s) => `<span class="ev-chip" title="${esc(s.reason || '')}">${esc(s.prompt_id || 'p1')}#${s.rep} ${VK[s.verdict] || s.verdict}</span>`).join('')}</div>` : (j.stages || []).length > 1 ? `<div class="small muted">단계: ${j.stages.map((s) => `${s.stage === 'rule' ? '규칙' : 'LLM'} ${j.multi && s.stage === 'council' ? '모델별 판정' : VK[s.verdict] || s.verdict || '미결정'}`).join(' → ')}</div>` : ''}
           ${j.meta && j.meta.judge ? `<div class="small muted">채점: ${esc(j.council && j.council.n > 1 ? `모델 ${j.council.n}개(다중 채점)` : (j.meta.judge.model || ''))} · <a href="#" data-instrview="${esc(j.meta.judge.instruction_version || '')}" data-instrrun="${esc(j.run_id)}" title="이 판정에 적용한 채점 지침 본문 보기">지침 ${j.bundle ? '다중 프롬프트 문항' : '일반 문항'} · ${esc(j.meta.judge.instruction_version || '')}</a>${j.meta.tries > 1 ? ` · 시도 ${j.meta.tries}회` : ''}</div>${callHtml(j.meta.judge.call)}` : ''}
           ${j.source_run_id ? `<div class="small muted">원 실행 ${esc(j.source_run_id)} · 원 응답 ${esc(j.source_response_id || '')}</div>` : ''}
           ${j.meta ? editorialHtml(j.meta.editorial) : ''}
-          ${j.reviews.length ? `<details><summary>검토 이력 ${j.reviews.length}건</summary>${j.reviews.map((x) => `<div class="small">#${x.seq} ${fmt(x.at)} ${esc(x.by)}: ${esc(REV_LABEL(x, j.verdict))} ${esc(x.reason || '')}</div>`).join('')}<div class="small muted">결과 = 마지막 검토 하나</div></details>` : ''}
+          ${j.reviews.length ? `<details><summary>검토 이력 ${j.reviews.length}건</summary>${j.reviews.map((x) => `<div class="small">#${x.seq} ${fmt(x.at)} ${esc(x.by)}: ${esc(REV_LABEL(x, autoOf(j)))} ${esc(x.reason || '')}</div>`).join('')}<div class="small muted">결과 = 마지막 검토 하나</div></details>` : ''}
           ${canRev && j.state === 'done' ? reviewBox(j) : ''}
         </div>`; }).join('') || '<div class="muted">판정 없음</div>';
     }
     const live = await drawTop();
     await drawList(); await drawSample();
-    if (live) S.timers.add(setInterval(async () => { try { const still = await drawTop(); if (!still) { clearTimers(); drawList(); if (v.sample) drawSample(); } } catch {} }, 2000));
+    if (live && S.section === 'history' && S.view.history === v && v.run === id) { clearTimers(); S.timers.add(setInterval(async () => { try { const still = await drawTop(); if (!still) { clearTimers(); drawList(); if (v.sample) drawSample(); } } catch {} }, 2000)); }
   }
-  function exportDialog(runIds, view) {
+  // judges: 다중 채점 실행이면 채점 모델 목록 — 집계 방식을 모두 넣거나 하나만 골라 내보냄(보고용)
+  function exportDialog(runIds, view, judges) {
     const m = modal(`<h3>보고서 내보내기</h3><p class="muted">PDF·XLSX·JSON 모두 같은 실행 스냅샷·검토 시점 사용</p>
       <label class="f">통계 관점</label><div class="ev-tabs"><button class="sm ${view !== 'reviewed' ? 'on' : ''}" data-v="auto">자동 판정 기준</button><button class="sm ${view === 'reviewed' ? 'on' : ''}" data-v="reviewed">검토 반영 기준</button></div>
+      ${judges ? `<label class="f">집계 방식</label><select data-xm><option value="all">모두 — 모델별 판정·사유와 세 집계 방식</option>${MM.map(([k, l]) => `<option value="${k}">${l} 결과만(보고용)</option>`).join('')}${judges.map((x) => `<option value="model:${esc(x.id)}">모델 ${x.no} ${esc(x.model || x.name)} 단독 결과만</option>`).join('')}</select><p class="muted small">어느 쪽이든 채점 모델 설정 표 포함</p>` : ''}
       <div class="ev-row" style="margin-top:12px"><button class="pri" data-fmt="pdf">PDF</button><button data-fmt="xlsx">XLSX</button><button data-fmt="json">JSON</button><span class="sp" style="flex:1"></span><button data-close>닫기</button></div><div data-out></div>`);
     let vw = view === 'reviewed' ? 'reviewed' : 'auto';
     m.el.querySelectorAll('[data-v]').forEach((x) => x.onclick = () => { vw = x.dataset.v; m.el.querySelectorAll('[data-v]').forEach((y) => y.classList.toggle('on', y === x)); });
     m.el.querySelectorAll('[data-fmt]').forEach((x) => x.onclick = async () => {
       x.disabled = true; m.el.querySelector('[data-out]').innerHTML = '<p class="muted">생성 중…</p>';
-      try { const r = await api('POST', P('/exports'), { run_ids: runIds, format: x.dataset.fmt, view: vw }); m.el.querySelector('[data-out]').innerHTML = `<div class="ev-note">${r.format.toUpperCase()} ${Math.round(r.size / 1024)}KB · <a href="${esc(r.download)}">내려받기</a></div>`; location.href = r.download; }
+      try { const r = await api('POST', P('/exports'), { run_ids: runIds, format: x.dataset.fmt, view: vw, ...(judges ? { method: m.el.querySelector('[data-xm]').value } : {}) }); m.el.querySelector('[data-out]').innerHTML = `<div class="ev-note">${r.format.toUpperCase()} ${Math.round(r.size / 1024)}KB · <a href="${esc(r.download)}">내려받기</a></div>`; location.href = r.download; }
       catch (e) { m.el.querySelector('[data-out]').innerHTML = errBox(e); } finally { x.disabled = false; }
     });
   }
   async function renderCompare() {
     const v = S.view.history, c = v.compare;
-    const d = await api('GET', P(`/runs/compare?base=${encodeURIComponent(c.base)}&next=${encodeURIComponent(c.next)}&view=${c.view || 'auto'}`));
+    const d = await api('GET', P(`/runs/compare?base=${encodeURIComponent(c.base)}&next=${encodeURIComponent(c.next)}&view=${c.view || 'auto'}${c.method ? `&method=${c.method}` : ''}`));
     c.kind = c.kind || '';
     const rows = d.rows.filter((r) => !c.kind || r.kind === c.kind);
     const b = frame(`<div class="ev-head"><button class="ghost" data-back>← 실행 기록</button><h2>실행 비교</h2></div>
       <div class="ev-card"><div class="ev-cols"><div><div class="muted">이전</div><b>${esc(d.base.name)}</b> ${d.base.demo ? badge('demo', '데모') : ''}<div class="muted">${esc(d.base.target)} · ${fmt(d.base.created_at)}</div></div><div><div class="muted">새 실행</div><b>${esc(d.next.name)}</b> ${d.next.demo ? badge('demo', '데모') : ''}<div class="muted">${esc(d.next.target)} · ${fmt(d.next.created_at)}</div></div></div>
         <div class="ev-tabs" style="margin-top:10px"><button class="sm ${(c.view || 'auto') === 'auto' ? 'on' : ''}" data-vw="auto">자동 판정 기준</button><button class="sm ${c.view === 'reviewed' ? 'on' : ''}" data-vw="reviewed">검토 반영 기준</button></div>
+        ${d.methods ? `<h4>집계 방식별 비교 <span class="muted small">다중 채점 실행이 있어 집계 방식마다 계산 · 행 선택 시 아래 목록을 그 방식으로 표시</span></h4><div class="ev-tablewrap"><table class="ev-mtbl"><thead><tr><th>집계 방식</th>${Object.keys(d.counts).map((k) => `<th class="num">${CMP[k]}</th>`).join('')}</tr></thead><tbody>${d.methods.map((m) => `<tr data-cmm="${m.key}" class="${m.key === d.method ? 'on' : ''}" style="cursor:pointer"><td><b>${term(m.key, esc(m.label))}</b></td>${Object.values(m.counts).map((n) => `<td class="num">${n}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
         <div class="ev-kpis" style="margin-top:8px">${Object.entries(d.counts).map(([k, n]) => `<div class="ev-kpi" style="cursor:pointer;${c.kind === k ? 'outline:2px solid var(--acc)' : ''}" data-kind="${k}"><div class="k">${CMP[k]}</div><div class="v">${n}</div></div>`).join('')}</div>
         <p class="muted">${esc(d.note)} · 비교 가능한 행 ${d.comparable}개</p></div>
       <div class="ev-card"><div class="ev-tablewrap"><table><thead><tr><th>샘플</th><th>기준</th><th>이전</th><th>새 실행</th><th>구분</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.sample_id)}</td><td title="${esc(r.criterion_id)}">${esc(cname(r.criterion_id))}</td><td>${r.base ? `${vb(r.base.verdict)} <span class="muted">v${esc(r.base.version)}</span>` : '-'}</td><td>${r.next ? `${vb(r.next.verdict)} <span class="muted">v${esc(r.next.version)}</span>` : '-'}</td><td>${badge(r.kind === 'new_fail' ? 'fail' : r.kind === 'improved' ? 'pass' : r.kind === 'condition_changed' ? 'warn' : '', CMP[r.kind])}</td></tr>`).join('') || '<tr><td colspan="5" class="ev-empty">해당 행 없음</td></tr>'}</tbody></table></div></div>`);
     b.querySelector('[data-back]').onclick = () => { v.compare = null; renderHistory(); };
     b.querySelectorAll('[data-kind]').forEach((x) => x.onclick = () => { c.kind = c.kind === x.dataset.kind ? '' : x.dataset.kind; renderCompare(); });
+    b.querySelectorAll('[data-cmm]').forEach((x) => x.onclick = () => { c.method = x.dataset.cmm; renderCompare(); });
     b.querySelectorAll('[data-vw]').forEach((x) => x.onclick = () => { c.view = x.dataset.vw; renderCompare(); });
   }
 
@@ -2332,7 +2534,7 @@
         <select data-st style="width:auto"><option value="">전체 준비 상태</option>${Object.entries(RS).map(([k, l]) => `<option value="${k}" ${v.state === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <input data-q placeholder="ID·입력 검색" value="${esc(v.q || '')}" style="flex:1;min-width:120px"></div>
         <div class="ev-row" style="margin-top:6px"><select data-ar style="flex:1;min-width:160px" title="평가영역 필터"><option value="">전체 평가영역</option><option value="_none" ${v.area === '_none' ? 'selected' : ''}>평가영역 미지정</option>${S.catalog.majors.map((m) => `<optgroup label="${esc(m.name)}"><option value="M:${esc(m.code)}" ${v.area === 'M:' + m.code ? 'selected' : ''}>${esc(m.name)} 전체</option>${S.catalog.areas.filter((a) => a.major === m.code).map((a) => `<option value="${esc(a.code)}" ${v.area === a.code ? 'selected' : ''}>· ${esc(a.name)}</option>`).join('')}</optgroup>`).join('')}</select></div>
-        ${ds ? `<div class="ev-row small" style="margin-top:6px"><span>준비 ${ds.states.ready} · 준비 안 됨 ${ds.states.blocked} · 초안 ${ds.states.draft}</span><span class="muted">${ds.latest_version ? `확정 v${ds.latest_version.n} (${fmt(ds.latest_version.created_at)})` : '확정 버전 없음'} · 실행 시 내용 변경분은 새 버전으로 자동 확정</span>${w ? '<button class="sm" data-ver>지금 버전 확정</button>' : ''}${ds.final_run ? `<span>확정 결과 <a href="#" data-finrun="${esc(ds.final_run.id)}">${esc(ds.final_run.name)}</a> · 통과 ${ds.final_run.pass} · 실패 ${ds.final_run.fail} <span class="muted">(${fmt(ds.final_run.at)})</span></span>` : ''}${perm('export') ? `<span class="sp"></span><span class="muted">내려받기</span><a class="btn sm" data-dsdl="xlsx" href="${API + P(`/datasets/${encodeURIComponent(ds.id)}/download?format=xlsx`)}" download title="가져오기 템플릿과 같은 세 시트(평가기준·샘플·기준연결) — 수정 후 그대로 다시 가져오기 가능">XLSX</a><a class="btn sm" data-dsdl="json" href="${API + P(`/datasets/${encodeURIComponent(ds.id)}/download?format=json`)}" download title="JSON 평가 묶음 — 연결된 기준 정의 포함">JSON</a>` : ''}</div>` : ''}</div>
+        ${ds ? `<div class="ev-row small" style="margin-top:6px"><span>준비 ${ds.states.ready} · 준비 안 됨 ${ds.states.blocked} · 초안 ${ds.states.draft}</span><span class="muted">${ds.latest_version ? `확정 v${ds.latest_version.n} (${fmt(ds.latest_version.created_at)})` : '확정 버전 없음'} · 실행 시 내용 변경분은 새 버전으로 자동 확정</span>${w ? '<button class="sm" data-ver>지금 버전 확정</button>' : ''}${ds.final_run ? `<span>확정 결과 <a href="#" data-finrun="${esc(ds.final_run.id)}">${esc(ds.final_run.name)}</a> · ${ds.final_run.methods ? `집계 방식별 실패 수 ${mmLine((k) => ds.final_run.methods[k].fail)}` : `통과 ${ds.final_run.pass} · 실패 ${ds.final_run.fail}`} <span class="muted">(${fmt(ds.final_run.at)})</span></span>` : ''}${perm('export') ? `<span class="sp"></span><span class="muted">내려받기</span><a class="btn sm" data-dsdl="xlsx" href="${API + P(`/datasets/${encodeURIComponent(ds.id)}/download?format=xlsx`)}" download title="가져오기 템플릿과 같은 세 시트(평가기준·샘플·기준연결) — 수정 후 그대로 다시 가져오기 가능">XLSX</a><a class="btn sm" data-dsdl="json" href="${API + P(`/datasets/${encodeURIComponent(ds.id)}/download?format=json`)}" download title="JSON 평가 묶음 — 연결된 기준 정의 포함">JSON</a>` : ''}</div>` : ''}</div>
       ${ds ? `<div class="ev-tabs" style="margin:0 0 8px"><button class="sm ${v.tab !== 'ref' ? 'on' : ''}" data-stab="items">문항</button><button class="sm ${v.tab === 'ref' ? 'on' : ''}" data-stab="ref">채점참고정보</button></div>` : ''}
       ${ds && v.tab === 'ref' ? '<div data-rfds><div class="ev-card"><div class="muted small">불러오는 중…</div></div></div>' : `${w && v.sel.length ? `<div class="ev-card tight"><div class="ev-row" style="margin-bottom:6px"><b>${v.sel.length}개 선택</b><select data-ba style="flex:1;min-width:160px">${areaOptions('')}</select><button class="sm" data-baset>평가영역 지정</button><button class="sm" data-baclr>평가영역 지정 해제</button></div><div class="ev-row"><span class="muted small">기준 연결</span><select data-bc style="flex:1;min-width:160px">${crits.filter((c) => c.status === 'published').map((c) => `<option value="${esc(c.criterion_id)}@${esc(c.version)}">${esc(ctext(c.criterion_id, c.version, c.name))}</option>`).join('')}</select><button class="sm" data-bcadd>기준 연결</button><button class="sm" data-bcrm>연결 해제</button><button class="sm ghost" data-bcclr>선택 해제</button></div></div>` : ''}
       <div class="ev-card tight"><div class="ev-list">${d.items.map((s) => `<div class="ev-item" data-s="${esc(s._row)}">${w ? `<input type="checkbox" data-pick="${esc(s._row)}" ${v.sel.includes(s._row) ? 'checked' : ''} aria-label="선택">` : ''}
@@ -2373,7 +2575,7 @@
     const w = perm('write');
     const m = modal(`<div class="ev-head"><h3 style="margin:0">${row ? `샘플 ${esc(s.sample_id)} <span class="muted small">v${s.version}</span>` : '샘플 추가'}</h3>${row ? badge(s.readiness.state, RS[s.readiness.state]) : ''}<span class="sp" style="flex:1"></span><button data-close>닫기</button></div>
       ${row && s.readiness.problems.length ? `<div class="ev-warn"><ul>${s.readiness.problems.map((p) => `<li><span class="mono">${esc(p.path)}</span> ${esc(idToName(p.message))}</li>`).join('')}</ul></div>` : ''}
-      <div class="form2"><div><label class="f">샘플 ID</label><input data-k="id" value="${esc(s.sample_id)}" ${row ? 'disabled' : ''} placeholder="QA-001"></div>
+      <div class="form2"><div><label class="f">샘플 ID</label><input data-k="id" value="${esc(s.sample_id)}" ${row ? 'disabled' : ''} placeholder="AB-001"></div>
         <div><label class="f">평가 데이터셋</label><select data-k="dataset" ${row ? 'disabled' : ''}>${datasets.map((d) => `<option value="${esc(d.id)}" ${s.dataset_id === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div></div>
       <div><label class="f">평가영역 <span class="hint">문항은 공통 표준 평가영역 하나에만 소속 · 결과는 평가영역 단위로 집계</span></label><select data-k="area" style="width:100%">${areaOptions(s.area || '', '<option value="">지정 안 함</option>')}</select>
 </div>
@@ -2918,11 +3120,10 @@
         <div><label class="f">원문 보관 기간(일) <span class="hint">초안 90일, 운영 공개 전에 확정</span></label><input type="number" data-s="retention_days" value="${st.retention_days || 90}"></div>
       </div><label class="f">내부 연결 허용 <span class="hint">사내망 대상만 한 줄에 하나(host, host:port, 10.0.0.0/8) · 클라우드 메타데이터 주소는 항상 차단</span></label><textarea class="code" data-allow>${esc((st.allow_internal || []).join('\n'))}</textarea>
         <div class="ev-row end" style="margin-top:8px"><button class="pri" data-ssave>저장</button></div></div>
-      ${admin ? `<div class="ev-card"><div class="ev-head"><h3 style="margin:0">채점 모델 기본값 <span class="muted small">평가하기의 처음 값 — 실행마다 변경 가능 · 여러 개 선택 시 모델마다 따로 판정 후 최종 판정 규칙 적용</span></h3><span class="sp"></span><button class="sm" data-gojudges>채점 모델 추가·관리</button></div>
+      ${admin ? `<div class="ev-card"><div class="ev-head"><h3 style="margin:0">채점 모델 기본값 <span class="muted small">평가하기의 처음 값 — 실행마다 변경 가능 · 여러 개 선택 시 모델마다 따로 판정 · 집계 방식은 결과에서 나란히 확인</span></h3><span class="sp"></span><button class="sm" data-gojudges>채점 모델 추가·관리</button></div>
         <div class="form2"><div><label class="f">기본 채점 모델</label>${sJudges.some((j) => !(j.config && j.config.active === false)) ? sJudges.map((j) => `<label class="chk" style="display:block"><input type="checkbox" data-dj="${esc(j.id)}" ${(st.default_judges || []).includes(j.id) ? 'checked' : ''} ${j.config && j.config.active === false ? 'disabled' : ''}> ${esc(jdn(j))}${jinfo(j)} <span class="muted small">${j.config && j.config.active === false ? '(비활성)' : noKey(j) ? '(API 키 미설정)' : jfail(j) ? `(${jfail(j)})` : ''}</span></label>`).join('')
           : '<div class="ev-warn small">연결 설정에서 채점 모델 등록 필요 <button class="sm" data-gojudges>채점 모델 추가·관리</button></div>'}</div>
-          <div><label class="f">기본 최종 판정 규칙</label><select data-dfr>${[['any_fail', '하나라도 실패면 실패'], ['majority', '다수결'], ['unanimous', '만장일치']].map(([k, l]) => `<option value="${k}" ${(st.default_final_rule || 'any_fail') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-            <p class="muted small" style="margin:6px 0 0">모델마다 한 표(실패·통과·보류, 호출 오류·채점 거부·형식 오류는 기권) · 유효 표가 선택 모델 수의 과반 미만이면 판정 불가 → 실패 표가 k개 이상이면 실패 → 통과 표가 유효 표의 과반이면 통과 → 그 밖은 보류 · 모델이 1개면 그 모델의 판정 그대로</p></div></div>
+</div>
         <div class="ev-row end" style="margin-top:8px"><button class="pri" data-djsave>기본값 저장</button></div></div>` : ''}
       <div data-instrsec></div>
       ${admin ? (() => { const sc = new Map((Array.isArray(st.area_scope) ? st.area_scope : []).map((x) => [x.area, x])); return `<div class="ev-card"><h3>평가영역 적용 여부 <span class="muted small">공통 표준 평가영역별 이 서비스 적용 여부 — 비적용이면 사유 입력 · 실행 결과의 평가영역 표와 규칙 R9에 사용</span></h3>
@@ -2941,7 +3142,7 @@
     on('[data-newsvc]', () => newService());
     b.querySelectorAll('[data-gojudges]').forEach((x) => x.onclick = () => { S.scrollJudges = true; go('connections'); });
     on('[data-djsave]', async () => {
-      try { await api('POST', O('/settings'), { default_judges: [...b.querySelectorAll('[data-dj]')].filter((x) => x.checked).map((x) => x.dataset.dj), default_final_rule: b.querySelector('[data-dfr]').value }); toast('채점 모델 기본값 저장 완료'); renderService(); } catch (e) { toast(e.message, true); }
+      try { await api('POST', O('/settings'), { default_judges: [...b.querySelectorAll('[data-dj]')].filter((x) => x.checked).map((x) => x.dataset.dj) }); toast('채점 모델 기본값 저장 완료'); renderService(); } catch (e) { toast(e.message, true); }
     });
     on('[data-ascsave]', async () => {
       const area_scope = [...b.querySelectorAll('[data-asc]')].map((tr) => ({ area: tr.dataset.asc, status: tr.querySelector('[data-ascs]').value, reason: tr.querySelector('[data-ascr]').value.trim() })).filter((x) => x.status);
@@ -3005,7 +3206,7 @@
   function mount(root, opts = {}) {
     S.root = root; S.mode = opts.mode || 'app';
     S.section = S.mode === 'app' ? (fromHash() || LS.get('section', 'home')) : (opts.section || 'dash');
-    if (S.mode === 'app') window.addEventListener('hashchange', () => { const s = fromHash(); if (s && (s !== S.section || s === 'manual')) { if (s !== 'manual') S.view = {}; show(s); } });
+    if (S.mode === 'app') window.addEventListener('hashchange', () => { const s = fromHash(); if (s && (s !== S.section || s === 'manual' || s === 'catalog')) { if (s !== 'manual' && s !== 'catalog') S.view = {}; show(s); } });
     if (S.mode === 'ana') {
       try {
         window.SUBTABS.work = OPS_TABS;

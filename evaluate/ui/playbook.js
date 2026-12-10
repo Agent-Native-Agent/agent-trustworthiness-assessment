@@ -251,9 +251,9 @@ ${tbl(['평가영역', '평가기준'], C16)}
   // .claude/skills/ana-slides 로 만든
   // docs/slides/agentta-flow/{ko,en}/deck.html(개요) + diagrams.js(그림 18개) + deck.pdf 를 운영자 전용 /api/slides 로 띄운다.
   // 발표 고치기: 개요·그림을 고친 뒤 node .claude/skills/ana-slides/scripts/render.cjs docs/slides/agentta-flow/<ko|en>/deck.html <출력> --pdf 로 검사·PDF.
-  const SL = '/api/slides/agentta-flow/';
+  const DECKS = { ko: '/api/slides/agentta-flow/ko/', en: '/api/slides/agentta-flow/en/' };
   let LANG = 'ko';
-  try { if (localStorage.getItem('ana-deck-lang') === 'en') LANG = 'en'; } catch {}
+  try { const l = localStorage.getItem('ana-deck-lang'); if (DECKS[l]) LANG = l; } catch {}
   function deckHtml() {
     return `<div data-deck class="pd-frame"><div class="pd-top">
     <div class="pd-lang" role="group" aria-label="언어 · Language"><button data-lang="ko">한국어</button><button data-lang="en">English</button></div>
@@ -266,15 +266,15 @@ ${tbl(['평가영역', '평가기준'], C16)}
     const d = root.querySelector('[data-deck]'); if (!d || d.dataset.bound) return; d.dataset.bound = '1';
     const fr = d.querySelector('[data-frame]');
     const set = (l) => {
-      LANG = l === 'en' ? 'en' : 'ko'; try { localStorage.setItem('ana-deck-lang', LANG); } catch {}
-      const base = `${SL}${LANG}/deck.html`;
-      if (!fr.src.includes(`/${LANG}/deck.html`)) fr.src = base;
+      LANG = DECKS[l] ? l : 'ko'; const en = LANG !== 'ko'; try { localStorage.setItem('ana-deck-lang', LANG); } catch {}
+      const base = `${DECKS[LANG]}deck.html`;
+      if (!fr.src.includes(base)) fr.src = base;
       d.querySelector('[data-all]').href = base + '?all';
-      d.querySelector('[data-pdf]').href = `${SL}${LANG}/deck.pdf`;
+      d.querySelector('[data-pdf]').href = `${DECKS[LANG]}deck.pdf`;
       d.querySelectorAll('[data-lang]').forEach((b) => { const on = b.dataset.lang === LANG; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-      d.querySelector('[data-full]').textContent = LANG === 'en' ? 'Full screen' : '전체 화면';
-      d.querySelector('[data-all]').textContent = LANG === 'en' ? 'All slides ↗' : '모두 보기 ↗';
-      d.querySelector('[data-pdf]').textContent = LANG === 'en' ? 'Download PDF' : 'PDF 받기';
+      d.querySelector('[data-full]').textContent = en ? 'Full screen' : '전체 화면';
+      d.querySelector('[data-all]').textContent = en ? 'All slides ↗' : '모두 보기 ↗';
+      d.querySelector('[data-pdf]').textContent = en ? 'Download PDF' : 'PDF 받기';
     };
     d.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => set(b.dataset.lang); });
     d.querySelector('[data-full]').onclick = () => { if (fr.requestFullscreen) fr.requestFullscreen().catch(() => {}); try { fr.contentWindow.focus(); } catch {} };
