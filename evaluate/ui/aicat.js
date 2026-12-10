@@ -281,7 +281,8 @@
     const link = x.source === 'github' && web && /^https:\/\//.test(web) ? `<a class="ac-lk" href="${esc(web)}/commits/${esc(x.branch)}/${esc(x.path)}" target="_blank" rel="noopener" data-tip-text="${esc(tip)}">${lab}</a>` : `<span class="muted" data-tip-text="${esc(tip)}">${lab}</span>`;
     const warn = x.error ? `<span class="ev-badge warn" data-tip-text="${esc(x.error)}">받기 오류</span>` : '';
     const btn = S.d.operator && x.repo ? '<button class="ac-lk" data-sync>지금 받기</button>' : '';
-    return `${link}${warn}${btn}`;
+    const dot = '<span class="muted" aria-hidden="true">·</span>';
+    return `${dot}${link}${warn}${btn ? dot + btn : ''}`;
   }
   function problemsHtml() { const p = S.d.problems || []; return p.length ? `<div class="ev-warn"><b>등재 항목 파일 확인 필요(운영자에게만 보임)</b><ul>${p.slice(0, 20).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''; }
   function changesDialog() {
