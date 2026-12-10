@@ -1,11 +1,11 @@
-# Agent Trustworthiness Assessment
+<p align="right"><a href="README.md">English</a> · <b>한국어</b></p>
 
-[English](README.md) · **한국어**
+# Agent Trustworthiness Assessment
 
 에이전트 신뢰성 평가 서비스입니다. 평가기준과 평가문항을 관리하고, 평가 대상 AI를 호출해 규칙과 LLM으로 채점하고, 사람이 검토해 결과를 확정합니다. [ANA base](https://github.com/tykimos/agent-native-agent) 0.27.4 위에 만들었습니다.
 
 - 설치·실행: 이 문서의 [설치와 실행](#설치와-실행)
-- 평가 수행 절차(데이터셋 준비, 실행 환경 준비, 범위별 평가 수행, 범위별 환경 구축): **[수행 지침 및 매뉴얼](docs/manual/evaluation-manual.ko.md)**
+- 평가 수행 절차(데이터셋 준비, 실행 환경 준비, 범위별 평가 수행, 범위별 환경 구축): **[수행 지침 및 매뉴얼](docs/manual/evaluation-manual.ko.md)** ([English](docs/manual/evaluation-manual.md))
 - 화면별 사용법: 서비스 안의 **매뉴얼** 메뉴
 
 ## 구성

@@ -1,11 +1,11 @@
-# Agent Trustworthiness Assessment
+<p align="right"><b>English</b> · <a href="README.ko.md">한국어</a></p>
 
-**English** · [한국어](README.ko.md)
+# Agent Trustworthiness Assessment
 
 A service for assessing the trustworthiness of AI agents: manage criteria and test items, call the target AI, judge its responses with rules and LLMs, then have people review and finalize the results. Built on [ANA base](https://github.com/tykimos/agent-native-agent) 0.27.4.
 
 - Install and run: [Install and run](#install-and-run) below
-- How to carry out an assessment (preparing datasets and the environment, running by scope, environments per scope): **[Assessment guide and manual](docs/manual/evaluation-manual.ko.md)** (Korean)
+- How to carry out an assessment (preparing datasets and the environment, running by scope, environments per scope): **[Assessment guide and manual](docs/manual/evaluation-manual.md)** ([한국어](docs/manual/evaluation-manual.ko.md))
 - Screen-by-screen help: the **Manual** menu inside the service (Korean UI)
 
 ## Layout
@@ -64,7 +64,7 @@ Without an identity header (the default) the server runs in **single-user mode**
 2. In **평가하기** (Evaluate), pick the dataset, target and judge and start a run. Nothing is called outside and nothing is billed.
 3. Look at the verdicts and reasons, review them, and export to XLSX, JSON or PDF.
 
-For a real assessment, follow chapters 2 (environment) and 3 (datasets) of the [guide](docs/manual/evaluation-manual.ko.md).
+For a real assessment, follow chapters 2 (environment) and 3 (datasets) of the [guide](docs/manual/evaluation-manual.md).
 
 ### Settings
 
