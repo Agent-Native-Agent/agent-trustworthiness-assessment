@@ -1,5 +1,7 @@
 # Agent Trustworthiness Assessment
 
+**English** · [한국어](README.ko.md)
+
 A service for assessing the trustworthiness of AI agents: manage criteria and test items, call the target AI, judge its responses with rules and LLMs, then have people review and finalize the results. Built on [ANA base](https://github.com/tykimos/agent-native-agent) 0.27.4.
 
 - Install and run: [Install and run](#install-and-run) below
