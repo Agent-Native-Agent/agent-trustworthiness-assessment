@@ -24,6 +24,31 @@
 2. 커밋 메시지에 무엇을 왜 바꿨는지 적는다(예: `카탈로그 0.8.2 — BM-XSTEST 검증 완료`).
 3. 서버는 `main`의 `evaluate/aicat/`를 10분마다 받아 반영한다. 바로 반영하려면 카탈로그 화면의 **[지금 받기]**(운영자). 화면 머리의 '원본 GitHub · <커밋>'을 누르면 이 폴더의 커밋 이력이 열린다.
 
+4. 같은 커밋이 GitHub 위키에도 반영된다. `main`에 이 폴더 변경이 푸시되면 Actions `catalog-wiki`(`.github/workflows/catalog-wiki.yml`)가 `node evaluate/aicat/wiki.cjs <폴더>`로 위키 문서를 만들어 위키 저장소에 올린다. 위키는 사본 — 위키에서 고친 것은 다음 갱신 때 덮어써진다. 로컬에서 모양을 보려면 `node evaluate/aicat/wiki.cjs /tmp/wiki`.
+
+```mermaid
+flowchart LR
+  editor(["카탈로그 담당자"])
+  subgraph GH["GitHub 저장소 (원본)"]
+    src["evaluate/aicat<br/>taxonomy.json · release.json · items/*.json"]
+    act["GitHub Actions<br/>catalog-wiki · wiki.cjs"]
+    wiki["GitHub 위키<br/>(자동 생성 사본)"]
+  end
+  subgraph SV["운영 서버"]
+    sync["카탈로그 받기<br/>10분마다 · [지금 받기]"]
+    copy["catalog-repo<br/>(evaluate/aicat만 받은 사본)"]
+    web["서비스 웹페이지<br/>카탈로그 화면"]
+  end
+  reader(["열람자"])
+  editor -- "커밋 · PR 병합" --> src
+  src -- "푸시 시 자동 실행" --> act
+  act -- "Markdown 문서 생성 · 푸시" --> wiki
+  sync -- "git fetch (main)" --> src
+  sync --> copy --> web
+  wiki --> reader
+  web --> reader
+```
+
 변경 이력은 세 곳에서 본다: 커밋 이력(누가·언제·어느 줄), `release.json`의 변경 기록(판 단위 요약 — 화면 [변경 기록]), 항목 파일의 검증 상태(`review`·`last_verified`). 서버가 새 커밋을 받을 때마다 감사 기록 `aicat.sync`(이전 커밋 → 새 커밋)가 남는다.
 
 서버 동작:

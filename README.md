@@ -167,6 +167,33 @@ The **AI safety and trust assessment catalog** (taxonomy, listed benchmarks and 
 2. Say what changed and why in the commit message (e.g. `Catalog 0.8.2 — BM-XSTEST verified`).
 3. A running server checks `main` every 10 minutes and shows the new catalog. Operators can apply it at once with **[지금 받기]** (pull now) in the catalog header. The header shows the commit being shown; clicking it opens this folder's history.
 
+4. The same commit also updates the [GitHub wiki](../../wiki). When `evaluate/aicat` changes on `main`, GitHub Actions (`.github/workflows/catalog-wiki.yml`) rebuilds the wiki pages (home, one page per assessment domain, one per item, version history) with `evaluate/aicat/wiki.cjs` and pushes them (1–2 minutes). The wiki is a generated copy: edits made in the wiki are overwritten on the next update. To rebuild at once, run **catalog-wiki** from the Actions tab (**Run workflow**).
+
+How a change flows:
+
+```mermaid
+flowchart LR
+  editor(["Catalog editor"])
+  subgraph GH["GitHub repository (source)"]
+    src["evaluate/aicat<br/>taxonomy.json · release.json · items/*.json"]
+    act["GitHub Actions<br/>catalog-wiki · wiki.cjs"]
+    wiki["GitHub wiki<br/>(generated copy)"]
+  end
+  subgraph SV["Running server"]
+    sync["Catalog sync<br/>every 10 min · [지금 받기]"]
+    copy["catalog-repo<br/>(sparse copy of evaluate/aicat)"]
+    web["Service web page<br/>catalog screen"]
+  end
+  reader(["Readers"])
+  editor -- "commit · merge PR" --> src
+  src -- "runs on push" --> act
+  act -- "build Markdown · push" --> wiki
+  sync -- "git fetch (main)" --> src
+  sync --> copy --> web
+  wiki --> reader
+  web --> reader
+```
+
 History is kept in the commit log (who, when, which lines), in `release.json` (one summary per catalog version, shown under **[변경 기록]**), and in each item's verification fields. Each time a server pulls a new commit it writes `aicat.sync` (old → new commit) to its audit log.
 
 Server settings: `ANA_CATALOG_REPO` (repository URL; `off` to stop pulling — the copy shipped with the code is shown), `ANA_CATALOG_BRANCH` (default `main`), `ANA_CATALOG_SYNC_MIN` (default 10). Details: [evaluate/aicat/README.md](evaluate/aicat/README.md) (Korean).
