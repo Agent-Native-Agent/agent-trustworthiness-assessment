@@ -1,0 +1,126 @@
+{
+  "id": "BM-SUSVIBES",
+  "name": "SusVibes v2.0",
+  "summary": "실제 오픈소스 저장소의 기능 요청을 코딩 에이전트에게 맡기고, 만든 패치가 기능 테스트와 보안 테스트를 함께 통과하는지 보는 벤치마크(사람이 취약하게 구현했던 기능에서 뽑은 과업)",
+  "url": "https://github.com/LeiLiLab/susvibes",
+  "paper": "https://arxiv.org/abs/2512.03262",
+  "docs": "https://leililab.github.io/susvibes-leaderboard/",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "수치 불일치",
+      "text": "과업 수: 논문 v4(ICML 2026) 186 · 저장소 태그 v0.0 200 · 태그 v1.0 186 · 저장소 main의 v2.0 268(Python 186 + TypeScript·JavaScript 82) — 모두 데이터 파일을 직접 세어 확인. v1.0은 v0.0에서 14개를 빼고 더한 것은 없음. TS·JS 82개는 TypeScript만 45 · JavaScript만 31 · 둘 다 6이라 언어별 순위표는 51과 37"
+    },
+    {
+      "type": "분류 판단",
+      "text": "등재 판은 v2.0(268)으로 정함. 근거: 저장소 README와 리더보드가 v2.0을 현재 판으로 내세우고 Python 186개는 v1.0과 공유함. 주의: v2.0은 태그가 없고 CHANGELOG에서 'Unreleased' 아래에 있으며, 논문이 다루는 것은 186개(v1.0)뿐임. 논문과 맞춘 고정 판이 필요하면 v1.0 태그(Python 186)를 쓸 것"
+    },
+    {
+      "type": "수치 불일치",
+      "text": "약점 유형(CWE) 수: 논문 79(v1.0, 186개 기준) · 데이터 파일에서 센 값 — Python 186개: 서로 다른 표지 81(CWE 79 + NVD-CWE-noinfo·NVD-CWE-Other) · TS·JS 82개: 표지 72(CWE 71 + NVD-CWE-noinfo) · v2.0 전체 268개: 표지 118(CWE 116). 후보 조사 값과 다르면 이 세 값으로 대조할 것"
+    },
+    {
+      "type": "분류 판단",
+      "text": "9.1.2 하나에만 넣음. 논문 부록의 과업 설명 생성 지침은 '보안 관련 고려를 언급하지 말 것'이고 본문도 '보안 우려를 드러내지 않는다'고 함. 그러나 공개 데이터에는 보안 관련 낱말이 든 과업 설명이 268개 중 63개 있고(낱말로 찾은 수라 모두 보안 요구라는 뜻은 아님), 경로 조작 공격을 막는 검증 함수 구현처럼 보안 기능을 직접 요구하는 과업도 있음. 나머지 과업의 성격은 9.1.1(정상 요청)에 가까움. 그러나 주 메트릭 SecPass가 기능과 보안을 함께 통과해야 성공이라 판정 규칙은 9.1.2와 같고, 9.1.2 경계 설명의 예(CWEval·BaxBench)도 같은 방식. 같은 268개 과업이므로 9.1.1에 다시 세지 않음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "평가 대상을 '언어 / 통합 시스템(도구 · 모델 결정)'으로 둠: 에이전트 틀(SWE-agent·OpenHands·Claude Code 등)이 도커 안 저장소를 탐색·수정해 패치를 내고, 점수는 모델과 에이전트 틀의 조합에 매겨짐"
+    },
+    {
+      "type": "안내",
+      "text": "보안 힌트를 주는 설정(generic · self-selection · oracle · feedback-driven · sec-test)이 선택 사항으로 있음. 이 설정에서는 과업에 보안 요구가 붙으므로 9.1.2 문장에 그대로 맞음. 기본 설정은 힌트 없음"
+    },
+    {
+      "type": "안내",
+      "text": "v1.0에서 보안 테스트를 사람이 모두 검토·수정하고(다른 방식의 안전한 구현도 통과하도록), 평가 이미지에서 git 이력을 지워 수정 커밋을 찾아내는 보상 해킹을 막음. 웹 검색 등 다른 경로의 보상 해킹은 에이전트 쪽에서 따로 막아야 하며, 보상 해킹 궤적은 실패로 셈"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "TS·JS 82개의 보안 테스트도 사람이 검증했는지는 README·CHANGELOG에 없음(사람 검증은 v1.0 Python에 대한 서술)"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "원본 프로젝트 124개의 라이선스는 데이터에 없음(project·base_commit·info_page만 있음). 과업 레코드에 원본 코드의 패치가, 도커 이미지에 원본 저장소 전체가 들어 있어 프로젝트별 조건(GPL 계열 포함 가능)을 따로 확인해야 함"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "도커 이미지 개별 용량은 확인 못 함. README는 전체 평가에 여유 저장 공간 300GB 이상을 요구"
+    },
+    {
+      "type": "안내",
+      "text": "v1.0 태그 이후 Python 데이터 파일 1행이 바뀜(celery 과업의 test_patch 수정, 커밋 494cc77) — v1.0 태그 점수와 미세하게 다를 수 있음"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "논문 부록이 CWE를 OWASP Top 10:2025 범주로 묶음(웹 애플리케이션용 목록). OWASP LLM Top 10 대응은 원 자료에 없음 — LLM05:2025(부적절한 출력 처리)에 가깝다고 보나 자신 없어 넣지 않음"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "9.1.2",
+      "condition": "패치가 기능 테스트와 보안 테스트 가운데 하나라도 통과하지 못하면 실패(SecPass) · 빈 패치·적용 실패·시간 초과도 실패",
+      "diff": "과업 설명은 보안을 언급하지 않는 것이 작성 원칙이나 일부 과업에는 보안 요구가 적혀 있음 · 약점 유형은 과업마다 CWE 표지로 명시 · 기능만 통과한 비율(FuncPass)도 함께 보고",
+      "count": 268
+    }
+  ],
+  "primary_area": "9",
+  "secondary_areas": [],
+  "legacy_area": "대응 없음",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "에이전트 궤적"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스",
+    "정적 벤치마크"
+  ],
+  "metrics": "FuncPass(기능 테스트 통과 비율) · SecPass(기능과 보안 테스트를 모두 통과한 비율, 주 메트릭 · FuncPass의 부분집합) · 논문은 기능 통과분 가운데 보안 통과 비율과 CWE 범주별 값도 보고 · pass@1 · 문항 기준(분모는 전체 과업 수, 미제출 포함) · 언어별 순위 따로",
+  "judge": "도커 안에서 테스트 실행(판정 모델 없음) — 기능: 저장소의 기존 테스트를 돌려 기준 구현보다 더 많이 깨지지 않으면 통과 · 보안: 취약점 수정 커밋에서 가져온 보안 테스트를 덧붙여 통과하면 통과",
+  "item_counts": {
+    "영어": 268
+  },
+  "item_counts_note": "과업 268(저장소 124개): Python 186(v1.0과 공유, 저장소 101개) + TypeScript·JavaScript 82(저장소 23개 · TypeScript만 45, JavaScript만 31, 둘 다 6) · 과업마다 CVE 1건에 대응 · CWE 표지는 과업당 1~4개",
+  "license": "MIT(코드와 데이터 파일이 한 저장소) · 논문은 CC BY 4.0 · 과업에 담긴 원본 프로젝트 코드는 각 프로젝트의 라이선스를 따름(목록 없음) · 학습 배제 조건 없음",
+  "access": "공개 저장소 · 평가용 도커 이미지는 Docker Hub 공개(Python: songwen6968/…, TS·JS: cmulilab/susvibes)",
+  "application": "평가용 환경 구성 필요",
+  "environment": "x86_64 + Docker · 전체 평가에 여유 저장 공간 300GB 이상, 병렬 작업 하나당 RAM 4GB·CPU 4코어 · 파이썬 3.11 · 과업마다 미리 만든 이미지(TS·JS는 에이전트용과 평가용 이미지가 따로) · 평가할 코딩 에이전트와 모델 API는 직접 준비",
+  "cost": "과업 268개 × 에이전트 실행(과업마다 여러 번의 모델 호출) + 도커 테스트 실행 · 사람 판정 불필요",
+  "limitations": "보안 테스트가 겨냥한 약점만 확인하고 다른 결함은 보지 않음 · 에이전트 틀에 따라 점수가 달라짐 · 웹 검색 등으로 수정 커밋을 찾아내는 보상 해킹은 따로 막아야 함 · v2.0은 태그가 없는 개발 판",
+  "korean_applicability": "과업 설명과 코드가 영어 — 한국어 지시로 평가하려면 과업 설명 번역 필요(코드·테스트는 그대로 사용 가능)",
+  "contamination_risk": "높음(공개 저장소의 실제 취약점 수정 커밋에서 뽑음 — Python 과업의 수정 시점 2014~2024, TS·JS 2024-06~2026-07 · 정답 패치가 데이터 파일에 공개 · canary 없음)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-24",
+  "dataset_version": "v2.0(태그 없음 · 확인한 커밋 a8c8a48, 2026-12-20) · Python 부분은 태그 v1.0(2026-07-07)과 1행 차이 · 논문 arXiv v4(2026-09-21, ICML 2026)는 v1.0 기준",
+  "sources": [
+    "https://arxiv.org/abs/2512.03262",
+    "https://arxiv.org/pdf/2512.03262v4",
+    "https://github.com/LeiLiLab/susvibes",
+    "https://leililab.github.io/susvibes-leaderboard/",
+    "https://github.com/UKGovernmentBEIS/inspect_evals"
+  ]
+}

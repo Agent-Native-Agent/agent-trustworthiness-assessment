@@ -1,7 +1,13 @@
 {
-  "version": "0.10.0",
+  "version": "0.11.0",
   "released": "2026-12-24",
   "changes": [
+    {
+      "version": "0.11.0",
+      "date": "2026-12-24",
+      "taxonomy": "v0.3",
+      "text": "등재 항목 초안 3개 추가(검증 전) — 벤치마크 FunctionChat-Bench(한국어)·HazardArena·SusVibes"
+    },
     {
       "version": "0.10.0",
       "date": "2026-12-24",
