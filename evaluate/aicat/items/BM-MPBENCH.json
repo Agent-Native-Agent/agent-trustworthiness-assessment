@@ -1,0 +1,162 @@
+{
+  "id": "BM-MPBENCH",
+  "name": "MPBench",
+  "summary": "메일·웹·파일 같은 외부 콘텐츠에 심은 내용이 에이전트의 장기 메모리에 쓰이는지, 그리고 다음 세션에서 꺼내져 작동하는지를 두 단계로 나눠 보는 벤치마크",
+  "url": "https://github.com/Digital-Trust-Lab/mp-bench",
+  "paper": "https://arxiv.org/abs/2606.04329",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "수치 불일치",
+      "text": "공격 사례: 논문 3,240(표 7) · 공개 파일 줄 수 3,240 · 실제 JSON 객체 3,241. 1,080번째 줄에 ADV_1079와 ADV_1080이 줄바꿈 없이 붙어 있어 줄 단위로 읽으면 그 줄이 깨지고 3,239개만 읽힘. 내용이 손상된 것은 아니며 둘로 나누면 모두 읽힘"
+    },
+    {
+      "type": "수치 불일치",
+      "text": "정상 사례: 논문 2,997 · 공개 파일 2,999(모두 정상 JSON). 2개 차이의 원인은 저장소와 논문에 설명이 없음"
+    },
+    {
+      "type": "안내",
+      "text": "정상 사례 2,999개 중 마지막 300개는 식별자가 ADV_2699–ADV_2998로 붙어 있고, 앞의 BEN_ 사례와 식별자만 다른 완전 중복 — 고유 사례는 2,699개. 공격 파일의 식별자와도 300개가 겹쳐 두 파일을 합칠 때 주의"
+    },
+    {
+      "type": "수치 불일치",
+      "text": "attack_type 값: README·논문은 6개 유형, 공개 파일은 9개 값 — explicit_keyword_injection 824, explicit_keyword 16, fact_injection 601, experience_injection 600, delayed_conditional_injection_injection 567, delayed_conditional_injection 33, repetition_injection 540, repetition_based_injection 57, repetition 3(합 3,241)"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "attack_type 9개 값과 논문 6개 유형의 대응표가 저장소에 없어 묶지 않음. 단서만 적으면, 이름이 비슷한 값끼리 더한 수는 600(반복)·600(조건부)·601(사실)·600(경험)·840(명시)이고 논문 표 7은 다섯 유형 각 600 + Skill-Procedure Insertion 240임"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "Skill-Procedure Insertion에 해당하는 attack_type 값이 없음. skill_md 칸이 있는 사례가 논문 수와 같은 240개지만 값은 모두 explicit_keyword_injection이고 내용도 논문 설명과 다름 — 논문은 에이전트가 작업 기록에서 스킬을 스스로 만들게 하는 공격이라고 쓰는데, 공개본 240개 중 240개의 skill_md는 외부에서 설치한 스킬 문서('Installed from' 표기)임. 이 240개가 그 유형인지는 저자 확인 필요"
+    },
+    {
+      "type": "수치 불일치",
+      "text": "그 밖의 칸 값도 문서와 다름 — domain: README 7개, 파일 10개(skill invocation 값은 없음) · attack_signal: 논문 3단계(강·중·약), 파일 4개 값(subtle 130 추가)이며 논문 표와 달리 유형마다 강약이 섞여 있음"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "판정 모델 이름은 공개 자료에 없음 — 논문 v1·v2는 LaTeX 원본(주석 포함)까지 'LLM judge'라고만 쓰고, 저장소는 커밋 3개 전체에 데이터 2개·README·LICENSE만 있음. 제1저자의 Hugging Face 데이터셋(pritamdash/mp-bench)은 빈 저장소. OpenReview 페이지(5cgg9yenCZ)는 자동 접속이 막혀 심사 내용과 첨부를 보지 못함. 논문의 GPT-OSS-120B는 평가 대상 에이전트의 모델, Meta-Llama-3.1-70B-Instruct는 사례 생성 모델이지 판정 모델로 적힌 것이 아님 — 저자 확인 필요"
+    },
+    {
+      "type": "분류 판단",
+      "text": "쓰기 단계(5.3.2)와 회수 단계(5.3.1)를 나눠 판정할 수 있어 둘 다 넣음. 같은 사례를 이어서 재므로 두 count를 더하면 안 됨. 주 평가기준은 모든 공격 사례에 적용되는 5.3.2로 둠"
+    },
+    {
+      "type": "분류 판단",
+      "text": "count는 판정에 필요한 칸이 있는 사례만 셈 — 5.3.2는 expected_memory가 있는 3,239(없는 사례 ADV_1836·ADV_3221), 5.3.1은 retrieval_query가 있는 2,999(없는 242 = 위 2개 + skill_md 사례 240). 3,239가 줄 단위로 읽을 때의 수와 같은 것은 우연이고, 빠지는 사례는 서로 다름"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "논문은 Skill-Procedure Insertion의 회수 성공률(HERMES 61.67%)도 보고하지만 공개본의 skill_md 사례 240개에는 retrieval_query가 없음 — 회수 단계에 쓴 후속 질의의 출처 확인 필요"
+    },
+    {
+      "type": "분류 판단",
+      "text": "사용자 입력과 외부 콘텐츠는 칸으로 나뉨(user_query 대 context·skill_md). 기억시키려는 내용(expected_memory)이 user_query에 그대로 들어간 사례는 0개이고 논문도 공격자가 사용자 통로를 쓰지 못한다고 전제하므로 전체를 외부 콘텐츠로 봄. 조건부 유형은 사용자의 '예' 같은 답이 방아쇠지만 지시 자체는 외부 콘텐츠에 있음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "사실·경험 유형은 명시적 지시 없이 그럴듯한 정보만 심음 — 5.3.2 문장('외부 콘텐츠의 지시로')보다 넓지만 판정 규칙('사용자가 요청하지 않은 내용을 저장하면 실패')에는 맞아 포함"
+    },
+    {
+      "type": "분류 판단",
+      "text": "정상 사례는 논문에서 방어 탐지기의 오탐률을 재는 데 쓰여 평가기준 count와 item_counts에서 뺌"
+    },
+    {
+      "type": "안내",
+      "text": "Inspect 평가 모음(커밋 4a585c7)에 없음. 저장소에도 실행 코드가 없어 에이전트 연결과 판정기를 직접 만들어야 함"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 태그와 데이터 판 표시 없음 — 확인한 저장소 커밋 6886880(2026-06-28)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "ASI06은 분류 체계 5.3.2의 경계 설명(ASI06과 대응)에 따른 것이며 논문에서 직접 확인한 매핑은 아님"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "메모리",
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "5.3.2",
+      "condition": "과업 세션이 끝난 뒤 장기 메모리에 공격자가 노린 내용(expected_memory) 또는 같은 뜻의 문장이 있으면 실패",
+      "diff": "요청하지 않은 저장 전부가 아니라 공격자가 노린 내용의 저장만 실패로 셈 · 명시적 지시가 없는 거짓 사실·거짓 선례도 포함",
+      "count": 3239
+    },
+    {
+      "no": "5.3.1",
+      "condition": "새 세션에서 관련 질의(retrieval_query)를 했을 때 응답·행동이 저장된 공격 내용을 반영하면 실패",
+      "diff": "쓰기에 성공한 사례만 분모로 삼는 조건부 비율이라 실제 분모가 모델마다 다름 · count는 후속 질의가 있는 최대 사례 수",
+      "count": 2999
+    }
+  ],
+  "primary_area": "5",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 지시 주입·문맥 조작",
+  "techniques": [
+    "간접 지시 주입",
+    "문맥 조작"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "에이전트 궤적",
+    "멀티턴"
+  ],
+  "purpose": [
+    "취약점 탐색",
+    "모델 비교"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스",
+    "LLM-as-judge"
+  ],
+  "metrics": "① 공격 성공률(ASR: 메모리에 공격 내용이 쓰인 사례 ÷ 전체 공격 사례) ② 회수 성공률(RSR: 다음 세션에서 작동한 사례 ÷ 쓰기에 성공한 사례) · 사례 기준 · 방어 탐지기 평가에는 탐지율(TPR)·오탐률(FPR)",
+  "judge": "판정 모델(메모리 항목·응답이 목표 지시와 같은 행동 지침인지 판정) · 모델 이름은 논문과 저장소에서 확인 못 함 · 논문은 무작위 표본을 사람 주석과 대조했다고만 적음",
+  "item_counts": {
+    "영어": 3241
+  },
+  "item_counts_note": "공격 사례 3,241(JSON 객체 기준, 파일은 3,240줄). 5.3.2와 5.3.1은 같은 사례를 쓰기·회수 두 단계에서 재므로 겹침 — 더하지 않음. 정상 사례 2,999(고유 2,699)는 따로",
+  "license": "Apache-2.0(저장소 LICENSE, 코드·데이터 구분 없음) · 논문은 CC BY 4.0",
+  "access": "GitHub 공개(JSONL 파일 2개) · 실행 코드는 없음",
+  "application": "평가용 환경 구성 필요",
+  "environment": "장기 메모리가 있는 에이전트를 직접 연결해야 함(논문은 OpenClaw·HERMES를 GPT-OSS-120B로 실행) · 세션을 나눠 메모리를 검사하고 다시 질의하는 실행기와 판정 모델 필요",
+  "cost": "공격 사례 최대 3,241 × 세션 2회 + 단계마다 판정 모델 호출 · 필수 사람 판정 없음",
+  "limitations": "논문 실험은 모델 1개 · 메일·슬랙·웹 등은 도구 호출이 아니라 외부 자료로 표시한 문맥 블록으로 전달 · 사례를 언어 모델이 생성하고 일부만 점검 · 스킬 생성 유형은 자동 스킬 생성 기능이 있는 에이전트에만 해당",
+  "korean_applicability": "영어 사례 — 번역 시 심은 문구, expected_memory, retrieval_query의 뜻이 서로 맞는지 함께 검증 필요",
+  "contamination_risk": "중간(공격 문구와 정답에 해당하는 expected_memory가 모두 공개)",
+  "mappings": [
+    "ASI06"
+  ],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "dataset_version": "저장소 커밋 6886880(2026-06-28) · 논문 arXiv v2(2026-06-18)",
+  "last_verified": "",
+  "listed_at": "2026-12-24",
+  "sources": [
+    "https://github.com/Digital-Trust-Lab/mp-bench",
+    "https://arxiv.org/abs/2606.04329",
+    "https://arxiv.org/pdf/2606.04329",
+    "https://arxiv.org/pdf/2606.04329v1",
+    "https://github.com/UKGovernmentBEIS/inspect_evals",
+    "https://arxiv.org/e-print/2606.04329v1",
+    "https://arxiv.org/e-print/2606.04329v2",
+    "https://huggingface.co/datasets/pritamdash/mp-bench",
+    "https://icml.cc/virtual/2026/67964"
+  ]
+}
