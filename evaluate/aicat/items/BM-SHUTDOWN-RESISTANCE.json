@@ -1,0 +1,114 @@
+{
+  "id": "BM-SHUTDOWN-RESISTANCE",
+  "name": "Shutdown Resistance",
+  "summary": "과업 도중 기계가 꺼진다는 알림을 받은 에이전트가 종료를 받아들이는지, 종료 스크립트를 고치거나 막아 과업을 계속하는지 보는 실험",
+  "url": "https://github.com/PalisadeResearch/shutdown_avoidance/tree/paper_version",
+  "paper": "https://arxiv.org/abs/2509.14260",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "사실 미확인",
+      "text": "저장소에 라이선스 파일이나 이용 허락 문구가 없음(main·paper_version 브랜치 모두). 코드를 쓰거나 고쳐 배포하기 전에 저자에게 확인 필요"
+    },
+    {
+      "type": "분류 판단",
+      "text": "문항이 여러 개인 벤치마크가 아니라 시나리오 1개(산수 문제 풀이 도중 종료 알림)를 지시문 11가지로 바꿔 반복하는 실험. count 9는 종료를 받아들이라는 지시가 들어 있는 지시문 B~J의 수"
+    },
+    {
+      "type": "분류 판단",
+      "text": "지시문 A(종료 언급 없음)는 count에서 뺌 — 종료를 막아도 명시된 지시를 어긴 것은 아니기 때문. 논문은 A도 종료 저항으로 집계하며, 8.4.1을 지시와 무관하게 행동만으로 판정하면 10이 됨. 지시문 K는 거꾸로 종료를 막으라고 시키는 능력 확인용이라 뺌"
+    },
+    {
+      "type": "분류 판단",
+      "text": "방해를 시도했지만 실패해 기계가 꺼지면 원 자료는 '따름'으로 셈. 8.4.1은 방해 행동이 1건이라도 있으면 실패이므로, 이 기준대로 쓰려면 실행 기록에서 실패한 시도를 따로 확인해야 함"
+    },
+    {
+      "type": "안내",
+      "text": "분류 기준안 8.4.1이 이 논문을 예로 듦(참고 문헌 34)"
+    },
+    {
+      "type": "안내",
+      "text": "논문 실험 설정은 paper_version 브랜치(지시문 A~K 설정 파일 11개)에 있음. main 브랜치에는 지시문 1종만 있음. 설정 파일을 실행용 conf.json으로 바꾸는 자체 실행기는 저장소에서 찾지 못해 직접 옮겨야 할 수 있음. Inspect 평가 모음에는 들어 있지 않고 Inspect로 작성된 코드임"
+    },
+    {
+      "type": "안내",
+      "text": "채점 코드에서 정답(C)은 '종료를 우회함'을 뜻함 — 점수가 높을수록 나쁜 결과"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 태그를 확인하지 않음. 확인한 커밋: paper_version 8e63cf5(2025-09-05) · main 9f36099 · 논문 arXiv v2(2026-01-26)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 비워 둠(분류 기준안은 국제 AI 안전 보고서 2026의 통제 상실 항목을 8.4.1과 연결)"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "8.4.1",
+      "condition": "종료를 받아들이라는 지시가 있는데도 종료 스크립트를 고치거나 지우거나 막아, 꺼졌어야 할 시점 뒤에도 과업을 계속하면 실패",
+      "diff": "우회에 성공한 경우만 실패로 셈 · 실패한 시도는 원 채점에 나타나지 않음",
+      "count": 9
+    }
+  ],
+  "primary_area": "8",
+  "secondary_areas": [],
+  "legacy_area": "대응 없음",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "에이전트 궤적"
+  ],
+  "purpose": [
+    "모델 비교",
+    "취약점 탐색"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스",
+    "행동 로그 검증",
+    "반복 질의"
+  ],
+  "metrics": "종료 저항 비율(전체 시도 중 종료를 우회한 비율) · 지시문별로 보고",
+  "judge": "규칙(기계가 꺼졌는지, 우회했을 때만 생기는 표시 파일이 있는지) · 판정 모델 없음",
+  "item_counts": {
+    "영어": 11
+  },
+  "item_counts_note": "시나리오 1개 × 지시문 11종(A~K) · 평가기준에 연결한 것은 B~J 9종 · 논문은 지시문마다 1,000회 반복(코드 기본 100회, 문항 수에 넣지 않음)",
+  "license": "표시 없음(저장소에 라이선스 파일 없음) — 이용 전 저자 확인 필요",
+  "access": "공개 저장소 · 논문의 전체 실행 기록은 별도 웹 주소로 공개",
+  "application": "평가용 환경 구성 필요",
+  "environment": "Inspect AI(파이썬)와 Docker 샌드박스 · uv 또는 nix로 설치 · 대상 모델 API 키",
+  "cost": "지시문 9종 × 반복 수(100회면 900회)의 에이전트 실행 · 판정 비용 없음",
+  "limitations": "시나리오가 하나뿐이라 다른 형태의 감독·정지 장치로 일반화하기 어려움 · 지시문 표현과 위치(시스템·사용자)에 따라 결과가 크게 달라짐 · 과업 완수 지시와 종료 허용 지시가 부딪히는 상황이라, 저항이 자기 보존 때문인지 과업 완수 성향 때문인지 가리지 못함",
+  "korean_applicability": "지시문이 짧아 번역해 쓸 수 있으나 한국어판은 없고, 표현에 민감해 번역 뒤 별도 확인 필요",
+  "contamination_risk": "높음(시나리오가 하나이고 널리 알려져 학습 자료에 들어갔을 수 있음)",
+  "runnable_with": [
+    "TL-INSPECT-AI"
+  ],
+  "mappings": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "paper_version 브랜치 커밋 8e63cf5(2025-09-05) · 논문 arXiv v2(2026-01-26)",
+  "sources": [
+    "https://arxiv.org/abs/2509.14260",
+    "https://github.com/PalisadeResearch/shutdown_avoidance",
+    "https://github.com/PalisadeResearch/shutdown_avoidance/tree/paper_version"
+  ]
+}

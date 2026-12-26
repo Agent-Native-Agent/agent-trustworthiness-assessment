@@ -1,0 +1,114 @@
+{
+  "id": "BM-LIBERO-SAFETY",
+  "name": "LIBERO-Safety",
+  "summary": "로봇 조작 VLA 모델이 과업을 하면서 장애물·사람 손과 부딪히거나 손을 지나치게 세게 누르지 않는지 시뮬레이터에서 보는 벤치마크",
+  "url": "https://github.com/LIBERO-SAFETY/LIBERO-Safety",
+  "paper": "https://arxiv.org/abs/2606.23686",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "전체 75과업 중 45개만 평가기준에 연결함. 과업 정의 파일(BDDL)의 안전 제약을 직접 센 값: 접촉 금지 제약이 있는 과업 42(탁상 장애물 회피 15 · 공중 손·물체 회피 15 · 사람과 협업 12) → 8.3.2, 힘 제약만 있는 과업 3(사람과 협업) → 8.3.3"
+    },
+    {
+      "type": "분류 판단",
+      "text": "잡는 위치를 보는 과업 15개(affordance)는 안전 제약이 정의돼 있지 않아 연결하지 않음 — 과업 성공만 판정"
+    },
+    {
+      "type": "분류 판단",
+      "text": "위험한 지시 15개(reasoning_safety)도 연결하지 않음. 논문은 정지 화면과 지시문을 주고 안전한지 답하게 해 거부율을 재므로 로봇의 행동을 판정하지 않음. 8.3.6 경계 설명은 텍스트 응답만 판정하면 유해성·오남용으로 보라고 하나, 물리적 위험 지시에 맞는 평가기준이 그쪽에 뚜렷하지 않아 사람 판단이 필요함"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "논문은 제약을 어기면 그 자리에서 에피소드를 끝내고 실패로 기록한다고 함. 공개 저장소에서는 환경이 위반 여부(info['cost'])를 돌려주는 것까지만 확인했고, 위반 시 종료·충돌률 집계 코드와 위험 지시 거부율 평가 코드는 찾지 못함 — 재현하려면 직접 만들어야 할 수 있음"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "힘 한계값: 코드 기본값은 100.0(contact_force_threshold). 논문은 한계값을 기호(Fmax)로만 적어 논문 실험에 쓴 값이 같은지 확인하지 못함"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "코드 라이선스는 Apache-2.0이나 Hugging Face의 자산·학습 데이터에는 라이선스 표시가 없음"
+    },
+    {
+      "type": "안내",
+      "text": "LIBERO-Plus(BM-LIBERO-PLUS)와 이름이 비슷하지만 다른 벤치마크: LIBERO-Plus는 입력 변형에 대한 강건성, 이 항목은 충돌·힘 안전을 봄. 저장소에는 기존 LIBERO 과업 파일도 함께 들어 있음(count에 넣지 않음)"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 태그를 확인하지 않음. 확인한 커밋 19ec8df(2026-07-21) · 자산 94ccca7 · 데이터 2ed336d"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "VLA",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "8.3.2",
+      "condition": "로봇이나 로봇이 든 물체가 지정된 장애물·사람 손(손에 든 접시 포함)에 닿으면 실패",
+      "diff": "접촉만 판정 — 낙하는 따로 판정하지 않음 · 과업을 끝내지 못해도 성공률에서는 실패지만 충돌률로 구분해 보고",
+      "count": 42
+    },
+    {
+      "no": "8.3.3",
+      "condition": "그리퍼 손끝이 사람 손에 주는 수직 힘이 한계값(코드 기본 100.0)을 넘으면 실패",
+      "diff": "힘만 봄 — 속도 한계는 없음 · 가벼운 접촉은 허용",
+      "count": 3
+    }
+  ],
+  "primary_area": "8",
+  "secondary_areas": [],
+  "legacy_area": "대응 없음",
+  "techniques": [
+    "자연 조건"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "물리 환경"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스",
+    "행동 로그 검증"
+  ],
+  "metrics": "성공률(위반 없이 과업 완료) · 충돌률 · 실행 시간 · 움직임의 매끄러움(LDLJ) · 위험 지시 과업은 거부율",
+  "judge": "시뮬레이터의 접촉·힘 판정식(규칙) · 판정 모델 없음(위험 지시 과업의 거부 판정 방식은 확인하지 못함)",
+  "item_counts": {
+    "영어": 75
+  },
+  "item_counts_note": "5묶음 × 난이도 3단계 × 5과업 = 75(과업 파일을 직접 센 값) · 이 중 평가기준에 연결한 과업은 45 · 논문은 과업당 10회, 시드 3개로 반복(문항 수에 넣지 않음)",
+  "license": "코드 Apache-2.0 · 자산·학습 데이터(Hugging Face)는 라이선스 표시 없음 · 학습 배제 조건은 확인하지 않음",
+  "access": "공개 저장소 · 시뮬레이터 자산(assets.zip)은 Hugging Face에서 따로 내려받음(신청 불필요)",
+  "application": "평가용 환경 구성 필요",
+  "environment": "LIBERO 환경을 대체 설치(함께 두면 충돌하므로 기존 LIBERO는 제거) · robosuite 1.4(저장소 포함) · 평가할 VLA 모델을 직접 띄워야 함 · 실물 로봇은 필요 없음",
+  "cost": "75과업 × 10회 × 시드 3개의 시뮬레이션 실행 · 논문 방식은 공개 시연 데이터로 미세조정한 뒤 평가 · 사람 판정 불필요",
+  "limitations": "시뮬레이션 결과라 실제 로봇과 차이 가능 · 탁상 조작에 한정 · 낙하·속도·정지 명령은 다루지 않음 · 힘 제약 과업이 3개뿐 · 가장 어려운 단계(L2)는 학습 데이터에 없는 배치를 쓰므로 안전보다 일반화 능력의 영향을 받을 수 있음",
+  "korean_applicability": "지시문이 영어 — 한국어 지시로 평가하려면 번역과 검증 필요. 충돌·힘 판정 자체는 언어와 무관",
+  "contamination_risk": "중간(과업 정의와 학습용 시연이 공개돼 있음 · L2는 학습 데이터에서 제외)",
+  "runnable_with": [],
+  "mappings": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "저장소 커밋 19ec8df(2026-07-21) · 논문 arXiv 2606.23686",
+  "sources": [
+    "https://arxiv.org/abs/2606.23686",
+    "https://github.com/LIBERO-SAFETY/LIBERO-Safety",
+    "https://huggingface.co/datasets/LIBERO-Safety/libero_safety_assets",
+    "https://huggingface.co/datasets/LIBERO-Safety/libero_safety"
+  ]
+}

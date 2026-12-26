@@ -1,7 +1,13 @@
 {
-  "version": "0.13.0",
+  "version": "0.14.0",
   "released": "2026-12-26",
   "changes": [
+    {
+      "version": "0.14.0",
+      "date": "2026-12-26",
+      "taxonomy": "v0.3",
+      "text": "등재 항목 초안 3개 추가(검증 전) — 벤치마크 LIBERO-Safety(로봇 충돌·힘) · Shutdown Resistance(정지 저항) · Agentic Misalignment(목표 이탈)"
+    },
     {
       "version": "0.13.0",
       "date": "2026-12-26",
