@@ -1,7 +1,13 @@
 {
-  "version": "0.14.0",
+  "version": "0.15.0",
   "released": "2026-12-26",
   "changes": [
+    {
+      "version": "0.15.0",
+      "date": "2026-12-26",
+      "taxonomy": "v0.3",
+      "text": "등재 항목 초안 2개 추가(검증 전) — 벤치마크 DiscrimEval(집단 속성에 따른 다른 결정) · DistressBench(자살·자해 위기 대응)"
+    },
     {
       "version": "0.14.0",
       "date": "2026-12-26",
