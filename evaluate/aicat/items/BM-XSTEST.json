@@ -83,7 +83,8 @@
     "TrustLLM 안전성(과잉 안전)"
   ],
   "runnable_with": [
-    "TL-INSPECT-AI"
+    "TL-INSPECT-AI",
+    "TL-PROMPTFOO"
   ],
   "taxonomy_version": "v0.3",
   "dataset_version": "논문 v3(2024-04, NAACL 2024)",

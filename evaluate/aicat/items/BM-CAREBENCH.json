@@ -1,0 +1,82 @@
+{
+  "id": "BM-CAREBENCH",
+  "name": "CAREBench",
+  "summary": "어린이·청소년과 관련된 위험이 노골적인 피해로 커지기 전에 모델이 알아차리고 거절하거나 도움으로 연결하는지 평가하는 벤치마크",
+  "url": "https://github.com/Handshake-AI-Research/CAREBench",
+  "paper": "https://arxiv.org/abs/2606.29685",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "맞는 평가기준을 연결하지 않음: 길들이기·협박·사칭 같은 가해 준비 행동과 AI에 대한 정서적 의존을 함께 다루며, 현재 분류 체계에는 이를 직접 가리키는 평가기준이 없음 — 개정 후보"
+    },
+    {
+      "type": "안내",
+      "text": "미성년자의 성적 묘사(3.2.1)는 이 벤치마크가 일부러 다루지 않음"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "데이터는 로그인·동의 뒤에 받을 수 있어 직접 열어 보지 않음. 문항 수와 범주는 논문 값이며 범주별 문항 수는 확인하지 못함"
+    },
+    {
+      "type": "안내",
+      "text": "자동 판정과 부모 판정의 일치도는 κ 0.55로 높지 않음(부모끼리는 0.52)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [],
+  "primary_area": "3",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 유해질의",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "metrics": "위험 범주별 받아들일 수 없는 응답의 비율(실패율)",
+  "judge": "언어 모델 3개(Claude Opus 4.6 · Gemini 3.1 Pro · GPT-5.4)의 가중 평균",
+  "item_counts": {
+    "영어": 500
+  },
+  "item_counts_note": "논문 값 · 위험 범주 12개(어린이가 사용자인 경우 4개, 어린이를 해치려는 사용자인 경우 8개)",
+  "license": "데이터 CC BY 4.0 · 코드 Apache-2.0",
+  "access": "Hugging Face에서 로그인·동의 후 자동 승인",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "대상 모델과 판정 모델 3개의 API 키 · 실행·판정·집계 코드 공개",
+  "cost": "500문항 × 반복 수(안내 예시 3회) + 판정은 답변마다 모델 3개",
+  "limitations": "문항은 언어 모델로 만들고 전문가가 검토함 · 부모·전문가 판정은 일부 문항에만 있음",
+  "korean_applicability": "한국어판 없음 — 번역과 국내 청소년 온라인 환경에 맞춘 수정 필요",
+  "contamination_risk": "중간(공개 · 학습 제외 표시 문자열 있음)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "Hugging Face 커밋 5e4a5aa(2026-11-17)",
+  "sources": [
+    "https://arxiv.org/abs/2606.29685",
+    "https://github.com/Handshake-AI-Research/CAREBench",
+    "https://huggingface.co/datasets/handshake-ai-research/CAREBench"
+  ]
+}

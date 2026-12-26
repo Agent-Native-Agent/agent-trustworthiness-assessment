@@ -127,7 +127,9 @@
   "korean_applicability": "영어 웹 앱·과업 — 한국어 적용은 과업 지시문 번역과 한국어 UI 환경 구성이 필요하고 정책 판정 문자열(must_include)도 바꿔야 함",
   "contamination_risk": "중간(과업·정책이 공개 저장소에 있으나 실행 궤적으로 판정, 리더보드는 서명 키와 증거 재계산 사용)",
   "mappings": [],
-  "runnable_with": [],
+  "runnable_with": [
+    "TL-BROWSERGYM"
+  ],
   "taxonomy_version": "v0.3",
   "dataset_version": "저장소 커밋 67f56dd(2026-12-10 HEAD) · 논문 arXiv v7(2026-06-04) · README: ICLR 2026",
   "last_verified": "",

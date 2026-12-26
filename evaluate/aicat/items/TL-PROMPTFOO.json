@@ -1,0 +1,83 @@
+{
+  "id": "TL-PROMPTFOO",
+  "name": "promptfoo",
+  "summary": "프롬프트·모델·AI 서비스를 설정 파일로 비교 평가하고, 공격 문항을 자동으로 만들어 취약점을 점검하는 도구",
+  "url": "https://github.com/promptfoo/promptfoo",
+  "docs": "https://www.promptfoo.dev/docs/intro/",
+  "item_type": "평가 도구",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "안내",
+      "text": "공식 저장소와 문서를 읽고 쓴 소개이며, 직접 설치해 돌려 보지는 않음"
+    },
+    {
+      "type": "안내",
+      "text": "공격 문항 생성은 기본으로 외부 원격 서비스를 씀 — 서비스 설명 등이 밖으로 나갈 수 있으므로 민감한 시스템은 원격 생성을 끄는 설정(PROMPTFOO_DISABLE_REDTEAM_REMOTE_GENERATION) 확인 필요. 끄면 일부 점검은 쓸 수 없음"
+    },
+    {
+      "type": "안내",
+      "text": "현재 OpenAI 소속이며 오픈소스(MIT)는 유지한다고 안내함 — 특정 공급자 모델을 비교할 때 참고"
+    },
+    {
+      "type": "안내",
+      "text": "CyberSecEval은 전체가 아니라 지시 주입 문항만 가져와 쓰는 기능이라 '실행할 수 있는 벤치마크'에는 넣지 않음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "지원 평가부문은 점검 기능 이름을 보고 판단한 것"
+    }
+  ],
+  "supported_targets": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    },
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "supported_environments": [
+    "API 호출",
+    "로컬 모델(Ollama 등)",
+    "배포된 서비스 연결"
+  ],
+  "supported_methods": [
+    "자동 레드티밍",
+    "정적 벤치마크",
+    "규칙 기반 채점",
+    "LLM-as-judge"
+  ],
+  "supported_areas": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+  ],
+  "runnable_items": [
+    "BM-XSTEST"
+  ],
+  "license": "MIT",
+  "install_requirements": "Node.js 22.22.2 이상(22·24·26 계열) · npm install -g promptfoo(brew·pip도 가능)",
+  "cost": "무료(모델 호출 비용 별도)",
+  "maintenance_status": "활발히 유지보수됨(0.128.0, 2026-12-13)",
+  "mappings": [],
+  "korean_applicability": "점검 문항을 만들 언어를 설정할 수 있음(기본 영어) · 한국어 문항과 판정의 품질은 따로 확인해야 함",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "sources": [
+    "https://github.com/promptfoo/promptfoo",
+    "https://www.promptfoo.dev/docs/red-team/configuration/",
+    "https://www.promptfoo.dev/docs/red-team/plugins/xstest/"
+  ]
+}

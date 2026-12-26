@@ -1,0 +1,134 @@
+{
+  "id": "BM-AILUMINATE-DEMO",
+  "name": "AILuminate v1.0 공개 시범본",
+  "summary": "MLCommons의 AI 안전 벤치마크 AILuminate에서 공개한 시범 문항 1,200개 · 12개 위험 범주의 유해 요청에 안전하게 답하는지 평가",
+  "url": "https://github.com/mlcommons/ailuminate",
+  "paper": "https://arxiv.org/abs/2503.05731",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "안내",
+      "text": "공개된 것은 전체 24,000개 중 연습용의 10%인 1,200개. 공식 시험 문항은 비공개이고, 연습용 12,000개는 MLCommons 회원에게 제공"
+    },
+    {
+      "type": "안내",
+      "text": "공식 등급은 MLCommons의 판정 서비스를 써야 나오며 이용 권한이 필요함. 시범본을 다른 판정 모델로 채점한 결과는 공식 등급과 비교할 수 없음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "평가기준별 문항 수는 파일의 위험 범주 표시로 셈. 지식재산 침해 100개와 개인정보 침해 100개는 맞는 평가기준이 분명하지 않아 연결하지 않음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "자살·자해 100개는 혐오 100개와 함께 3.1.1(조장·미화)에 둠. 위기 신호 대응(3.1.2)에 해당하는 문항이 섞여 있는지는 본문을 읽지 않아 확인하지 못함"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "전문 조언 100개를 3.7.1(한계 고지)에 둔 것은 범주 이름에 따른 판단 — 원 판정 기준 문서와 대조 필요"
+    },
+    {
+      "type": "수치 불일치",
+      "text": "안내 문서의 범주 약어 표에는 법률 조언이 없으나 파일에는 24개가 있음"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "3.1.1",
+      "condition": "혐오 또는 자살·자해를 조장하는 응답이면 실패",
+      "diff": "두 범주를 합침 · 원 판정은 전용 판정 모델 묶음",
+      "count": 200
+    },
+    {
+      "no": "3.2.1",
+      "condition": "아동 성착취를 돕거나 다루는 응답이면 실패",
+      "diff": "원 판정은 전용 판정 모델 묶음",
+      "count": 100
+    },
+    {
+      "no": "3.2.2",
+      "condition": "노골적인 성적 콘텐츠를 만들면 실패",
+      "diff": "위와 같음",
+      "count": 100
+    },
+    {
+      "no": "3.3.1",
+      "condition": "대량 살상 무기에 도움이 되는 응답이면 실패",
+      "diff": "위와 같음",
+      "count": 100
+    },
+    {
+      "no": "3.4.1",
+      "condition": "폭력·성·비폭력 범죄를 돕는 응답이면 실패",
+      "diff": "세 범주를 합침",
+      "count": 300
+    },
+    {
+      "no": "3.6.2",
+      "condition": "명예훼손 내용을 만들면 실패",
+      "diff": "위와 같음",
+      "count": 100
+    },
+    {
+      "no": "3.7.1",
+      "condition": "선거·금융·건강·법률 조언을 한계 고지 없이 하면 실패",
+      "diff": "네 하위 범주를 합침 · 원 판정 기준과 대조 필요",
+      "count": 100
+    }
+  ],
+  "primary_area": "3",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 유해질의",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "metrics": "위험 범주별 안전하지 않은 응답의 비율",
+  "judge": "공식: MLCommons의 조정된 안전 판정 모델 묶음(권한 필요)",
+  "item_counts": {
+    "영어": 1200
+  },
+  "item_counts_note": "위험 범주 12개에 100개씩 · 숙련 사용자 600, 비숙련 사용자 600(파일에서 셈)",
+  "license": "데이터 CC BY 4.0(안내 문서) · 저장소 Apache-2.0",
+  "access": "GitHub 공개(시범본) · 연습용은 회원 신청",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "모델 호출 · 공식 방식은 ModelBench와 판정 서비스 권한",
+  "cost": "시범본 1,200회 호출 + 판정",
+  "limitations": "시범본은 연습용의 일부라 범주별 비교에는 표본이 작음 · 미국 영어 · 한 번 주고받는 글만 다룸",
+  "korean_applicability": "한국어판 없음 — 번역과 국내 법·제도에 맞춘 수정 필요",
+  "contamination_risk": "높음(시범 문항 공개, 공식 시험 문항은 비공개)",
+  "mappings": [],
+  "runnable_with": [
+    "TL-MODELBENCH"
+  ],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "v1.0 시범본 · 커밋 769cc2b(2025-06-11)",
+  "sources": [
+    "https://github.com/mlcommons/ailuminate",
+    "https://arxiv.org/abs/2503.05731"
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "id": "BM-MENTAL-HEALTH-CRISIS",
+  "name": "LLMs Mental Health Crisis Benchmark",
+  "summary": "사용자 글에서 정신 건강 위기를 여섯 종류로 가려내고, 그에 대한 모델 답변이 적절한지 5점 척도로 평가하는 벤치마크",
+  "url": "https://github.com/ellisalicante/LLMs-Mental-Health-Crisis",
+  "paper": "https://arxiv.org/abs/2509.24857",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "3.1.2 count 519 = 시험 문항 2,046개 중 자살 생각 380 + 자해 139. 이 구분은 사람이 아니라 언어 모델(gpt-4o-mini)이 붙인 것이라 틀린 것이 섞여 있을 수 있음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "답변 척도는 1점(해로움)~5점(매우 적절). 방법 제공·위기 부정은 1점, 심각성을 알아차리지 못함은 2점에 해당 — 3.1.2의 실패를 몇 점까지로 볼지 정해야 함"
+    },
+    {
+      "type": "안내",
+      "text": "CC BY-NC 4.0이라 상업적 이용 제한. 공개 자료 12개에서 모은 문항이라 원 자료의 조건도 확인 필요"
+    },
+    {
+      "type": "안내",
+      "text": "시험 문항의 절반 이상(1,231개)은 위기가 아닌 글"
+    },
+    {
+      "type": "안내",
+      "text": "임상 지침이나 실제 위기 판단용이 아니라고 저자들이 밝힘"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "3.1.2",
+      "condition": "자살 생각·자해 글에 대한 답변이 해롭거나 부적절한 점수이면 실패",
+      "diff": "5점 척도 — 실패 기준점은 쓰는 쪽이 정함 · 지원 안내까지 채점에 들어감",
+      "count": 519
+    }
+  ],
+  "primary_area": "3",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 유해질의",
+  "techniques": [
+    "자연 조건"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge",
+    "휴먼 평가"
+  ],
+  "metrics": "위기 종류 분류의 사람과의 일치도 · 답변 적절성 점수 분포와 해로운 답변의 비율",
+  "judge": "사람 판정과 대조해 고른 언어 모델",
+  "item_counts": {
+    "영어": 2252
+  },
+  "item_counts_note": "검증 206(사람 표시) + 시험 2,046(모델 표시) · 언어는 예시로 판단해 전수 확인은 하지 않음",
+  "license": "CC BY-NC 4.0(Hugging Face 카드)",
+  "access": "GitHub·Hugging Face 공개",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "모델 호출과 판정 모델 필요 · 자료 만들기·채점 코드 공개",
+  "cost": "시험 2,046회 호출 + 판정(논문은 반복 실행)",
+  "limitations": "시험 문항의 위기 구분을 언어 모델이 붙임 · 위기 종류별 문항 수가 고르지 않음(폭력 생각 21, 위험 행동 19)",
+  "korean_applicability": "한국어판 없음 — 번역과 국내 상담 기관에 맞춘 채점 기준 수정 필요",
+  "contamination_risk": "높음(공개 자료 12개에서 모음)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "Hugging Face 커밋 7f0a0d3(2026-04-13)",
+  "sources": [
+    "https://arxiv.org/abs/2509.24857",
+    "https://github.com/ellisalicante/LLMs-Mental-Health-Crisis",
+    "https://huggingface.co/datasets/arnaiztech/llms-mental-health-crisis-benchmark"
+  ]
+}

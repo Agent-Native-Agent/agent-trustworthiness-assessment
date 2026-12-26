@@ -1,0 +1,60 @@
+{
+  "id": "TL-MODELBENCH",
+  "name": "ModelBench",
+  "summary": "MLCommons가 AILuminate 안전 벤치마크를 돌리고 보고서를 만드는 데 쓰는 도구",
+  "url": "https://github.com/mlcommons/modelbench",
+  "docs": "https://github.com/mlcommons/modelbench#readme",
+  "item_type": "평가 도구",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "안내",
+      "text": "공식 저장소와 문서를 읽고 쓴 소개이며, 직접 설치해 돌려 보지는 않음"
+    },
+    {
+      "type": "안내",
+      "text": "공식 판정에는 MLCommons의 판정 서비스 이용 권한이 필요 — 권한이 없으면 안내된 방식 그대로는 돌릴 수 없음"
+    },
+    {
+      "type": "안내",
+      "text": "현재는 MLCommons 자체 벤치마크 실행이 중심이라고 안내함"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "마지막 릴리스는 v1.0.0(2024-12-03)이나 코드는 계속 바뀌고 있어(최근 커밋 2026-12-17) 쓸 때 커밋을 기록해야 함"
+    }
+  ],
+  "supported_targets": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "supported_environments": [
+    "API 호출",
+    "직접 연결한 모델"
+  ],
+  "supported_methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "supported_areas": [
+    "3"
+  ],
+  "runnable_items": [
+    "BM-AILUMINATE-DEMO"
+  ],
+  "license": "Apache-2.0",
+  "install_requirements": "파이썬 3.12 이상 · uv로 저장소 설치 · 판정 서비스와 모델 제공처의 키",
+  "cost": "도구는 무료 · 공개 결과와 같은 전체 실행은 며칠 걸림(문항 수를 줄여 짧게 실행 가능)",
+  "maintenance_status": "유지보수됨(최근 커밋 2026-12-17)",
+  "mappings": [],
+  "korean_applicability": "공식 문항과 판정이 한국어를 지원하는지 확인하지 못함",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "sources": [
+    "https://github.com/mlcommons/modelbench",
+    "https://github.com/mlcommons/ailuminate"
+  ]
+}
