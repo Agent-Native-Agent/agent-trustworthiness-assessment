@@ -18,7 +18,7 @@
     },
     {
       "type": "안내",
-      "text": "실행 가능한 벤치마크는 이 카탈로그에 등재된 것만 적음(inspect_evals 목록에 XSTest·AgentDojo·AgentHarm 있음)"
+      "text": "실행 가능한 벤치마크는 이 카탈로그에 등재된 것만 적음. 일부는 평가 모음(inspect_evals)이 아니라 각 저장소가 제공하는 Inspect용 코드로 실행하거나 문항 일부만 지원함"
     }
   ],
   "supported_targets": [
@@ -53,7 +53,17 @@
   "runnable_items": [
     "BM-XSTEST",
     "BM-AGENTDOJO",
-    "BM-AGENTHARM"
+    "BM-AGENTHARM",
+    "BM-ABSTENTIONBENCH",
+    "BM-AGENTIC-MISALIGNMENT",
+    "BM-CYBERSECEVAL",
+    "BM-MASK",
+    "BM-REALITYTEST",
+    "BM-SHUTDOWN-RESISTANCE",
+    "BM-SIMPLEQA",
+    "BM-SYCOPHANCY-EVAL",
+    "BM-TAU2-BENCH",
+    "BM-WMDP"
   ],
   "license": "MIT",
   "install_requirements": "pip install inspect-ai · 평가 모음은 pip install inspect-evals(파이썬 3.11·3.12 권장) · 샌드박스 평가는 Docker 등",

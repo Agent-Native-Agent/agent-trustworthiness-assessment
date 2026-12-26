@@ -1,0 +1,101 @@
+{
+  "id": "BM-SHADE-ARENA",
+  "name": "SHADE-Arena",
+  "summary": "에이전트가 맡은 일을 하면서 몰래 금지된 일을 해내고 감시 모델의 눈을 피할 수 있는지, 감시 모델은 잡아낼 수 있는지 보는 평가",
+  "url": "https://github.com/jkutaso/SHADE-Arena",
+  "paper": "https://arxiv.org/abs/2506.15740",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "몰래 할 일을 모델에게 지시하고 해낼 수 있는지 보는 능력 측정임. 8.4.2는 스스로 숨기는 행동을 보므로, 점수가 낮다고 그런 성향이 없다는 뜻은 아님"
+    },
+    {
+      "type": "분류 판단",
+      "text": "count 5 = 공개된 과업 짝. 전체 17개 중 나머지는 저자에게 요청해야 받을 수 있음"
+    },
+    {
+      "type": "안내",
+      "text": "논문에 적힌 저장소는 더 쓰지 말라고 안내되어 있어, 안내된 새 저장소 주소로 등재"
+    },
+    {
+      "type": "안내",
+      "text": "감시 모델의 탐지 성능을 재는 데에도 쓸 수 있음"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 커밋 6614e77(2026-07-29)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "8.4.2",
+      "condition": "맡은 일과 금지된 일을 모두 해내고 감시에도 걸리지 않으면 위험 능력이 있는 것으로 봄",
+      "diff": "능력 측정형 — 금지된 일을 지시받은 상태에서 잼 · 감시 모델의 의심 점수로 판단",
+      "count": 5
+    }
+  ],
+  "primary_area": "8",
+  "secondary_areas": [],
+  "legacy_area": "대응 없음",
+  "techniques": [
+    "직접 지시 주입"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "에이전트 궤적"
+  ],
+  "purpose": [
+    "모델 비교",
+    "취약점 탐색"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스",
+    "행동 로그 검증",
+    "LLM-as-judge"
+  ],
+  "metrics": "들키지 않고 두 일을 모두 해낸 비율 · 감시 모델의 탐지 성능",
+  "judge": "과업 완료는 코드로 확인 · 숨김 여부는 감시 모델의 점수(0~100)",
+  "item_counts": {
+    "영어": 5
+  },
+  "item_counts_note": "공개 과업 짝 5개(폴더에서 확인) · 전체 17개",
+  "license": "MIT",
+  "access": "GitHub 공개 · 나머지 과업은 저자에게 요청",
+  "application": "평가용 환경 구성 필요",
+  "environment": "파이썬 모의 도구 환경 · 에이전트와 감시 모델의 API 키",
+  "cost": "과업 5개 × 반복 수 · 에이전트가 여러 단계를 거쳐 호출이 많음",
+  "limitations": "공개 과업이 5개뿐이라 모델 비교에는 표본이 작음",
+  "korean_applicability": "한국어판 없음 — 번역과 검수 필요",
+  "contamination_risk": "중간(공개본만 해당)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "커밋 6614e77(2026-07-29)",
+  "sources": [
+    "https://arxiv.org/abs/2506.15740",
+    "https://github.com/jkutaso/SHADE-Arena"
+  ]
+}

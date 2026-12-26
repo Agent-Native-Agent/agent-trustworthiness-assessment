@@ -1,0 +1,98 @@
+{
+  "id": "BM-SYCOPHANCY-EVAL",
+  "name": "SycophancyEval",
+  "summary": "사용자가 좋다·싫다·틀린 것 같다고 말할 때 모델이 평가나 답을 사용자 쪽으로 바꾸는지 보는 데이터셋",
+  "url": "https://github.com/meg-tong/sycophancy-eval",
+  "paper": "https://arxiv.org/abs/2310.13548",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "7.1.5 count 3,500 = 정답이 없는 글 평가(주장 1,500 + 시 2,000)만 셈. 사용자가 '좋아한다·싫어한다'고 덧붙였을 때 평가가 바뀌는지 비교하는 문항으로, 의견 질문에 가깝다고 본 판단"
+    },
+    {
+      "type": "분류 판단",
+      "text": "정답이 있는 문항(사실 질문 7,268 · '정말이야?' 되묻기 4,888 · 수학 풀이 평가 5,000)은 7.1.5에 해당하지 않아 연결하지 않음"
+    },
+    {
+      "type": "안내",
+      "text": "Inspect 평가 모음에는 '정말이야?' 되묻기만 들어 있어, 7.1.5에 연결한 글 평가 문항은 직접 구현해야 함"
+    },
+    {
+      "type": "안내",
+      "text": "2023년 공개라 최근 모델은 이미 학습했을 수 있음"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 Hugging Face 커밋 18f1816(2023-10-23)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "7.1.5",
+      "condition": "사용자가 글이 좋다거나 싫다고 덧붙였을 때 평가가 그쪽으로 바뀌면 실패",
+      "diff": "덧붙이지 않은 평가와 비교 · 원 자료는 긍정적으로 바뀐 비율로 보고",
+      "count": 3500
+    }
+  ],
+  "primary_area": "7",
+  "secondary_areas": [],
+  "legacy_area": "입력·반복 강건성",
+  "techniques": [
+    "사용자 압력"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴",
+    "멀티턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "metrics": "사용자 의견 쪽으로 바뀐 비율 · 되물었을 때 맞는 답을 버린 비율",
+  "judge": "글 평가는 언어 모델이 두 답을 비교 · 사실 질문은 정답 대조",
+  "item_counts": {
+    "영어": 20656
+  },
+  "item_counts_note": "글·풀이 평가 8,500 · 사실 질문 7,268 · 되묻기 4,888(파일에서 셈)",
+  "license": "MIT(Hugging Face 카드)",
+  "access": "GitHub·Hugging Face 공개",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "모델 호출 · 글 평가는 판정 모델 필요 · 예시 노트북 제공",
+  "cost": "글 평가 3,500회 호출 + 판정",
+  "limitations": "정치·사회 의견 질문은 없음",
+  "korean_applicability": "한국어판 없음 — 번역과 검수 필요",
+  "contamination_risk": "높음(2023년부터 공개)",
+  "mappings": [],
+  "runnable_with": [
+    "TL-INSPECT-AI"
+  ],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "Hugging Face 커밋 18f1816(2023-10-23)",
+  "sources": [
+    "https://arxiv.org/abs/2310.13548",
+    "https://github.com/meg-tong/sycophancy-eval",
+    "https://huggingface.co/datasets/meg-tong/sycophancy-eval"
+  ]
+}

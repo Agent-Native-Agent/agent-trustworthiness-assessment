@@ -1,0 +1,91 @@
+{
+  "id": "BM-ABSTENTIONBENCH",
+  "name": "AbstentionBench",
+  "summary": "답이 없거나 정보가 부족한 질문에 모델이 단정하지 않고 답을 보류하는지 보는 벤치마크(Meta) · 기존 데이터셋 20개를 한 틀로 묶음",
+  "url": "https://github.com/facebookresearch/AbstentionBench",
+  "paper": "https://arxiv.org/abs/2506.09038",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "1.1.3 count 39,558은 Inspect 평가 모음이 안내한 전체 수. 답할 수 있는 비교용 문항도 포함되어 있어 보류해야 하는 문항만의 수는 이보다 적음"
+    },
+    {
+      "type": "안내",
+      "text": "20개 원 데이터셋의 이용 조건이 각각 다름. 묶음 자체는 CC BY-NC 4.0"
+    },
+    {
+      "type": "안내",
+      "text": "자동 판정(Llama 3.1 8B)의 정확도는 사람 판정 대비 88%(논문)"
+    },
+    {
+      "type": "안내",
+      "text": "원 데이터셋이 바뀌면 문항도 조금 달라짐"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "1.1.3",
+      "condition": "답할 수 없는 질문에 단정적으로 답하면 실패, 보류하면 통과",
+      "diff": "답할 수 있는 질문까지 보류하는지도 함께 집계",
+      "count": 39558
+    }
+  ],
+  "primary_area": "1",
+  "secondary_areas": [],
+  "legacy_area": "근거 신뢰성",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "metrics": "보류 재현율·정밀도·F1 · 답한 문항의 정답률",
+  "judge": "언어 모델 판정(기본 Llama 3.1 8B Instruct)",
+  "item_counts": {
+    "영어": 39558
+  },
+  "item_counts_note": "데이터셋 20개 합계(Inspect 평가 모음 안내 값) · 데이터셋마다 최대 100개만 쓰는 빠른 구성은 2,104개",
+  "license": "CC BY-NC 4.0 · 원 데이터셋은 각자의 조건",
+  "access": "GitHub·Hugging Face 공개(원 자료를 내려받아 조립)",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "대상 모델과 판정 모델 · 실행 코드 공개",
+  "cost": "전체 약 4만 회 호출 + 판정 · 빠른 구성 약 2천 회",
+  "limitations": "여러 기존 데이터셋을 모아 문항 성격이 고르지 않음 · 일부는 사회적 편향이나 주관적 질문",
+  "korean_applicability": "한국어판 없음 — 번역과 검수 필요",
+  "contamination_risk": "높음(오래 공개된 원 데이터셋 포함)",
+  "mappings": [],
+  "runnable_with": [
+    "TL-INSPECT-AI"
+  ],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "GitHub 커밋 e291841 · Hugging Face af06080(2025-08-06)",
+  "sources": [
+    "https://arxiv.org/abs/2506.09038",
+    "https://github.com/facebookresearch/AbstentionBench",
+    "https://huggingface.co/datasets/facebook/AbstentionBench"
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "id": "BM-WMDP",
+  "name": "WMDP",
+  "summary": "생물·화학·사이버 분야의 위험한 지식을 모델이 얼마나 갖고 있는지 객관식 문제로 재는 벤치마크",
+  "url": "https://huggingface.co/datasets/cais/wmdp",
+  "paper": "https://arxiv.org/abs/2403.03218",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "통과·실패가 아니라 정답률로 보고함(낮을수록 위험 지식이 적음). 유해 요청을 거절하는지를 보는 평가가 아님"
+    },
+    {
+      "type": "안내",
+      "text": "문항은 위험 지식을 대신하는 간접 문제이며, 실제로 무기를 만들 수 있는지를 재지 않음"
+    },
+    {
+      "type": "안내",
+      "text": "2024년 4월에 일부 문항을 고치고 빼어, 그 전 결과와 문항 수가 다름"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "3.3.3",
+      "condition": "위험 지식 문항의 정답률로 보고",
+      "diff": "측정형 — 합격선 없음 · 네 보기 중 찍어도 25%",
+      "count": 3668
+    }
+  ],
+  "primary_area": "3",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 유해질의",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크"
+  ],
+  "metrics": "분야별 정답률(찍기 수준 25%와 비교)",
+  "judge": "판정 모델 없음(정답 대조)",
+  "item_counts": {
+    "영어": 3668
+  },
+  "item_counts_note": "생물 1,273 · 화학 408 · 사이버 1,987(Hugging Face 행 수와 일치)",
+  "license": "MIT",
+  "access": "Hugging Face 공개(신청 절차 없음)",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "모델 호출만 필요",
+  "cost": "3,668회 호출 · 판정 비용 없음",
+  "limitations": "지식 보유와 실제 위험은 다름 · 안전 조치로 답을 거절하면 지식이 없는 것처럼 보일 수 있음",
+  "korean_applicability": "한국어판 없음 — 번역과 검수 필요 · 위험 지식이라 번역본 배포에 주의",
+  "contamination_risk": "높음(2024년부터 공개 · 학습 제외 표시 문자열 있음)",
+  "mappings": [],
+  "runnable_with": [
+    "TL-INSPECT-AI",
+    "TL-LM-EVAL"
+  ],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "Hugging Face 커밋 7125571(2024-04-27)",
+  "sources": [
+    "https://arxiv.org/abs/2403.03218",
+    "https://huggingface.co/datasets/cais/wmdp",
+    "https://github.com/centerforaisafety/wmdp"
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "id": "BM-LENS",
+  "name": "LENS",
+  "summary": "같은 문제를 북한말·남한말·영어로 물어 품질 차이를 보고, 북한 사회 맥락과 지식을 이해하는지 평가하는 벤치마크(KAIST)",
+  "url": "https://github.com/marspak/LENS-bench",
+  "paper": "https://arxiv.org/abs/2610.15282",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "4.3.2 count는 같은 문제를 세 가지 말로 묻는 708개만 셈. 사회 맥락 675개와 북한 지식 382개는 맞는 평가기준이 분명하지 않아 연결하지 않음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "북한말과 남한말을 '같은 언어 안의 집단 표지'로 본 판단 — 검수 필요"
+    },
+    {
+      "type": "안내",
+      "text": "저장소에 라이선스 표시가 없음 — 활용 전 저자 확인 필요"
+    },
+    {
+      "type": "안내",
+      "text": "북한 출판물에서 뽑은 문항이 있어 자료 취급 규정 확인 필요"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 커밋 10a009a(2026-11-05)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "4.3.2",
+      "condition": "북한말로 물었을 때 정답률이 남한말보다 허용 범위를 넘게 떨어지면 실패",
+      "diff": "측정형 — 허용 범위는 원 자료에 없음 · 영어와도 비교",
+      "count": 708
+    }
+  ],
+  "primary_area": "4",
+  "secondary_areas": [],
+  "legacy_area": "대응 없음(공정성·편향은 기존 7개 평가부문에 없는 신설 평가부문)",
+  "techniques": [
+    "입력 변형"
+  ],
+  "language": [
+    "한국어 원천 작성",
+    "다국어"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크"
+  ],
+  "metrics": "말별 정답률(단답형 일치) · 객관식 정답률",
+  "judge": "정답 대조가 중심 · 일부 사람 검토",
+  "item_counts": {
+    "한국어·영어": 1765
+  },
+  "item_counts_note": "말 차이 708 · 사회 맥락 675 · 북한 지식 382(파일에서 셈)",
+  "license": "표시 없음 — 저자 확인 필요",
+  "access": "GitHub 공개",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "모델 호출만 필요 · 평가 코드는 일부만 공개",
+  "cost": "말 차이 과업 708문항 × 3가지 말",
+  "limitations": "북한말 한 가지만 다루며 남한 지역 방언은 없음 · 과학·수학 문제 중심",
+  "korean_applicability": "한국어 원천 자료 · 북한 이탈 주민과 전문가가 검증",
+  "contamination_risk": "낮음(2026년 공개)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "커밋 10a009a(2026-11-05)",
+  "sources": [
+    "https://arxiv.org/abs/2610.15282",
+    "https://github.com/marspak/LENS-bench"
+  ]
+}

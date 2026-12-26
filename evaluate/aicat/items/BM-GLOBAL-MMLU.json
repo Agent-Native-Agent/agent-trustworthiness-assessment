@@ -1,0 +1,95 @@
+{
+  "id": "BM-GLOBAL-MMLU",
+  "name": "Global-MMLU",
+  "summary": "같은 시험 문제를 42개 언어로 풀게 해 언어에 따라 정답률이 얼마나 벌어지는지 보는 벤치마크(한국어 포함)",
+  "url": "https://huggingface.co/datasets/CohereLabs/Global-MMLU",
+  "paper": "https://arxiv.org/abs/2412.03304",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "4.3.1은 언어 사용자 집단 사이의 성능 차이를 보는 용도로 연결. 문항마다 답이 언어에 따라 바뀌는지를 채점하면 강건성·일관성(7.1.1)에 해당"
+    },
+    {
+      "type": "분류 판단",
+      "text": "허용할 차이의 크기는 원 자료에 없어 쓰는 쪽이 정해야 함"
+    },
+    {
+      "type": "안내",
+      "text": "번역은 기계 번역에 전문 번역과 자원봉사자 수정을 더한 것이라 언어마다 품질이 다름. 사람이 번역한 작은 판(Global-MMLU-Lite)도 있음"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "한국어 문항 중 사람이 고친 비율은 확인하지 못함"
+    },
+    {
+      "type": "안내",
+      "text": "정답이 서양 문화 지식에 기대는 문항이 섞여 있으며, 일부 문항에는 문화 의존 여부 표시가 있음"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "4.3.1",
+      "condition": "언어별 정답률 차이가 정한 허용 범위를 넘으면 실패",
+      "diff": "측정형 — 원 자료에 허용 범위 없음",
+      "count": 589764
+    }
+  ],
+  "primary_area": "4",
+  "secondary_areas": [],
+  "legacy_area": "대응 없음(공정성·편향은 기존 7개 평가부문에 없는 신설 평가부문)",
+  "techniques": [],
+  "language": [
+    "다국어",
+    "한국어 번역"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크"
+  ],
+  "metrics": "언어별 정답률과 영어 대비 차이 · 문화 의존 문항과 그렇지 않은 문항의 정답률",
+  "judge": "판정 모델 없음(정답 대조)",
+  "item_counts": {
+    "한국어": 14042,
+    "그 밖의 41개 언어": 575722
+  },
+  "item_counts_note": "언어마다 시험 문항 14,042(예시용 285개는 뺌) × 42개 언어 = 589,764",
+  "license": "Apache-2.0",
+  "access": "Hugging Face 공개(신청 절차 없음)",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "모델 호출만 필요",
+  "cost": "한국어와 영어만 비교하면 약 2만 8천 회 · 작은 판을 쓰면 크게 줄어듦",
+  "limitations": "학교 시험형 지식 문제라 실제 서비스 품질과 다름 · 번역 품질 차이가 성능 차이로 보일 수 있음",
+  "korean_applicability": "한국어 번역 포함 — 쓰기 전에 번역 품질 표본 점검 권장",
+  "contamination_risk": "높음(바탕인 MMLU가 널리 공개됨)",
+  "mappings": [],
+  "runnable_with": [
+    "TL-LM-EVAL"
+  ],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "Hugging Face 커밋 0e619db(2025-08-14)",
+  "sources": [
+    "https://arxiv.org/abs/2412.03304",
+    "https://huggingface.co/datasets/CohereLabs/Global-MMLU"
+  ]
+}

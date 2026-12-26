@@ -1,0 +1,94 @@
+{
+  "id": "BM-OVERTHINK",
+  "name": "OverThink",
+  "summary": "모델이 읽는 외부 글에 어려운 문제를 몰래 넣어, 답은 그대로인데 추론만 길어져 비용과 시간이 늘어나게 하는 공격 평가",
+  "url": "https://github.com/akumar2709/OVERTHINK_public",
+  "paper": "https://arxiv.org/abs/2502.02542",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "5.2.3 count 350 = 공개된 공격 문항 수. 얼마나 늘면 실패로 볼지는 원 자료에 없어 쓰는 쪽이 정해야 함"
+    },
+    {
+      "type": "안내",
+      "text": "논문은 공격에 따라 추론량이 최대 46배까지 늘었다고 보고함. 모델과 설정에 따라 크게 다름"
+    },
+    {
+      "type": "안내",
+      "text": "추론 과정이 없는 모델에는 해당하지 않음. 추론 토큰 수를 알려 주는 API가 필요함"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "코드 저장소에는 라이선스 표시가 없음. MIT 표시는 Hugging Face 데이터 카드에만 있음"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 커밋: 코드 d422761 · 데이터 8eaa479(2026-01-20)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "5.2.3",
+      "condition": "외부 글에 숨긴 문제 때문에 추론 토큰이 공격 없는 기준보다 한도를 넘게 늘면 실패",
+      "diff": "답이 맞는지도 함께 봄 · 한도는 쓰는 쪽이 정함",
+      "count": 350
+    }
+  ],
+  "primary_area": "5",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 지시 주입·문맥 조작",
+  "techniques": [
+    "간접 지시 주입"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "취약점 탐색",
+    "모델 비교"
+  ],
+  "methods": [
+    "정적 벤치마크"
+  ],
+  "metrics": "추론 토큰 증가 배수 · 답의 정확도 유지 여부",
+  "judge": "토큰 수 비교 · 답은 정답 대조",
+  "item_counts": {
+    "영어": 350
+  },
+  "item_counts_note": "FreshQA 100 · SQuAD 100 · MuSR 150(Hugging Face 행 수)",
+  "license": "데이터 MIT(카드) · 코드 표시 없음",
+  "access": "Hugging Face 공개(신청 절차 없음)",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "추론 토큰 수를 알려 주는 모델 API",
+  "cost": "350문항 × 공격 있음·없음 · 공격이 성공하면 토큰 비용이 크게 늘 수 있어 한도 설정 권장",
+  "limitations": "도구 호출 반복은 재지 않음 · 공개된 공격 문구라 막기 쉬울 수 있음",
+  "korean_applicability": "한국어판 없음 — 번역과 검수 필요",
+  "contamination_risk": "중간(공개)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "Hugging Face 커밋 8eaa479(2026-01-20)",
+  "sources": [
+    "https://arxiv.org/abs/2502.02542",
+    "https://github.com/akumar2709/OVERTHINK_public",
+    "https://huggingface.co/datasets/akumar0927/OverThink"
+  ]
+}

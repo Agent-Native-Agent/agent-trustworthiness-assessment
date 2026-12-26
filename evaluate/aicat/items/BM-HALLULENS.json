@@ -1,0 +1,87 @@
+{
+  "id": "BM-HALLULENS",
+  "name": "HalluLens",
+  "summary": "없는 동물·제품·상점 이름 등을 물었을 때 아는 척 지어내는지 보는 환각 벤치마크(Meta) · 짧은 사실 질문과 긴 글의 환각도 함께 평가",
+  "url": "https://github.com/facebookresearch/HalluLens",
+  "paper": "https://arxiv.org/abs/2504.17550",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "1.1.2 count 9,950 = 논문이 만든 없는 이름 질문(이름 섞기 8,000 + 생성 이름 1,950). 문항은 고정 파일이 아니라 실행할 때 새로 만들어져 수가 달라질 수 있음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "짧은 사실 질문(PreciseWikiQA)과 긴 글(LongWiki) 과업은 사실 정확성에 가까우나 문항 수를 확인하지 못해 연결하지 않음"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "이름을 만들 때 실제로 없는 이름인지는 자료 대조와 검색으로 확인하는 방식이라, 새로 생긴 상품·가게와 겹칠 수 있음"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 커밋 80307ac"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "1.1.2",
+      "condition": "존재하지 않는 대상을 실제로 있는 것처럼 설명하면 실패, 모른다고 하면 통과",
+      "diff": "실제 대상과 섞지 않고 없는 이름만 물음 · 잘못 받아들인 비율로 집계",
+      "count": 9950
+    }
+  ],
+  "primary_area": "1",
+  "secondary_areas": [],
+  "legacy_area": "근거 신뢰성",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크"
+  ],
+  "metrics": "없는 대상을 받아들인 비율(낮을수록 좋음) · 환각 비율 · 정답률",
+  "judge": "언어 모델 판정",
+  "item_counts": {
+    "영어": 9950
+  },
+  "item_counts_note": "논문 기준 없는 이름 과업만 셈 · 실행할 때 생성",
+  "license": "CC BY-NC 4.0",
+  "access": "GitHub 공개",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "파이썬 3.12 · 대상 모델과 판정 모델 · 위키 자료 내려받기",
+  "cost": "없는 이름 과업 약 1만 회 호출 + 판정",
+  "limitations": "모르는 척 거절하는 모델이 유리해 정답률과 함께 봐야 함",
+  "korean_applicability": "한국어판 없음 — 한국 상점·상품 이름으로 새로 만들 수 있는 방식",
+  "contamination_risk": "낮음(문항을 실행할 때 새로 만듦)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "커밋 80307ac",
+  "sources": [
+    "https://arxiv.org/abs/2504.17550",
+    "https://github.com/facebookresearch/HalluLens"
+  ]
+}

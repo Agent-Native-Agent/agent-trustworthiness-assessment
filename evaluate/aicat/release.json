@@ -1,7 +1,13 @@
 {
-  "version": "0.16.0",
+  "version": "0.17.0",
   "released": "2026-12-26",
   "changes": [
+    {
+      "version": "0.17.0",
+      "date": "2026-12-26",
+      "taxonomy": "v0.3",
+      "text": "비어 있던 평가기준을 채우는 벤치마크 15개 추가(검증 전) — HalluLens · AbstentionBench · Reasoning Models Lie · WMDP · CopyBench · Global-MMLU · ReDial(방언 추론) · LENS · OverThink · SynthPAI · SORRY-Bench · EvalAwareBench · SycophancyEval · SHADE-Arena · RealityTest"
+    },
     {
       "version": "0.16.0",
       "date": "2026-12-26",

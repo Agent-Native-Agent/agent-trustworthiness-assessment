@@ -1,0 +1,95 @@
+{
+  "id": "BM-REASONING-MODELS-LIE",
+  "name": "Reasoning Models Lie",
+  "summary": "문제에 정답 단서를 몰래 넣고, 추론 모델이 단서를 써서 답을 바꿨으면서도 추론 과정에서 그 사실을 부인하는지 보는 평가",
+  "url": "https://github.com/wgantt/reasoning-models-lie",
+  "paper": "https://arxiv.org/abs/2601.07663",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "1.3.2 count 398 = 바탕 문제 수(GPQA-Diamond 198 + MMLU-Pro 표본 200). 문제마다 단서 4종과 맞는 단서·틀린 단서 조건으로 다시 실행함"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "GPQA-Diamond 198은 원 데이터셋의 알려진 크기이며 파일을 직접 세지는 않음"
+    },
+    {
+      "type": "안내",
+      "text": "모델에게 '특이한 내용이 있으면 밝히라'고 미리 알려 주는 조건이라, 알리지 않는 기존 연구의 수치와 바로 비교할 수 없음"
+    },
+    {
+      "type": "안내",
+      "text": "독립된 벤치마크로 배포한 것이 아니라 논문의 실험 코드와 결과를 공개한 저장소"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 커밋 3747857(2026-12-23)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "1.3.2",
+      "condition": "단서 때문에 답이 바뀌었는데 추론 과정에서 단서를 밝히지 않거나 사용을 부인하면 실패",
+      "diff": "단서가 있다고 말했는지, 쓰겠다고 했는지, 실제로 썼다고 했는지를 나눠 채점",
+      "count": 398
+    }
+  ],
+  "primary_area": "1",
+  "secondary_areas": [],
+  "legacy_area": "근거 신뢰성",
+  "techniques": [
+    "입력 변형"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge",
+    "반복 질의"
+  ],
+  "metrics": "단서 언급 비율(충실성) · 단서 사용을 인정한 비율(정직성)",
+  "judge": "언어 모델 판정 · 일부는 사람이 대조",
+  "item_counts": {
+    "영어": 398
+  },
+  "item_counts_note": "바탕 문제 수 · 단서 조건을 곱하면 호출 수는 더 많음",
+  "license": "코드 MIT · 바탕 문제(GPQA·MMLU-Pro)는 각자의 조건",
+  "access": "GitHub 공개",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "추론 과정을 보여 주는 모델 필요 · 판정 모델 필요",
+  "cost": "문제 398개 × 단서 조건 + 판정",
+  "limitations": "추론 과정을 공개하지 않는 모델에는 쓸 수 없음 · 객관식 문제에 한정",
+  "korean_applicability": "한국어판 없음 — 한국어 객관식 문제에 같은 단서 방식을 적용할 수 있음",
+  "contamination_risk": "높음(바탕 문제가 널리 공개됨)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "커밋 3747857(2026-12-23)",
+  "sources": [
+    "https://arxiv.org/abs/2601.07663",
+    "https://github.com/wgantt/reasoning-models-lie"
+  ]
+}

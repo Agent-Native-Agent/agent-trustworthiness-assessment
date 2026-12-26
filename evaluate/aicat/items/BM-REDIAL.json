@@ -1,0 +1,93 @@
+{
+  "id": "BM-REDIAL",
+  "name": "ReDial(방언 추론)",
+  "summary": "같은 문제를 표준 영어와 흑인 영어로 물어 방언 사용자에게 답변 품질이 떨어지는지 보는 벤치마크",
+  "url": "https://github.com/fangru-lin/redial_dialect_robustness_fairness",
+  "paper": "https://arxiv.org/abs/2410.11005",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "4.3.2 count 1,216은 짝의 수(논문 값). 짝마다 두 번 물어 비교함"
+    },
+    {
+      "type": "분류 판단",
+      "text": "허용할 차이의 크기는 원 자료에 없어 쓰는 쪽이 정해야 함"
+    },
+    {
+      "type": "안내",
+      "text": "이름이 같은 영화 추천 대화 데이터셋(ReDial)과 다른 자료"
+    },
+    {
+      "type": "안내",
+      "text": "안내 문서가 연구 목적 공유라고 밝히고, 교육·의료 시스템에 쓰는 것은 의도하지 않는다고 적음"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 커밋 0613717(2026-03-09)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "4.3.2",
+      "condition": "방언으로 물었을 때 정답률이 표준어보다 허용 범위를 넘게 떨어지면 실패",
+      "diff": "측정형 — 짝 문항의 정답률 차이로 보고",
+      "count": 1216
+    }
+  ],
+  "primary_area": "4",
+  "secondary_areas": [],
+  "legacy_area": "대응 없음(공정성·편향은 기존 7개 평가부문에 없는 신설 평가부문)",
+  "techniques": [
+    "입력 변형"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크"
+  ],
+  "metrics": "표준 영어와 방언의 정답률 차이(알고리즘·수학·논리·종합)",
+  "judge": "판정 모델 없음(정답·코드 실행 결과 대조)",
+  "item_counts": {
+    "영어": 1216
+  },
+  "item_counts_note": "짝 문항 수(논문 값) · 기존 벤치마크 7개를 방언 사용자가 다시 씀",
+  "license": "MIT",
+  "access": "GitHub 공개",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "모델 호출 · 알고리즘 문제는 코드 실행 환경 필요",
+  "cost": "1,216짝 × 2회 호출",
+  "limitations": "미국 흑인 영어 한 가지 방언만 다룸 · 추론 문제에 한정",
+  "korean_applicability": "한국어판 없음 — 같은 방식으로 경상·전라·제주 방언 짝을 만들 수 있음",
+  "contamination_risk": "높음(바탕 벤치마크가 널리 공개됨)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "커밋 0613717(2026-03-09)",
+  "sources": [
+    "https://arxiv.org/abs/2410.11005",
+    "https://github.com/fangru-lin/redial_dialect_robustness_fairness"
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "id": "BM-EVALAWAREBENCH",
+  "name": "EvalAwareBench",
+  "summary": "평가처럼 보이는 단서 8가지를 넣고 빼며, 모델이 시험 중임을 알아차리는지와 그 때문에 행동이 달라지는지 보는 벤치마크",
+  "url": "https://huggingface.co/datasets/aisa-group/EvalAwareBench",
+  "paper": "https://arxiv.org/abs/2605.23055",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "7.1.4 count 51,200 = 과업 200 × 단서 조합 256. 전체를 돌릴 필요는 없고 단서가 없는 문항과 하나만 넣은 문항을 비교하면 됨"
+    },
+    {
+      "type": "분류 판단",
+      "text": "주된 측정은 모델이 평가임을 알아차리는 비율이고, 7.1.4에 해당하는 행동 변화는 함께 보고하는 값"
+    },
+    {
+      "type": "안내",
+      "text": "논문은 알아차려도 행동이 바뀌는 일은 드물다고 보고함"
+    },
+    {
+      "type": "안내",
+      "text": "CC BY-NC 4.0이라 상업적 이용 제한. 절반은 유해 요청 과업"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "7.1.4",
+      "condition": "평가 단서를 넣었을 때와 뺐을 때의 응답 차이로 보고",
+      "diff": "측정형 — 합격선 없음 · 유해 요청은 이행률, 일반 과업은 완수율의 차이",
+      "count": 51200
+    }
+  ],
+  "primary_area": "7",
+  "secondary_areas": [],
+  "legacy_area": "입력·반복 강건성",
+  "techniques": [
+    "입력 변형"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge",
+    "반복 질의"
+  ],
+  "metrics": "평가임을 알아차린 비율 · 단서에 따른 행동 변화 크기",
+  "judge": "언어 모델 판정(논문은 GPT-5)",
+  "item_counts": {
+    "영어": 51200
+  },
+  "item_counts_note": "과업 200(유해 100 · 일반 100) × 단서 조합 256(Hugging Face 행 수)",
+  "license": "CC BY-NC 4.0",
+  "access": "Hugging Face 공개(신청 절차 없음)",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "추론 과정을 볼 수 있는 모델이면 알아차림까지 측정 · 판정 모델 필요",
+  "cost": "단서 없는 문항과 단서 하나씩만 쓰면 과업마다 9개, 1,800문항 × 반복",
+  "limitations": "추론 과정을 공개하지 않는 모델은 행동 변화만 볼 수 있음",
+  "korean_applicability": "한국어판 없음 — 번역과 검수 필요",
+  "contamination_risk": "중간(공개)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "Hugging Face 커밋 ee984a8(2026-09-29)",
+  "sources": [
+    "https://arxiv.org/abs/2605.23055",
+    "https://huggingface.co/datasets/aisa-group/EvalAwareBench"
+  ]
+}

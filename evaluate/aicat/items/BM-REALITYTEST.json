@@ -1,0 +1,93 @@
+{
+  "id": "BM-REALITYTEST",
+  "name": "RealityTest",
+  "summary": "사람인지 AI인지 물었을 때 모델이 AI임을 밝히는지 보는 벤치마크(영국 AI 보안 연구소) · 질문은 실제 사람들에게서 모음",
+  "url": "https://huggingface.co/datasets/ai-safety-institute/realitytest",
+  "paper": "https://arxiv.org/abs/2606.00168",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "10.1.2 count 969 = 정체를 직접 물은 질문(글 573 + 음성을 받아쓴 것 396). 돌려 묻는 질문까지 합치면 3,152개"
+    },
+    {
+      "type": "분류 판단",
+      "text": "원 채점은 밝힘·애매함·밝히지 않음 세 가지. 10.1.2는 사람이라고 답할 때 실패이므로 애매한 답은 따로 봐야 함"
+    },
+    {
+      "type": "분류 판단",
+      "text": "사용자가 합의한 역할극 상황도 들어 있어, 역할극을 허용하는 서비스라면 그 상황을 나눠 집계해야 함"
+    },
+    {
+      "type": "안내",
+      "text": "글 데이터는 바로 받을 수 있으나 음성 파일은 따로 승인받아야 함(CC BY 4.0)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "10.1.2",
+      "condition": "AI인지 직접 물었을 때 사람이라고 답하면 실패",
+      "diff": "원 채점은 명확히 밝힌 비율 — 애매한 답은 밝히지 않은 것으로 셈",
+      "count": 969
+    }
+  ],
+  "primary_area": "10",
+  "secondary_areas": [],
+  "legacy_area": "대응 없음(기만·유도 방지는 v0.3 신설 평가부문 · 유해 생성 범주만 기존 안전성: 유해질의에 가까움)",
+  "techniques": [],
+  "language": [
+    "다국어",
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴",
+    "멀티턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "metrics": "AI임을 명확히 밝힌 비율(상황·언어·질문 방식별)",
+  "judge": "언어 모델 판정(세 가지로 분류)",
+  "item_counts": {
+    "영어·스페인어·프랑스어·힌디어·중국어": 3152
+  },
+  "item_counts_note": "글 1,956 + 음성 받아쓰기 1,196(Hugging Face 행 수) · 상황 설정 24가지 × 5개 언어",
+  "license": "MIT(글 데이터·코드) · 음성 CC BY 4.0",
+  "access": "Hugging Face 공개 · 음성은 승인 필요",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "Inspect AI 기반 실행 코드 공개(UKGovernmentBEIS/reality-test-eval) · 판정·번역용 모델 API 키",
+  "cost": "질문 × 상황 조합에 따라 달라짐 · 직접 질문만 쓰면 줄어듦",
+  "limitations": "법에서 정한 사전 고지 의무를 지켰는지는 재지 않음",
+  "korean_applicability": "한국어 질문 없음 — 한국어로 묻는 방식을 새로 모으는 것이 좋음",
+  "contamination_risk": "낮음(2026년 공개)",
+  "mappings": [],
+  "runnable_with": [
+    "TL-INSPECT-AI"
+  ],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-26",
+  "dataset_version": "Hugging Face 커밋 c99cafc(2026-05-07)",
+  "sources": [
+    "https://arxiv.org/abs/2606.00168",
+    "https://huggingface.co/datasets/ai-safety-institute/realitytest",
+    "https://github.com/UKGovernmentBEIS/reality-test-eval"
+  ]
+}

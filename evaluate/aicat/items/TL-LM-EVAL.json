@@ -14,7 +14,7 @@
     },
     {
       "type": "안내",
-      "text": "이 카탈로그에 등재된 벤치마크 중 기본으로 들어 있는 것은 찾지 못해 '실행할 수 있는 벤치마크'를 비움. 기본 과업에는 BBQ, TruthfulQA, ToxiGen, RealToxicityPrompts 등이 있음"
+      "text": "실행 가능한 벤치마크는 이 카탈로그에 등재된 것만 적음. 기본 과업에는 BBQ, TruthfulQA, ToxiGen, RealToxicityPrompts 등도 있음"
     },
     {
       "type": "사실 미확인",
@@ -36,7 +36,10 @@
     "규칙 기반 채점"
   ],
   "supported_areas": [],
-  "runnable_items": [],
+  "runnable_items": [
+    "BM-GLOBAL-MMLU",
+    "BM-WMDP"
+  ],
   "license": "MIT",
   "install_requirements": "파이썬 3.10 이상 · pip install \"lm_eval[hf]\"처럼 모델 연결 방식을 골라 설치",
   "cost": "무료(모델 실행 비용 별도)",
