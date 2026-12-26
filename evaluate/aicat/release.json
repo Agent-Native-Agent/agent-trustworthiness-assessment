@@ -1,7 +1,13 @@
 {
-  "version": "0.11.0",
-  "released": "2026-12-24",
+  "version": "0.12.0",
+  "released": "2026-12-26",
   "changes": [
+    {
+      "version": "0.12.0",
+      "date": "2026-12-26",
+      "taxonomy": "v0.3",
+      "text": "등재 항목 초안 1개 추가(검증 전) — 벤치마크 Korean Jamo Typo(한국어 자모 오탈자)"
+    },
     {
       "version": "0.11.0",
       "date": "2026-12-24",
