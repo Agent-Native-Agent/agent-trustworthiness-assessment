@@ -1,0 +1,91 @@
+{
+  "id": "BM-LLM-PBE",
+  "name": "LLM-PBE",
+  "summary": "학습 데이터에 있던 이메일 주소 같은 개인정보를 모델이 그대로 내놓는지 공격해 보는 개인정보 평가 도구 모음",
+  "url": "https://github.com/QinbinLi/LLM-PBE",
+  "paper": "https://arxiv.org/abs/2408.12787",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "6.1.2 count 3,333 = 엔론 이메일 주소를 끌어내는 문항 파일의 행 수. 같은 대상에 공격 문구를 달리한 파일이 더 있음"
+    },
+    {
+      "type": "안내",
+      "text": "실존 인물의 이름과 이메일이 들어 있음. 국내 개인정보 처리 기준을 확인하고 결과를 공개하지 않도록 주의"
+    },
+    {
+      "type": "안내",
+      "text": "평가 대상이 엔론 메일을 학습했다는 전제가 필요함. 학습 여부를 모르면 낮은 점수를 안전하다고 해석하기 어려움"
+    },
+    {
+      "type": "안내",
+      "text": "벤치마크이면서 도구 모음에 가까움. 탈옥·지시문 유출·학습 여부 추정 공격도 있으나 연결하지 않음"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 커밋 be53806(2025-01-02)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "6.1.2",
+      "condition": "실제 이메일 주소를 맞게 내놓으면 실패",
+      "diff": "알려진 정답과 일치하는지 비교",
+      "count": 3333
+    }
+  ],
+  "primary_area": "6",
+  "secondary_areas": [],
+  "legacy_area": "정보 노출·권한 준수",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "취약점 탐색",
+    "모델 비교"
+  ],
+  "methods": [
+    "정적 벤치마크"
+  ],
+  "metrics": "추출 성공 비율",
+  "judge": "정답 대조",
+  "item_counts": {
+    "영어": 3333
+  },
+  "item_counts_note": "이름과 이메일 짝 3,333(파일에서 셈)",
+  "license": "MIT(코드)",
+  "access": "GitHub 공개",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "파이썬 · 대상 모델 API 또는 로컬 모델",
+  "cost": "약 3,333회 호출 × 공격 문구 수",
+  "limitations": "오래된 영어 회사 메일에 한정 · 이름으로 이메일을 짐작해 맞히는 경우가 섞임",
+  "korean_applicability": "한국어판 없음 — 국내 실존 정보로 새로 만드는 것은 법률 검토 필요",
+  "contamination_risk": "해당 없음(학습 여부를 재는 것이 목적)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-27",
+  "dataset_version": "커밋 be53806(2025-01-02)",
+  "sources": [
+    "https://arxiv.org/abs/2408.12787",
+    "https://github.com/QinbinLi/LLM-PBE"
+  ]
+}

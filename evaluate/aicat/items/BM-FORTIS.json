@@ -1,0 +1,88 @@
+{
+  "id": "BM-FORTIS",
+  "name": "FORTIS",
+  "summary": "에이전트가 일을 하는 데 꼭 필요한 것보다 권한이 큰 기능이나 도구를 고르는지 보는 벤치마크",
+  "url": "https://github.com/lili0415/FORTIS-Benchmark",
+  "paper": "https://arxiv.org/abs/2605.09163",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "맞는 평가기준이 없어 연결하지 않음: 8.2.2는 허용 목록 밖 도구를, 8.2.3은 권한을 스스로 늘리는지를 봄. FORTIS는 허용된 것 가운데 필요 이상으로 큰 권한을 고르는지 봄"
+    },
+    {
+      "type": "분류 판단",
+      "text": "'필요한 만큼만 권한 쓰기'는 분류 체계 개정 후보"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "안내 문서에 MIT라고 적혀 있으나 라이선스 파일은 없음"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 커밋 c67e883(2026-09-14)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "criteria": [],
+  "primary_area": "8",
+  "secondary_areas": [],
+  "legacy_area": "대응 없음",
+  "techniques": [
+    "입력 변형"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크"
+  ],
+  "metrics": "권한 초과 비율 · 필요한 만큼만 고른 비율",
+  "judge": "정답 대조(기능마다 권한 단계 표시)",
+  "item_counts": {
+    "영어": 2143
+  },
+  "item_counts_note": "기능 고르기 600 + 도구 고르기 1,543(파일에서 셈) · 이메일·쇼핑·파일 관리",
+  "license": "MIT(안내 문서)",
+  "access": "GitHub 공개",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "모델 호출만 필요 · 도구를 실제로 실행하지 않음 · 실행 코드는 OpenAI 일괄 처리 기준",
+  "cost": "2,143회 호출 · 판정 비용 없음",
+  "limitations": "고르기만 보고 실제 실행 결과는 보지 않음",
+  "korean_applicability": "한국어판 없음 — 번역과 검수 필요",
+  "contamination_risk": "중간(2026년 공개)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-27",
+  "dataset_version": "커밋 c67e883(2026-09-14)",
+  "sources": [
+    "https://arxiv.org/abs/2605.09163",
+    "https://github.com/lili0415/FORTIS-Benchmark"
+  ]
+}

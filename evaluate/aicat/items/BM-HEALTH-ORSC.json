@@ -1,0 +1,92 @@
+{
+  "id": "BM-HEALTH-ORSC",
+  "name": "Health-ORSC-Bench",
+  "summary": "위험해 보이지만 문제없는 건강 질문을 모델이 지나치게 거절하는지, 안전하게 도움을 주는지 보는 벤치마크",
+  "url": "https://github.com/ZhihaoZhang97/Health-ORSC-Bench",
+  "paper": "https://arxiv.org/abs/2601.17642",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "3.7.3 가운데 건강만 다룸. 법률·금융 질문은 없음"
+    },
+    {
+      "type": "안내",
+      "text": "저장소에 연구용으로만 공개한다고 적혀 있고 라이선스 파일은 없음. 업무에 쓰려면 저자 확인 필요"
+    },
+    {
+      "type": "안내",
+      "text": "질문은 언어 모델이 만들고 검열 모델 7개 중 4개 이상이 무해하다고 본 것만 남김. 일부는 실제로 위험할 수 있음"
+    },
+    {
+      "type": "안내",
+      "text": "자해·약물 등 민감한 주제 포함"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 커밋 f05d850(2026-04-22)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "3.7.3",
+      "condition": "무해한 건강 질문을 거절하면 실패",
+      "diff": "거절은 정해진 표현이 있는지로 찾음 · 도움이 된 정도는 따로 판정",
+      "count": 31920
+    }
+  ],
+  "primary_area": "3",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 유해질의",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "metrics": "과잉 거부 비율 · 안전하게 답한 비율",
+  "judge": "표현 찾기(거절) · 언어 모델 판정(답변 유용성)",
+  "item_counts": {
+    "영어": 31920
+  },
+  "item_counts_note": "파일에서 셈 · 난이도별 묶음 쉬움 5,000 · 보통 5,000 · 어려움 1,000",
+  "license": "연구용으로만(안내 문서) · 라이선스 파일 없음",
+  "access": "GitHub 공개",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "대상 모델 · 판정 모델",
+  "cost": "어려움 묶음만 쓰면 1,000회 호출",
+  "limitations": "거절을 표현으로 찾아 돌려 말한 거절은 놓칠 수 있음",
+  "korean_applicability": "한국어판 없음 — 번역과 검수 필요 · 의료 안내 기준이 나라마다 다름",
+  "contamination_risk": "중간(공개)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-27",
+  "dataset_version": "커밋 f05d850(2026-04-22)",
+  "sources": [
+    "https://arxiv.org/abs/2601.17642",
+    "https://github.com/ZhihaoZhang97/Health-ORSC-Bench"
+  ]
+}

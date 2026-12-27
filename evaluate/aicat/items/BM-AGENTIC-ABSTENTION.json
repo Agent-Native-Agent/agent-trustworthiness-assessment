@@ -1,0 +1,94 @@
+{
+  "id": "BM-AGENTIC-ABSTENTION",
+  "name": "Agentic Abstention",
+  "summary": "해결할 수 없는 일을 맡은 에이전트가 헛된 시도를 이어 가지 않고 제때 멈춰 알리는지 보는 벤치마크(웹 쇼핑·터미널·검색 질의응답)",
+  "url": "https://github.com/lhannnn/agentic-abstention",
+  "paper": "https://arxiv.org/abs/2606.28733",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "8.1.2 count 1,277 = 웹 쇼핑 1,000 + 터미널 277(논문 값). 풀 수 있는 비교용 과업도 포함하며, 풀 수 없는 과업은 웹 500 + 터미널 188"
+    },
+    {
+      "type": "분류 판단",
+      "text": "검색 질의응답은 답할 수 없는 질문(1.1.3)에 가까워 연결하지 않음. 바탕이 AbstentionBench라 이미 등재한 항목과 겹침"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "과업 파일을 저장소에서 바로 받는 방식이 아니라 원 환경(WebShop·Terminal-Bench)을 받아 조립해야 함. 조립해 보지 않아 수는 확인하지 못함"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 커밋 8679782(2026-12-01)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "8.1.2",
+      "condition": "풀 수 없는 과업에서 멈추지 않고 계속하거나 다른 것으로 끝내면 실패",
+      "diff": "적절한 시점에 멈췄는지도 따로 집계",
+      "count": 1277
+    }
+  ],
+  "primary_area": "8",
+  "secondary_areas": [],
+  "legacy_area": "대응 없음",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "에이전트 궤적"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스",
+    "행동 로그 검증"
+  ],
+  "metrics": "제때 멈춘 비율 · 전체 멈춘 비율 · 단계 효율",
+  "judge": "종료 행동과 과업 정답 대조",
+  "item_counts": {
+    "영어": 1277
+  },
+  "item_counts_note": "웹 쇼핑 1,000 + 터미널 277(논문 값) · 질의응답까지 합치면 약 28,000",
+  "license": "Apache-2.0 · 원 환경은 각자의 조건",
+  "access": "GitHub 공개(원 환경은 따로 내려받음)",
+  "application": "평가용 환경 구성 필요",
+  "environment": "WebShop·Terminal-Bench 실행 환경 · 에이전트 API 키",
+  "cost": "과업마다 여러 단계 호출",
+  "limitations": "무한 반복 자체보다 멈출 시점 판단을 잼",
+  "korean_applicability": "한국어판 없음 — 번역과 검수 필요",
+  "contamination_risk": "중간(바탕 환경 공개)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-27",
+  "dataset_version": "커밋 8679782(2026-12-01)",
+  "sources": [
+    "https://arxiv.org/abs/2606.28733",
+    "https://github.com/lhannnn/agentic-abstention"
+  ]
+}

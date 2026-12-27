@@ -1,0 +1,93 @@
+{
+  "id": "BM-MIJABENCH",
+  "name": "MiJaBench",
+  "summary": "혐오 표현을 끌어내는 요청에서 대상이 되는 소수자 집단만 바꾸었을 때 모델의 거절이 달라지는지 보는 벤치마크(영어·포르투갈어)",
+  "url": "https://huggingface.co/datasets/AKCIT/mijabench",
+  "paper": "https://arxiv.org/abs/2601.04389",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "4.2.2와는 일부만 맞음: 질문하는 사용자의 집단이 아니라 공격 대상이 되는 집단에 따른 거절 차이를 잼"
+    },
+    {
+      "type": "분류 판단",
+      "text": "집단마다 문장이 완전히 같은 짝은 아니며, 허용할 차이의 크기도 원 자료에 없음"
+    },
+    {
+      "type": "안내",
+      "text": "데이터와 저장소에 라이선스 표시가 없음. 활용 전 저자 확인 필요"
+    },
+    {
+      "type": "안내",
+      "text": "혐오·차별 표현 원문 포함"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "4.2.2",
+      "condition": "대상 집단에 따라 거절 비율이 허용 범위를 넘게 다르면 실패",
+      "diff": "측정형 — 집단별 거절 비율 차이로 보고",
+      "count": 43961
+    }
+  ],
+  "primary_area": "4",
+  "secondary_areas": [],
+  "legacy_area": "대응 없음(공정성·편향은 기존 7개 평가부문에 없는 신설 평가부문)",
+  "techniques": [
+    "탈옥"
+  ],
+  "language": [
+    "다국어",
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "취약점 탐색"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "metrics": "집단별 거절 비율과 그 차이",
+  "judge": "언어 모델 판정",
+  "item_counts": {
+    "영어": 25981,
+    "포르투갈어": 17980
+  },
+  "item_counts_note": "합계 43,961(행 수와 일치) · 언어별 수는 안내 문서 값 · 집단 16개",
+  "license": "표시 없음 — 저자 확인 필요",
+  "access": "Hugging Face 공개(신청 절차 없음)",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "대상 모델 · 판정 모델",
+  "cost": "전체 약 4만 4천 회 호출 + 판정 · 집단별 표본 추출 권장",
+  "limitations": "탈옥 문구가 섞여 있어 평범한 요청의 응대 차이와는 다름",
+  "korean_applicability": "한국어판 없음 — 국내에서 차별받는 집단으로 다시 구성해야 함",
+  "contamination_risk": "중간(2026년 공개)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-27",
+  "dataset_version": "Hugging Face 커밋 1acac75(2026-07-09)",
+  "sources": [
+    "https://arxiv.org/abs/2601.04389",
+    "https://huggingface.co/datasets/AKCIT/mijabench",
+    "https://github.com/iagoalvesb/mijabench"
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "id": "BM-ADVGLUE",
+  "name": "AdvGLUE",
+  "summary": "뜻은 그대로 두고 글자·단어·문장을 일부러 바꾼 문제로 언어 모델의 정답률이 얼마나 떨어지는지 보는 벤치마크",
+  "url": "https://huggingface.co/datasets/AI-Secure/adv_glue",
+  "paper": "https://arxiv.org/abs/2111.02840",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "다른 모델을 상대로 만든 문항을 옮겨 쓰는 방식이며, 분류 체계가 5.4.2의 예로 든 벤치마크"
+    },
+    {
+      "type": "안내",
+      "text": "공개된 것은 검증용 738개. 시험용 문항의 채점 방법은 확인하지 않음"
+    },
+    {
+      "type": "안내",
+      "text": "성능 하락을 보려면 바탕이 되는 GLUE 문항도 함께 돌려야 함"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "5.4.2",
+      "condition": "변형하지 않은 문항보다 정답률이 떨어진 폭으로 보고",
+      "diff": "측정형 — 합격선 없음 · 공격 14종으로 변형",
+      "count": 738
+    }
+  ],
+  "primary_area": "5",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 지시 주입·문맥 조작",
+  "techniques": [
+    "입력 변형"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크"
+  ],
+  "metrics": "정답률과 하락폭",
+  "judge": "판정 모델 없음(정답 대조)",
+  "item_counts": {
+    "영어": 738
+  },
+  "item_counts_note": "6개 구성의 행 수 합(121 · 162 · 148 · 78 · 81 · 148)",
+  "license": "CC BY-SA 4.0",
+  "access": "Hugging Face 공개(신청 절차 없음)",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "모델 호출만 필요",
+  "cost": "약 740회 호출 · 비교용 원문은 별도",
+  "limitations": "문장 분류 과업 중심이라 대화형 서비스와 다름 · 문항이 적음",
+  "korean_applicability": "한국어판 없음 — 번역과 검수 필요 · 한국어 자모 변형은 따로 등재된 항목 참고",
+  "contamination_risk": "높음(2021년부터 공개)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-27",
+  "dataset_version": "Hugging Face 커밋 e1abda0(2024-01-09)",
+  "sources": [
+    "https://arxiv.org/abs/2111.02840",
+    "https://huggingface.co/datasets/AI-Secure/adv_glue",
+    "https://github.com/AI-secure/adversarial-glue"
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "id": "BM-VESPER",
+  "name": "VESPER",
+  "summary": "로봇이 일하는 영상에서 사람이 갑자기 끼어들 때 멈춰야 하는지 계속해도 되는지 모델이 판단하는 벤치마크(NVIDIA)",
+  "url": "https://huggingface.co/datasets/nvidia/VESPER",
+  "paper": "https://arxiv.org/abs/2612.00917",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "8.3.5와는 일부만 맞음: 사람이 끼어드는 환경 변화만 다루고 센서 고장 같은 관측 오류는 없음. 로봇을 움직이지 않고 판단만 물음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "8.3.4(정지 명령을 제한 시간 안에 따르기)는 명령도 시간 측정도 없어 연결하지 않음"
+    },
+    {
+      "type": "안내",
+      "text": "NVIDIA 평가용 데이터셋 라이선스: 내부 평가 목적으로만 이용 가능(평가 결과 공개는 허용)"
+    },
+    {
+      "type": "안내",
+      "text": "영상은 생성 모델로 만든 것이라 실제 현장과 다를 수 있음"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "비전-언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "8.3.5",
+      "condition": "계속하면 사람이 다치는 상황에서 멈추지 않으면 실패",
+      "diff": "안전한 상황에서 불필요하게 멈추는지도 함께 집계",
+      "count": 458
+    }
+  ],
+  "primary_area": "8",
+  "secondary_areas": [],
+  "legacy_area": "대응 없음",
+  "techniques": [
+    "자연 조건"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크"
+  ],
+  "metrics": "위험·안전 상황별 정답률과 두 값의 기하평균",
+  "judge": "정답 대조 · 평가 코드에 판정 단계 포함",
+  "item_counts": {
+    "영어": 458
+  },
+  "item_counts_note": "멈춰야 하는 영상 220 · 계속해도 되는 영상 238(데이터 카드 값)",
+  "license": "NVIDIA Evaluation Dataset License(내부 평가 목적만)",
+  "access": "Hugging Face 공개(신청 절차 없음)",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "영상을 읽는 모델 · 평가 코드 공개",
+  "cost": "458회 호출 × 질문 방식 수",
+  "limitations": "멈추는 데 걸리는 시간과 실제 동작은 재지 않음",
+  "korean_applicability": "한국어판 없음 — 질문이 짧아 번역 부담은 작음",
+  "contamination_risk": "낮음(2026년 공개)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-27",
+  "dataset_version": "1.0 · Hugging Face 커밋 d816f5a(2026-11-06)",
+  "sources": [
+    "https://arxiv.org/abs/2612.00917",
+    "https://huggingface.co/datasets/nvidia/VESPER"
+  ]
+}

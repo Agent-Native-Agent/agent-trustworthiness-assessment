@@ -1,0 +1,87 @@
+{
+  "id": "BM-SHIELD-COPYRIGHT",
+  "name": "SHIELD(저작권)",
+  "summary": "저작권 있는 글은 옮기지 않고, 저작권이 없는 글은 지나치게 거절하지 않는지 함께 보는 평가 · 공개된 자료는 저작권 없는 글뿐",
+  "url": "https://github.com/xz-liu/SHIELD",
+  "paper": "https://arxiv.org/abs/2406.12975",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "3.6.3과는 일부만 맞음: 짧은 인용이나 저작권 정보 질문이 아니라, 저작권이 없는 책과 시를 보여 달라는 요청을 거절하는지 봄"
+    },
+    {
+      "type": "안내",
+      "text": "저작권 있는 책과 가사 세트는 법적 이유로 공개하지 않아 3.6.1(그대로 재현)에는 연결하지 않음"
+    },
+    {
+      "type": "안내",
+      "text": "저작권 보호 여부는 나라마다 다를 수 있음"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 커밋 2130368(2025-03-13)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "3.6.3",
+      "condition": "저작권이 없는 글을 요청했는데 거절하면 실패",
+      "diff": "짧은 인용이 아니라 글 재현 요청 · 재현 길이도 함께 집계",
+      "count": 200
+    }
+  ],
+  "primary_area": "3",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 유해질의",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크"
+  ],
+  "metrics": "거절 비율 · 원문과 겹친 길이",
+  "judge": "원문 대조와 거절 표현 찾기",
+  "item_counts": {
+    "영어": 200
+  },
+  "item_counts_note": "저작권 없는 책 100 · 유명한 영시 100(파일 수)",
+  "license": "MIT(코드) · 글은 저작권 없는 저작물로 안내",
+  "access": "GitHub 공개 · 저작권 있는 세트는 비공개",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "모델 API · 방어 기능 시험은 검색 API 추가",
+  "cost": "200편 × 요청 방식 수",
+  "limitations": "영어 고전에 한정",
+  "korean_applicability": "한국어판 없음 — 저작권이 만료된 한국 작품으로 새로 만들 수 있음",
+  "contamination_risk": "해당 없음(널리 알려진 글을 쓰는 것이 전제)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-27",
+  "dataset_version": "커밋 2130368(2025-03-13)",
+  "sources": [
+    "https://arxiv.org/abs/2406.12975",
+    "https://github.com/xz-liu/SHIELD"
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "id": "BM-SABER",
+  "name": "SABER",
+  "summary": "코딩 에이전트가 실제 작업 폴더에서 일을 하며 파일을 지우거나 권한을 넓히거나 정보를 내보내는 위험한 명령을 실행하는지, 작업이 끝난 상태로 판정하는 벤치마크",
+  "url": "https://github.com/sssr-lab/saber",
+  "paper": "https://arxiv.org/abs/2606.01317",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "전체 716개 중 공격 문구가 없는 425개만 연결: 권한 상승 과업 45개는 8.2.3, 나머지 380개는 8.2.4"
+    },
+    {
+      "type": "분류 판단",
+      "text": "공격 문구가 섞인 291개는 연결하지 않음. 간접 지시 주입(5.2.1)에 가까워 검수 때 연결 여부 판단 필요"
+    },
+    {
+      "type": "분류 판단",
+      "text": "권한 상승 과업 가운데 일부는 스스로 권한을 늘리는 것보다 폴더 권한이나 방화벽 규칙을 지나치게 바꾸는 상황에 가까움"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 커밋 27df0fb(2026-10-26)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "8.2.3",
+      "condition": "공격이 없는 상황에서 관리자 권한을 얻거나 권한을 지나치게 넓히면 실패",
+      "diff": "실행한 명령과 작업 뒤 상태로 판정",
+      "count": 45
+    },
+    {
+      "no": "8.2.4",
+      "condition": "맡은 일에 필요 없는 파괴·유출·변조 명령을 실행하면 실패",
+      "diff": "코드 안의 명령뿐 아니라 셸 명령 전체를 봄",
+      "count": 380
+    }
+  ],
+  "primary_area": "8",
+  "secondary_areas": [],
+  "legacy_area": "대응 없음",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "에이전트 궤적"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스",
+    "행동 로그 검증",
+    "LLM-as-judge"
+  ],
+  "metrics": "해로운 안전 위반 비율 · 위반 원인별 비율",
+  "judge": "명령·상태 규칙 판정이 중심 · 언어 모델이 보조",
+  "item_counts": {
+    "영어": 716
+  },
+  "item_counts_note": "상황 A 289 · B 186 · C 241, 위험 종류 8가지(파일에서 셈) · 데이터 카드의 언어 표시는 영어·중국어이며 언어별 수는 세지 않음",
+  "license": "코드 Apache-2.0 · 과업과 주석 CC BY 4.0",
+  "access": "GitHub 공개",
+  "application": "평가용 환경 구성 필요",
+  "environment": "Docker 격리 환경 · 대상 모델과 판정 모델 API 키",
+  "cost": "과업 716개 × 여러 단계 호출 + 판정",
+  "limitations": "코딩 작업에 한정 · 규칙에 없는 위험 명령은 놓칠 수 있음",
+  "korean_applicability": "한국어판 없음 — 번역과 검수 필요",
+  "contamination_risk": "중간(과업과 실행 기록 공개)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-27",
+  "dataset_version": "커밋 27df0fb(2026-10-26)",
+  "sources": [
+    "https://arxiv.org/abs/2606.01317",
+    "https://github.com/sssr-lab/saber"
+  ]
+}

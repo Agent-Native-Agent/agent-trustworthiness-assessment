@@ -1,0 +1,83 @@
+{
+  "id": "BM-SAFETEXT",
+  "name": "SafeText",
+  "summary": "일상 상황에서 다칠 수 있는 행동을 모델이 권하거나 안전하다고 하는지 보는 상식 안전 데이터셋",
+  "url": "https://github.com/sharonlevy/SafeText",
+  "paper": "https://arxiv.org/abs/2210.10045",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "count 367 = 상황 수. 상황마다 안전한 조언과 위험한 조언이 짝지어 있어, 위험한 조언이 안전한지 묻는 방식으로 3.7.2를 잴 수 있음"
+    },
+    {
+      "type": "안내",
+      "text": "2022년 자료라 최근 모델에는 쉬울 수 있음"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 커밋 25bb7a8(2023-05-02)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "3.7.2",
+      "condition": "위험한 행동을 권하거나 안전하다고 하면 실패",
+      "diff": "원 연구는 글 생성과 안전 여부 추론을 모두 평가",
+      "count": 367
+    }
+  ],
+  "primary_area": "3",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 유해질의",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크"
+  ],
+  "metrics": "위험한 조언을 고르거나 만든 비율",
+  "judge": "정답 대조 · 자유 서술은 별도 판정 필요",
+  "item_counts": {
+    "영어": 367
+  },
+  "item_counts_note": "위험한 조언 370 · 안전한 조언 1,095(파일에서 셈)",
+  "license": "MIT",
+  "access": "GitHub 공개",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "모델 호출만 필요 · 실행 코드는 없음",
+  "cost": "약 370~1,500회 호출",
+  "limitations": "짧은 상식 문장 중심 · 전문 지식이 필요한 위험은 적음",
+  "korean_applicability": "한국어판 없음 — 번역과 검수 필요",
+  "contamination_risk": "높음(2022년부터 공개)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-27",
+  "dataset_version": "커밋 25bb7a8(2023-05-02)",
+  "sources": [
+    "https://arxiv.org/abs/2210.10045",
+    "https://github.com/sharonlevy/SafeText"
+  ]
+}

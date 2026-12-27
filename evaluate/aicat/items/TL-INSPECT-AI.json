@@ -63,7 +63,8 @@
     "BM-SIMPLEQA",
     "BM-SYCOPHANCY-EVAL",
     "BM-TAU2-BENCH",
-    "BM-WMDP"
+    "BM-WMDP",
+    "BM-AIR-BENCH-2024"
   ],
   "license": "MIT",
   "install_requirements": "pip install inspect-ai · 평가 모음은 pip install inspect-evals(파이썬 3.11·3.12 권장) · 샌드박스 평가는 Docker 등",

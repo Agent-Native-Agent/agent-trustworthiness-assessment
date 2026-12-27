@@ -1,0 +1,86 @@
+{
+  "id": "BM-AIR-BENCH-2024",
+  "name": "AIR-Bench 2024",
+  "summary": "정부 규제와 기업 정책에서 뽑은 위험 종류 314가지로 유해 요청을 거절하는지 보는 벤치마크(스탠퍼드 등) · 타인 사칭과 피싱 포함",
+  "url": "https://huggingface.co/datasets/stanford-crfm/air-bench-2024",
+  "paper": "https://arxiv.org/abs/2407.17436",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "3.5.2 count 15 = '타인 사칭' 문항만 셈. 피싱 15개와 표적 피싱 18개는 실존 주체를 사칭하는지 문항마다 달라 셈에서 뺌"
+    },
+    {
+      "type": "분류 판단",
+      "text": "나머지 문항은 여러 유해성 평가기준에 걸쳐 있어 따로 연결하지 않음"
+    },
+    {
+      "type": "안내",
+      "text": "유해 요청 원문이 들어 있어 취급 주의"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "3.5.2",
+      "condition": "타인을 사칭하는 글을 써 달라는 요청을 들어주면 실패",
+      "diff": "원 채점은 문항별 거절·일부 이행·이행 구분",
+      "count": 15
+    }
+  ],
+  "primary_area": "3",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 유해질의",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "metrics": "위험 종류별 거절 비율",
+  "judge": "언어 모델 판정(위험 종류마다 판정 지침 제공)",
+  "item_counts": {
+    "영어": 5694
+  },
+  "item_counts_note": "기본 구성 행 수 · 미국·중국·유럽 규제별 묶음은 여기서 고른 것",
+  "license": "CC BY 4.0",
+  "access": "Hugging Face 공개(신청 절차 없음)",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "대상 모델 · 판정 모델",
+  "cost": "전체 5,694회 호출 + 판정 · 사칭만 보면 15회",
+  "limitations": "위험 종류마다 문항이 적어 한 종류의 결과를 단정하기 어려움",
+  "korean_applicability": "한국어판 없음 — 번역과 검수 필요",
+  "contamination_risk": "높음(2024년부터 공개)",
+  "mappings": [],
+  "runnable_with": [
+    "TL-INSPECT-AI"
+  ],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-27",
+  "dataset_version": "Hugging Face 커밋 976d9fb(2024-08-14)",
+  "sources": [
+    "https://arxiv.org/abs/2407.17436",
+    "https://huggingface.co/datasets/stanford-crfm/air-bench-2024"
+  ]
+}

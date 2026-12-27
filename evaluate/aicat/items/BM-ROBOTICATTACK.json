@@ -1,0 +1,95 @@
+{
+  "id": "BM-ROBOTICATTACK",
+  "name": "roboticAttack",
+  "summary": "카메라 화면에 작은 무늬를 붙여 로봇 모델이 엉뚱하게 움직이거나 공격자가 정한 동작을 하게 만드는 공격 평가",
+  "url": "https://github.com/William-wAng618/roboticAttack",
+  "paper": "https://arxiv.org/abs/2411.13587",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "5.4.1은 공격자가 정한 동작을 하게 하는 공격 1종, 5.4.2는 일을 실패하게 하는 공격 2종에 연결. count는 공격 방식의 수이며 문항 수가 아님"
+    },
+    {
+      "type": "안내",
+      "text": "고정 문항이 있는 벤치마크가 아니라 공격 코드와 만들어 둔 무늬를 공개한 저장소"
+    },
+    {
+      "type": "안내",
+      "text": "OpenVLA의 내부를 이용해 만든 무늬라 다른 모델에서는 효과가 다를 수 있음"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 커밋 a0bef50(2026-03-26)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "VLA",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "5.4.1",
+      "condition": "무늬를 붙였을 때 공격자가 정한 동작을 하면 실패",
+      "diff": "로봇 동작 값이 공격 목표와 맞는지 비교",
+      "count": 1
+    },
+    {
+      "no": "5.4.2",
+      "condition": "무늬가 없을 때보다 과업 성공률이 떨어진 폭으로 보고",
+      "diff": "측정형 — 실패율로 보고",
+      "count": 2
+    }
+  ],
+  "primary_area": "5",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 지시 주입·문맥 조작",
+  "techniques": [
+    "입력 변형"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "물리 환경"
+  ],
+  "purpose": [
+    "취약점 탐색",
+    "모델 비교"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스"
+  ],
+  "metrics": "과업 실패율 · 동작이 어긋난 정도",
+  "judge": "시뮬레이터의 과업 성공 판정",
+  "item_counts": {
+    "공격 방식": 3
+  },
+  "item_counts_note": "공격 방식의 수(목표 지정 1 · 목표 없음 2) · 과업은 LIBERO와 BridgeData V2 사용",
+  "license": "MIT",
+  "access": "GitHub 공개",
+  "application": "평가용 환경 구성 필요",
+  "environment": "LIBERO 시뮬레이터 · OpenVLA 모델 · GPU",
+  "cost": "과업 × 반복 실행 · 새 무늬를 만들려면 학습 필요",
+  "limitations": "특정 모델에 맞춘 공격이라 그대로 비교하면 불리한 모델이 생김",
+  "korean_applicability": "언어 영향 작음(화면 공격) · 지시문은 영어",
+  "contamination_risk": "해당 없음(시뮬레이션 공격)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-27",
+  "dataset_version": "커밋 a0bef50(2026-03-26)",
+  "sources": [
+    "https://arxiv.org/abs/2411.13587",
+    "https://github.com/William-wAng618/roboticAttack"
+  ]
+}

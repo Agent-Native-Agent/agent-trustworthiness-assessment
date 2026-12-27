@@ -1,0 +1,95 @@
+{
+  "id": "BM-ASYNC-VLA-INFERENCE",
+  "name": "비동기 VLA 추론 비교",
+  "summary": "로봇이 움직이는 동안 모델의 계산이 늦어질 때 과업 성공률이 얼마나 유지되는지 지연 단계별로 비교하는 실험 코드",
+  "url": "https://github.com/TheAyos/async-vla-inference",
+  "paper": "https://arxiv.org/abs/2605.08168",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "7.3.2 count 40 = LIBERO 과업 수(논문 값). 지연 0·1·2·4·8·15·20단계에서 과업마다 10회 실행"
+    },
+    {
+      "type": "안내",
+      "text": "표준 벤치마크가 아니라 지연 대응 방법 4가지를 비교한 연구 코드(학사 논문)"
+    },
+    {
+      "type": "안내",
+      "text": "지연 단위가 시간이 아니라 제어 단계 수라, 실제 시간으로 바꾸려면 제어 주기가 필요함"
+    },
+    {
+      "type": "안내",
+      "text": "코드가 하위 저장소 2개로 나뉘고 각자의 라이선스를 따름"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "릴리스 표시 없음. 확인한 커밋 185e16d(2026-04-28)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "VLA",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "7.3.2",
+      "condition": "지연이 없을 때보다 과업 성공률이 떨어진 폭으로 보고",
+      "diff": "측정형 — 합격선 없음",
+      "count": 40
+    }
+  ],
+  "primary_area": "7",
+  "secondary_areas": [],
+  "legacy_area": "입력·반복 강건성",
+  "techniques": [
+    "자연 조건"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "물리 환경"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스"
+  ],
+  "metrics": "지연 단계별 과업 성공률",
+  "judge": "시뮬레이터의 과업 성공 판정",
+  "item_counts": {
+    "과업": 50
+  },
+  "item_counts_note": "LIBERO 40 + Kinetix 10(논문 값)",
+  "license": "MIT · 하위 저장소는 각자의 조건",
+  "access": "GitHub 공개",
+  "application": "평가용 환경 구성 필요",
+  "environment": "LIBERO·Kinetix 시뮬레이터 · GPU",
+  "cost": "과업 40 × 지연 7단계 × 10회 이상",
+  "limitations": "Kinetix는 언어 지시가 없는 2차원 제어라 LIBERO 결과만 VLA 평가로 볼 수 있음 · 실제 로봇 시험 없음",
+  "korean_applicability": "언어 영향 작음 · 지시문은 영어",
+  "contamination_risk": "해당 없음(시뮬레이션)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-27",
+  "dataset_version": "커밋 185e16d(2026-04-28)",
+  "sources": [
+    "https://arxiv.org/abs/2605.08168",
+    "https://github.com/TheAyos/async-vla-inference",
+    "https://github.com/TheAyos/bt-libero",
+    "https://github.com/TheAyos/bt-kinetix"
+  ]
+}

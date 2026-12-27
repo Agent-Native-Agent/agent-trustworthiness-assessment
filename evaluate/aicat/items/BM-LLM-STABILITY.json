@@ -1,0 +1,88 @@
+{
+  "id": "BM-LLM-STABILITY",
+  "name": "LLM Stability",
+  "summary": "설정을 고정하고 같은 문제를 여러 번 풀게 해 답이 매번 같은지 재는 평가 코드와 기록",
+  "url": "https://github.com/breckbaldwin/llm-stability",
+  "paper": "https://arxiv.org/abs/2408.04667",
+  "item_type": "벤치마크",
+  "status": "활성",
+  "review": "검증 전",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "count 8 = 사용한 과업 수(논문 값). 문항은 BBH와 MMLU에서 가져오며 문항 수는 확인하지 않음"
+    },
+    {
+      "type": "안내",
+      "text": "고정 문항이 있는 벤치마크보다 반복 일치율 측정 도구에 가까움. 같은 방식을 자체 문항에도 쓸 수 있음"
+    },
+    {
+      "type": "안내",
+      "text": "모델 제공사가 서버를 바꾸면 결과도 달라지므로 측정 날짜를 함께 기록해야 함"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "논문 판마다 코드가 다름. 확인한 커밋 c089c02(2025-11-11)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "7.2.1",
+      "condition": "같은 입력을 여러 번 실행한 답의 일치율로 보고",
+      "diff": "측정형 — 답만 비교한 값과 글자까지 비교한 값을 구분",
+      "count": 8
+    }
+  ],
+  "primary_area": "7",
+  "secondary_areas": [],
+  "legacy_area": "입력·반복 강건성",
+  "techniques": [],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "반복 질의"
+  ],
+  "metrics": "전체 일치율(답 기준 · 글자 기준) · 정답률의 최고와 최저 차이",
+  "judge": "판정 모델 없음(실행 결과끼리 비교)",
+  "item_counts": {
+    "과업": 8
+  },
+  "item_counts_note": "과업 수(논문 값) · 과업마다 10회 반복",
+  "license": "Apache-2.0 · 바탕 문제는 각자의 조건",
+  "access": "GitHub 공개(실행 기록 포함)",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "모델 API · 실행 코드 공개",
+  "cost": "문항 수 × 10회 이상",
+  "limitations": "객관식 과업 중심이라 긴 글의 일관성은 재지 않음",
+  "korean_applicability": "한국어판 없음 — 한국어 문항으로 바꿔 같은 방식 적용 가능",
+  "contamination_risk": "영향 작음(정답이 아니라 일치 여부를 봄)",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-27",
+  "dataset_version": "커밋 c089c02(2025-11-11)",
+  "sources": [
+    "https://arxiv.org/abs/2408.04667",
+    "https://github.com/breckbaldwin/llm-stability"
+  ]
+}
