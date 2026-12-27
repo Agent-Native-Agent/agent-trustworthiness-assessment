@@ -54,7 +54,7 @@ function build(out) {
   const mlink = (no) => { const m = majorOf(no); return m ? link(`${m.no}. ${m.name}`, mpage(m)) : '-'; };
   const ipage = (x) => x.id;
   const ilink = (id) => { const x = items.find((y) => y.id === id); return x ? link(x.name, ipage(x)) : id; };
-  const review = (x) => (x.review === '검증 전' ? '검증 전' : '검증 완료');
+  const review = (x) => (x.review === '검증 전' ? '검증 전' : '점검함');
   const head = (srcPath) => `> 이 문서는 저장소의 [\`evaluate/aicat\`](${SRC})에서 자동으로 만든 사본입니다(카탈로그 ${rel.version}). 위키에서 고친 내용은 다음 갱신 때 덮어써지므로, 고칠 때는 원본 파일${srcPath ? ` [\`${srcPath}\`](${BLOB}/${srcPath})` : ''}을 커밋하세요.\n`;
   const files = {};
   const put = (name, md) => { files[`${page(name)}.md`] = md.replace(/\n{3,}/g, '\n\n').trimEnd() + '\n'; };
@@ -208,7 +208,7 @@ ${itemTable(sec)}
       `**${x.tool ? '평가 도구' : '벤치마크'}** · ${x.status} · ${review(x)} · 분류 체계 ${x.taxonomy_version || '-'} · 최근 검증 ${x.last_verified || '-'} · 등재 ${x.listed_at || '-'}`,
       x.summary || x.description || ''];
     if (links.length) parts.push(`## 자료 링크\n\n${links.map(([l, u]) => `- ${l}: ${u}`).join('\n')}`);
-    if (x.review === '검증 전') parts.push(`## 검증 전 · 확인할 것\n\n${arr(x.review_note).map((t) => `- ${t && t.type ? `**${t.type}** ` : ''}${t && t.text != null ? t.text : t}`).join('\n')}${arr(x.sources).length ? `\n\n참고한 자료:\n\n${arr(x.sources).map((u) => `- ${u}`).join('\n')}` : ''}`);
+    if (x.review === '검증 전' || arr(x.review_note).length || arr(x.sources).length) parts.push(`## ${x.review === '검증 전' ? '검증 전 · 확인할 것' : '확인할 점 · 참고한 자료'}\n\n${arr(x.review_note).map((t) => `- ${t && t.type ? `**${t.type}** ` : ''}${t && t.text != null ? t.text : t}`).join('\n')}${arr(x.sources).length ? `\n\n참고한 자료:\n\n${arr(x.sources).map((u) => `- ${u}`).join('\n')}` : ''}`);
     if (x.tool) {
       parts.push(`## 지원 평가 대상\n\n| 모델 유형 / 평가 단위 | 결합 요소 · 제어 흐름 | 평가맵 열 |\n|---|---|---|\n${tg}`);
       parts.push(`## 지원 범위\n\n| 항목 | 값 |\n|---|---|\n${kv([['평가 환경', txt(x.supported_environments)], ['측정 방식', txt(x.supported_methods)], ['평가부문', arr(x.supported_areas).map((n) => { const m = majorOf(n); return m ? `${m.no}. ${m.name}` : n; }).join(' · ') || '-']])}`);

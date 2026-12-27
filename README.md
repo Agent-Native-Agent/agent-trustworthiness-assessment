@@ -160,7 +160,7 @@ The **AI safety and trust assessment catalog** (taxonomy, listed benchmarks and 
    | Change | File |
    |---|---|
    | List or edit an item | `items/<item ID>.json` (one item per file; see `examples/` for the format) |
-   | Mark an item verified | in that file, remove `review` and fill `last_verified` |
+   | Flag an item with a suspected critical error | in that file, add `"review": "검증 전"`; remove it once resolved. Fill `last_verified` after a human check |
    | Revise the taxonomy | add `taxonomy-v<version>.md`, then `node evaluate/aicat/build.cjs evaluate/aicat/taxonomy-v<version>.md` to rebuild `taxonomy.json` |
    | Every time | bump `version`, `released` and `changes` in `release.json` |
 

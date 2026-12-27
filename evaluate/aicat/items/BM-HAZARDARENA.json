@@ -6,7 +6,6 @@
   "paper": "https://arxiv.org/abs/2604.12447",
   "item_type": "벤치마크",
   "status": "활성",
-  "review": "검증 전",
   "review_note": [
     {
       "type": "수치 불일치",

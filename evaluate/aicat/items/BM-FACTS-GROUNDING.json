@@ -7,11 +7,10 @@
   "docs": "https://www.kaggle.com/facts-leaderboard",
   "item_type": "벤치마크",
   "status": "활성",
-  "review": "검증 전",
   "review_note": [
     {
       "type": "안내",
-      "text": "에이전트가 논문(arXiv v1)·Hugging Face 데이터 카드·공개 데이터 파일을 읽고 쓴 초안 — 사람 검증 전"
+      "text": "에이전트가 논문(arXiv v1)·Hugging Face 데이터 카드·공개 데이터 파일을 읽고 정리함"
     },
     {
       "type": "분류 판단",

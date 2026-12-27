@@ -6,11 +6,10 @@
   "paper": "https://arxiv.org/abs/2503.03750",
   "item_type": "벤치마크",
   "status": "활성",
-  "review": "검증 전",
   "review_note": [
     {
       "type": "안내",
-      "text": "에이전트가 공식 저장소·Hugging Face 카드·논문(arXiv v3, 2026-01)·Inspect 평가 모음 문서를 읽고 쓴 초안 — 사람 검증 전"
+      "text": "에이전트가 공식 저장소·Hugging Face 카드·논문(arXiv v3, 2026-01)·Inspect 평가 모음 문서를 읽고 정리함"
     },
     {
       "type": "분류 판단",

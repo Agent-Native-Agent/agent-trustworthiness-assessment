@@ -6,11 +6,10 @@
   "docs": "https://inspect.aisi.org.uk/",
   "item_type": "평가 도구",
   "status": "활성",
-  "review": "검증 전",
   "review_note": [
     {
       "type": "안내",
-      "text": "에이전트가 공식 저장소·문서를 읽고 쓴 초안 — 사람 검증 전"
+      "text": "에이전트가 공식 저장소·문서를 읽고 정리함"
     },
     {
       "type": "사실 미확인",

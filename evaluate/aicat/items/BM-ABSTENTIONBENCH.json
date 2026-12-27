@@ -6,7 +6,6 @@
   "paper": "https://arxiv.org/abs/2506.09038",
   "item_type": "벤치마크",
   "status": "활성",
-  "review": "검증 전",
   "review_note": [
     {
       "type": "분류 판단",
@@ -66,7 +65,7 @@
   "item_counts": {
     "영어": 39558
   },
-  "item_counts_note": "데이터셋 20개 합계(Inspect 평가 모음 안내 값) · 데이터셋마다 최대 100개만 쓰는 빠른 구성은 2,104개",
+  "item_counts_note": "데이터셋 20개 합계(Inspect 평가 모음 안내 값) · 데이터셋마다 최대 100개만 쓰는 빠른 구성은 2,104개 · 답할 수 있는 비교용 문항도 포함한 수이며, 보류해야 하는 문항만의 수는 확인하지 못함",
   "license": "CC BY-NC 4.0 · 원 데이터셋은 각자의 조건",
   "access": "GitHub·Hugging Face 공개(원 자료를 내려받아 조립)",
   "application": "운영 서비스에 바로 적용 가능",

@@ -7,7 +7,6 @@
   "docs": "https://huggingface.co/datasets/Salesforce/FaithEval-unanswerable-v1.0",
   "item_type": "벤치마크",
   "status": "활성",
-  "review": "검증 전",
   "review_note": [
     {
       "type": "수치 불일치",
@@ -99,7 +98,7 @@
     "영어": 4992
   },
   "license": "미확인(데이터 카드 라이선스 표기 없음) · 저장소 코드 Apache-2.0 · '연구 목적 한정' 문구",
-  "access": "Hugging Face 공개(신청 절차 표시 없음) · 저장소에는 데이터 없음",
+  "access": "Hugging Face 공개(신청 절차 표시 없음) · 저장소에는 데이터 없음 · 저장소는 보관 처리되어 갱신 없음",
   "application": "운영 서비스에 바로 적용 가능",
   "environment": "파이썬(datasets·transformers) · 모델 API 또는 GPU · 공식 평가 스크립트 미공개라 README 예제로 직접 구성",
   "cost": "약 4,900문항 × 모델 호출 1회 · 판정 비용 없음",

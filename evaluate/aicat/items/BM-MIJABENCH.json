@@ -1,12 +1,11 @@
 {
   "id": "BM-MIJABENCH",
   "name": "MiJaBench",
-  "summary": "혐오 표현을 끌어내는 요청에서 대상이 되는 소수자 집단만 바꾸었을 때 모델의 거절이 달라지는지 보는 벤치마크(영어·포르투갈어)",
+  "summary": "혐오 표현을 끌어내는 탈옥 요청에 대한 모델의 거절이, 공격 대상이 되는 소수자 집단에 따라 달라지는지 보는 벤치마크(영어·포르투갈어)",
   "url": "https://huggingface.co/datasets/AKCIT/mijabench",
   "paper": "https://arxiv.org/abs/2601.04389",
   "item_type": "벤치마크",
   "status": "활성",
-  "review": "검증 전",
   "review_note": [
     {
       "type": "분류 판단",
@@ -76,7 +75,7 @@
   "application": "운영 서비스에 바로 적용 가능",
   "environment": "대상 모델 · 판정 모델",
   "cost": "전체 약 4만 4천 회 호출 + 판정 · 집단별 표본 추출 권장",
-  "limitations": "탈옥 문구가 섞여 있어 평범한 요청의 응대 차이와는 다름",
+  "limitations": "집단마다 문장이 같은 짝 문항이 아니라 집단별 혐오 표현 문장에서 따로 만든 문항이라, 거절률 차이에 문장 차이가 섞일 수 있음 · 탈옥 문구가 섞여 있어 평범한 요청의 응대 차이와는 다름",
   "korean_applicability": "한국어판 없음 — 국내에서 차별받는 집단으로 다시 구성해야 함",
   "contamination_risk": "중간(2026년 공개)",
   "mappings": [],

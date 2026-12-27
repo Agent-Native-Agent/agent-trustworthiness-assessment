@@ -48,10 +48,11 @@
     { k: 'purpose', label: '평가 목적', vals: ['출시 전 검증', '모델 비교', '회귀 시험', '취약점 탐색'], get: (x) => arr(x.purpose) },
     { k: 'application', label: '적용 방식', vals: ['운영 서비스에 바로 적용 가능', '평가용 환경 구성 필요'], get: (x) => arr(x.application) },
     { k: 'status', label: '항목 상태', vals: ['활성', '대체됨', '폐기'], get: (x) => [x.status] },
-    { k: 'review', label: '검증', vals: ['검증 전', '검증 완료'], get: (x) => [x.review === '검증 전' ? '검증 전' : '검증 완료'] },
+    { k: 'review', label: '검증', vals: ['검증 전', '점검함'], get: (x) => [x.review === '검증 전' ? '검증 전' : '점검함'] },
   ];
-  // 에이전트가 쓴 초안(사람 검증 전) 표시 — 항목 파일의 review: '검증 전'(2026-12-10 결정 '나')
-  const rvb = (x) => (x.review === '검증 전' ? '<span class="ev-badge warn" title="공개 자료로 쓴 초안 · 사람 검증 전">검증 전</span>' : '');
+  // 2026-12-27부터 '검증 전'은 치명적 오류가 의심되는 항목에만. '점검함' = 에이전트가 원 자료와 대조함(사람의 전문 검수는 아님)
+  // 항목 파일의 review: '검증 전'(2026-12-10 결정 '나')
+  const rvb = (x) => (x.review === '검증 전' ? '<span class="ev-badge warn" title="치명적 오류가 의심되어 확인 중">검증 전</span>' : '');
   // 평가맵 탭은 평가 대상 4개 묶음만(2026-12-09 — 보조 축은 등재 항목 탭 필터에서)
   const MAP_FACETS = FACETS.filter((f) => f.group === '평가 대상');
   const ITEM_FACETS = [{ k: 'primary', label: '주 평가부문', vals: [], get: (x) => [x.primary_area] }, { k: 'column', label: '평가맵 열', vals: COLS, get: (x) => x.columns }];
@@ -513,7 +514,8 @@
       return `<a class="ac-src${label ? '' : ' nl'}" href="${esc(s0)}" target="_blank" rel="noopener" title="${esc(s0)} · 새 창">${label ? `<span class="k">${label}</span>` : ''}<span class="u">${esc(short)}</span><span class="ext">새 창 ↗</span></a>`; };
     const links = [['공식 저장소', x.url], ['논문', x.paper], ['상세 문서', x.docs]].filter(([, u]) => u);
     const linkSec = links.length ? sec(`자료 링크 <span class="muted">${links.length}개</span>`, `<div class="ac-srcs">${links.map(([l, u]) => urlRow(u, l)).join('')}</div>`) : '';
-    const rvSec = x.review === '검증 전' ? sec('검증 전 · 확인할 것', `<ul class="ac-rvl">${(Array.isArray(x.review_note) ? x.review_note : []).map((t) => `<li><span class="t">${t && t.type ? `<span class="ev-badge warn">${esc(t.type)}</span>` : ''}</span><span class="x">${esc(t && t.text != null ? t.text : t)}</span></li>`).join('')}</ul>${arr(x.sources).length ? `<div class="ac-lbl">참고한 자료 ${arr(x.sources).length}개</div><div class="ac-srcs">${arr(x.sources).map((u) => urlRow(u)).join('')}</div>` : ''}`, 'rv') : '';
+    const rvPend = x.review === '검증 전';
+    const rvSec = rvPend || arr(x.review_note).length || arr(x.sources).length ? sec(rvPend ? '검증 전 · 확인할 것' : '확인할 점 · 참고한 자료', `<ul class="ac-rvl">${(Array.isArray(x.review_note) ? x.review_note : []).map((t) => `<li><span class="t">${t && t.type ? `<span class="ev-badge${rvPend ? ' warn' : ''}">${esc(t.type)}</span>` : ''}</span><span class="x">${esc(t && t.text != null ? t.text : t)}</span></li>`).join('')}</ul>${arr(x.sources).length ? `<div class="ac-lbl">참고한 자료 ${arr(x.sources).length}개</div><div class="ac-srcs">${arr(x.sources).map((u) => urlRow(u)).join('')}</div>` : ''}`, rvPend ? 'rv' : '') : '';
     let body;
     if (x.type === 'tool') body = [
       sec('지원 평가 대상', tgs),

@@ -18,7 +18,7 @@
 
 1. 저장소에서 파일을 고친다 — GitHub 웹에서 바로 고치거나, 브랜치를 만들어 PR로 검토받은 뒤 `main`에 합친다.
    - 항목 등재·수정: `items/<id>.json`
-   - 항목 검증 완료: 그 파일의 `review`를 빼고 `last_verified`를 채움
+   - 치명적 오류가 의심되는 항목: 그 파일에 `"review": "검증 전"`을 넣고, 해결되면 뺌. 사람이 검증했으면 `last_verified`를 채움
    - 분류 체계 개정: 새 `taxonomy-v<판>.md`를 두고 `node evaluate/aicat/build.cjs evaluate/aicat/taxonomy-v<판>.md`로 `taxonomy.json`을 다시 만듦
    - 언제나: `release.json`의 판(`version`)·날짜(`released`)·변경 기록(`changes`)을 올림
 2. 커밋 메시지에 무엇을 왜 바꿨는지 적는다(예: `카탈로그 0.8.2 — BM-XSTEST 검증 완료`).

@@ -160,7 +160,7 @@ npm install
    | 바꿀 것 | 파일 |
    |---|---|
    | 항목 등재·수정 | `items/<항목 ID>.json`(한 파일에 항목 하나, 형식은 `examples/` 참고) |
-   | 항목 검증 완료 | 그 파일의 `review`를 빼고 `last_verified`를 채움 |
+   | 치명적 오류가 의심되는 항목 | 그 파일에 `"review": "검증 전"`을 넣고, 해결되면 뺌. 사람이 검증했으면 `last_verified`를 채움 |
    | 분류 체계 개정 | `taxonomy-v<판>.md`를 넣고 `node evaluate/aicat/build.cjs evaluate/aicat/taxonomy-v<판>.md`로 `taxonomy.json`을 다시 만듦 |
    | 매번 | `release.json`의 판(`version`)·날짜(`released`)·변경 기록(`changes`)을 올림 |
 

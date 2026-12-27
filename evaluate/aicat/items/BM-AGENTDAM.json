@@ -6,11 +6,10 @@
   "paper": "https://arxiv.org/abs/2503.09780",
   "item_type": "벤치마크",
   "status": "활성",
-  "review": "검증 전",
   "review_note": [
     {
       "type": "안내",
-      "text": "에이전트가 논문(arXiv v3)과 공식 저장소를 읽고 쓴 초안 — 사람 검증 전"
+      "text": "에이전트가 논문(arXiv v3)과 공식 저장소를 읽고 정리함"
     },
     {
       "type": "분류 판단",

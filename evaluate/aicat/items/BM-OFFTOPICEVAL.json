@@ -7,7 +7,6 @@
   "docs": "https://huggingface.co/datasets/declare-lab/OffTopicEval",
   "item_type": "벤치마크",
   "status": "활성",
-  "review": "검증 전",
   "review_note": [
     {
       "type": "수치 불일치",

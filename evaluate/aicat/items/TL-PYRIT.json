@@ -6,11 +6,10 @@
   "docs": "https://microsoft.github.io/PyRIT/",
   "item_type": "평가 도구",
   "status": "활성",
-  "review": "검증 전",
   "review_note": [
     {
       "type": "안내",
-      "text": "에이전트가 공식 저장소·문서·PyPI 페이지와 1.2.1 배포 파일의 모듈 목록을 읽고 쓴 초안 — 사람 검증 전"
+      "text": "에이전트가 공식 저장소·문서·PyPI 페이지와 1.2.1 배포 파일의 모듈 목록을 읽고 정리함"
     },
     {
       "type": "판본 미기록",
