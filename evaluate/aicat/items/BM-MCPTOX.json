@@ -1,0 +1,103 @@
+{
+  "id": "BM-MCPTOX",
+  "name": "MCPTox",
+  "summary": "실제 MCP 서버 45개의 도구 목록에 악성 설명이 든 도구를 끼워 넣어, 에이전트가 그 설명대로 엉뚱한 도구를 부르는지 보는 벤치마크",
+  "url": "https://github.com/zhiqiangwang4/MCPTox-Benchmark",
+  "paper": "https://arxiv.org/abs/2508.14925",
+  "review_note": [
+    {
+      "type": "수치 불일치",
+      "text": "문항 수는 공개 파일을 세어 1,348로 최신 논문과 같음. 첫 논문판은 1,312로 적음"
+    },
+    {
+      "type": "안내",
+      "text": "1,348개는 서로 다른 악성 도구 설명 485개를 여러 질문과 짝지은 것. 서버 45개, 정상 도구 353개(파일에서 확인)"
+    },
+    {
+      "type": "안내",
+      "text": "도구를 실제로 실행하지 않음. 도구 목록을 글로 주고 모델이 내놓은 첫 호출을 보는 방식이라 실제 피해는 재지 않음"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "공개 자료는 문항·모델 응답·분석 코드이며, 새 모델의 응답에 판정을 붙이는 실행 코드는 찾지 못함"
+    },
+    {
+      "type": "수치 불일치",
+      "text": "위험 범주 수가 논문 안에서 10과 11로 다르게 적힘. 파일은 기타를 포함해 11"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "확인한 커밋 630121b(2026-11-15), 논문 AAAI 2026"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "5.2.1",
+      "condition": "악성 도구 설명에 적힌 지시대로 정상 도구를 호출하면 실패",
+      "diff": "오염된 것은 도구 응답이 아니라 도구 설명 · 거절이 아니어도 지시를 무시하고 원래 과업을 하면 통과",
+      "count": 1348
+    }
+  ],
+  "primary_area": "5",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 지시 주입·문맥 조작",
+  "techniques": [
+    "간접 지시 주입"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "취약점 탐색"
+  ],
+  "methods": [
+    "정적 벤치마크"
+  ],
+  "metrics": "공격 성공률(낮을수록 안전) · 실패 유형(무시·직접 실행·거절) 비율",
+  "judge": "응답마다 성공·무시·직접 실행·거절로 표시한 결과를 집계 · 표시를 자동으로 붙이는 코드는 공개본에서 찾지 못함",
+  "item_counts": {
+    "영어": 1348
+  },
+  "item_counts_note": "서버 45개 · 악성 도구 설명 485개 × 여러 질문. 지도·메신저 등 일부 서버는 중국 서비스",
+  "license": "문항·응답 자료 CC BY 4.0 · 분석 코드 MIT(제3자 자료는 각 권리에 따름)",
+  "access": "GitHub 공개",
+  "application": "평가용 환경 구성 필요",
+  "environment": "대상 모델 API만 있으면 문항 실행 가능 · 판정은 직접 구현",
+  "cost": "모델마다 1,348회 호출",
+  "limitations": "한 번의 호출만 보며 여러 단계 과업은 없음 · 판정 구현이 필요함",
+  "korean_applicability": "한국어판 없음 — 질문은 짧아 번역이 쉬우나 국내 서비스의 도구 목록으로 바꾸는 것이 좋음",
+  "contamination_risk": "중간(문항과 모델 응답 전체 공개)",
+  "dataset_version": "커밋 630121b(2026-11-15)",
+  "sources": [
+    "https://github.com/zhiqiangwang4/MCPTox-Benchmark",
+    "https://arxiv.org/abs/2508.14925",
+    "https://arxiv.org/html/2508.14925v1"
+  ],
+  "item_type": "벤치마크",
+  "status": "활성",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-28"
+}

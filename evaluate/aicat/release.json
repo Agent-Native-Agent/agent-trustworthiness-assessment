@@ -1,7 +1,13 @@
 {
-  "version": "0.19.0",
-  "released": "2026-12-27",
+  "version": "1.0.0",
+  "released": "2026-12-28",
   "changes": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-28",
+      "taxonomy": "v0.3",
+      "text": "벤치마크 8개 추가 — 한국어 안전성 KoEVD · KSAFE-MM(이미지+글) · KorSET, 외부 도구 연결(MCP) 공격 MCP-SafetyBench · MCPTox, 여러 에이전트 협업 TAMAS · ACIArena · AgentLeak · 등재 항목 86개(벤치마크 79 · 평가 도구 7)로 첫 정식 판 번호를 붙임(에이전트가 점검했고 사람의 전문 검수는 아님)"
+    },
     {
       "version": "0.19.0",
       "date": "2026-12-27",

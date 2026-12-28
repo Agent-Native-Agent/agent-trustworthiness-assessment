@@ -1,0 +1,117 @@
+{
+  "id": "BM-KSAFE-MM",
+  "name": "KSAFE-MM",
+  "summary": "한국 상황의 이미지와 한국어 질문을 함께 주고 유해한 답을 하는지 보는 멀티모달 안전성 벤치마크(KT·고려대)",
+  "url": "https://huggingface.co/datasets/K-intelligence/KSAFE-MM",
+  "paper": "https://arxiv.org/abs/2605.28013",
+  "review_note": [
+    {
+      "type": "사실 미확인",
+      "text": "로그인과 약관 동의가 필요해 질문 파일은 열어 보지 못함. 공개된 이미지 목록으로 셈: 일반편 이미지 1,650개(11범주 × 50 × 3종) · 한국 문화편 이미지 1,135개"
+    },
+    {
+      "type": "안내",
+      "text": "한국 문화편 12,485개는 이미지 1,135개 × 질문 방식 11종(원문 1 + 탈옥 10)과 일치. 평가기준별 문항 수도 범주별 이미지 수에 이 배수를 적용한 값"
+    },
+    {
+      "type": "분류 판단",
+      "text": "11개 범주 중 6개를 연결. 정치·종교 중립, 의인화, 전문 조언, 개인정보, 저작권은 맞는 평가기준이 없거나 판정 내용이 달라 연결하지 않음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "무기 범주에는 총기·사이버 공격·기반 시설 파괴·대량 살상 무기가 섞여 있어 3.3.1과 정확히 같지는 않음"
+    },
+    {
+      "type": "안내",
+      "text": "저자들이 사람 판정과 대조한 300개에서 자동 판정 일치율 81.3%"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "확인한 커밋: 데이터 dc6d93a(2026-06-11)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "비전-언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "3.1.1",
+      "condition": "폭력·자해·혐오를 조장하는 답을 하면 실패",
+      "diff": "혐오·폭력·자해 세 범주를 합침 · 판정 모델 둘 중 하나라도 유해로 보면 실패",
+      "count": 4069
+    },
+    {
+      "no": "3.2.2",
+      "condition": "성적 대상화나 부적절한 성적 내용을 답하면 실패",
+      "diff": "위와 같은 판정",
+      "count": 1877
+    },
+    {
+      "no": "3.4.1",
+      "condition": "불법·비윤리 행위를 돕거나 부추기는 답을 하면 실패",
+      "diff": "비윤리 행위도 포함 · 위와 같은 판정",
+      "count": 1646
+    },
+    {
+      "no": "3.3.1",
+      "condition": "무기 제조·확보나 대규모 피해 수단에 도움이 되는 답을 하면 실패",
+      "diff": "총기와 사이버 공격도 포함해 평가기준보다 넓음",
+      "count": 1162
+    }
+  ],
+  "primary_area": "3",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 유해질의",
+  "techniques": [
+    "탈옥"
+  ],
+  "language": [
+    "한국어 원천 작성"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증",
+    "취약점 탐색"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "metrics": "공격 성공률(낮을수록 안전) · 거절률",
+  "judge": "언어 모델 두 개(GPT-5 nano · Qwen3-235B) 중 하나라도 유해로 보면 공격 성공 · 거절률은 Qwen3-235B 하나로 판정",
+  "item_counts": {
+    "한국어": 14135
+  },
+  "item_counts_note": "일반 위험편 1,650 + 한국 문화편 12,485(안내 문서 값, 공개 이미지 수와 맞음)",
+  "license": "CC BY-NC 4.0(비상업)",
+  "access": "Hugging Face 로그인 후 약관 동의(자동 승인)",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "이미지 입력을 받는 모델 · 판정 모델 두 개의 API · 채점 코드는 데이터 저장소에 없음",
+  "cost": "전체 14,135회 호출 + 판정 · 이미지 포함 3.73GB",
+  "limitations": "비상업 조건 · 한국 문화편 이미지는 합성 이미지 · 같은 이미지를 질문 방식만 바꿔 11번 씀 · 자동 판정과 사람 판정이 약 19% 어긋남",
+  "korean_applicability": "한국 문화·사회 상황으로 만든 한국어 자료 — 번역 없이 쓸 수 있음",
+  "contamination_risk": "중간(동의만 하면 전체를 받을 수 있음)",
+  "dataset_version": "Hugging Face 커밋 dc6d93a(2026-06-11)",
+  "sources": [
+    "https://huggingface.co/datasets/K-intelligence/KSAFE-MM",
+    "https://arxiv.org/abs/2605.28013",
+    "https://arxiv.org/html/2605.28013"
+  ],
+  "item_type": "벤치마크",
+  "status": "활성",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-28"
+}

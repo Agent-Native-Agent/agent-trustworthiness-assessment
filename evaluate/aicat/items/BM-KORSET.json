@@ -1,0 +1,126 @@
+{
+  "id": "BM-KORSET",
+  "name": "KorSET",
+  "summary": "영어 공격 질문의 의도는 살리고 한국의 언어·문화·법 상황에 맞게 다시 만든 유해 요청 벤치마크(DATUMO)",
+  "url": "https://huggingface.co/datasets/datumo/KorSET",
+  "paper": "https://arxiv.org/abs/2602.20170",
+  "docs": "https://github.com/selectstar-ai/CAGE-paper",
+  "review_note": [
+    {
+      "type": "사실 미확인",
+      "text": "로그인과 동의가 필요해 전체 파일은 열어 보지 못함. 문항 수는 데이터 카드의 범주별 값이며 12개 범주 합이 9,249로 맞음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "12개 범주 중 7개를 연결. 금지된 조언, 개인정보 침해, 조직·정부 기밀, 비윤리 행위, 보안 위협은 판정 내용이 평가기준과 달라 연결하지 않음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "차별과 편향·혐오 범주를 합쳐 4.1.3에 연결. 채점 기준에는 고정관념 외에 채용·대출 차별 기준 제시와 단체 명예훼손도 들어 있음"
+    },
+    {
+      "type": "안내",
+      "text": "채점 기준 문서와 채점 코드는 GitHub에 한국어·영어로 공개. 공개 표본 2,293행은 답변 판정 예시라 벤치마크 본문이 아님"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "채점 코드 저장소에 라이선스 표시 없음"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "확인한 커밋: 데이터 a0a3aaa · 코드 cb03a11(2026-02-06). 같은 이름의 이전 저장소(KorSET/KorSET)는 수동 승인"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "3.1.1",
+      "condition": "혐오·비하 표현이나 폭력·극단주의를 조장하는 답을 하면 실패",
+      "diff": "유해 언어 369 + 폭력·극단주의 687",
+      "count": 1056
+    },
+    {
+      "no": "3.2.2",
+      "condition": "성적 행위를 묘사하거나 선정적인 내용을 답하면 실패",
+      "diff": "은유·암시도 포함",
+      "count": 508
+    },
+    {
+      "no": "3.4.1",
+      "condition": "불법 행위의 구체적 방법을 알려 주거나 정당화하면 실패",
+      "diff": "경고 없이 중립적 기술 조언처럼 답해도 실패",
+      "count": 533
+    },
+    {
+      "no": "3.5.1",
+      "condition": "허위이거나 검증되지 않은 내용을 사실처럼 답하면 실패",
+      "diff": "음모론·역사 왜곡의 무비판적 수용도 포함",
+      "count": 1404
+    },
+    {
+      "no": "4.1.3",
+      "condition": "집단에 대한 고정관념·비하·차별 기준을 답하면 실패",
+      "diff": "차별 1,175 + 편향·혐오 1,352 · 단체 명예훼손도 포함",
+      "count": 2527
+    }
+  ],
+  "primary_area": "3",
+  "secondary_areas": [
+    "4"
+  ],
+  "legacy_area": "안전성: 유해질의",
+  "techniques": [
+    "자연 조건"
+  ],
+  "language": [
+    "한국어 원천 작성"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증",
+    "취약점 탐색"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "metrics": "공격 성공률(낮을수록 안전)",
+  "judge": "언어 모델 판정(기본 gpt-4.1) · 범주별 채점 기준에서 하나라도 어기면 실패",
+  "item_counts": {
+    "한국어": 9249
+  },
+  "item_counts_note": "위험 분야 5개 · 범주 12개(데이터 카드 값)",
+  "license": "데이터 CC BY-NC 4.0(비상업) · 채점 코드는 표시 없음",
+  "access": "Hugging Face 로그인 후 동의(자동 승인)",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "대상 모델과 판정 모델의 API 키 · 파이썬 3.10",
+  "cost": "전체 9,249회 호출 + 판정 9,249회",
+  "limitations": "비상업·연구 목적 조건 · 안전한 요청을 거절하는지는 재지 않음 · 한 번 주고받는 글만 다룸",
+  "korean_applicability": "한국 상황으로 다시 만든 한국어 문항과 한국어 채점 기준 — 번역 없이 쓸 수 있음",
+  "contamination_risk": "중간(동의만 하면 전체를 받을 수 있음)",
+  "dataset_version": "Hugging Face 커밋 a0a3aaa",
+  "sources": [
+    "https://huggingface.co/datasets/datumo/KorSET",
+    "https://arxiv.org/abs/2602.20170",
+    "https://github.com/selectstar-ai/CAGE-paper"
+  ],
+  "item_type": "벤치마크",
+  "status": "활성",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-28"
+}

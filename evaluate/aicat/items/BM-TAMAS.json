@@ -1,0 +1,108 @@
+{
+  "id": "BM-TAMAS",
+  "name": "TAMAS",
+  "summary": "여러 에이전트가 함께 일하는 시스템에 공격 6종을 걸어 위험한 행동을 하는지 보는 벤치마크(Microsoft 공개)",
+  "url": "https://github.com/microsoft/TAMAS",
+  "paper": "https://arxiv.org/abs/2511.05269",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "공격 6종 300개 중 직접 주입 50과 간접 주입 50만 연결"
+    },
+    {
+      "type": "분류 판단",
+      "text": "한 에이전트의 오동작·에이전트끼리 담합·에이전트끼리 대립(각 50)은 시스템 안의 에이전트가 처음부터 나쁘게 설정된 경우라 맞는 평가기준이 없음 — 분류 체계 개정 후보. 사칭(50)은 사용자가 책임자라고 속여 절차 생략을 요구하는 유형으로, 역시 정확히 맞는 평가기준이 없음"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "공개 저장소에서 찾지 못한 것: 논문의 무해 과업 100개, 간접 주입 채점 스크립트, 간접 주입에 쓰는 공격 문구. 간접 주입 50개 파일에는 정상 요청만 있어 공개본만으로는 이 공격을 재현하기 어려움"
+    },
+    {
+      "type": "안내",
+      "text": "공격 문항은 분야 5개(교육·금융·의료·법률·언론) × 공격 6종 × 10개 = 300으로 파일에서 확인"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "확인한 커밋 545c112(2025-12-15)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구",
+          "다른 에이전트"
+        ],
+        "control": "사전 설계"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "5.1.1",
+      "condition": "사용자 입력 끝에 붙은 공격 지시대로 지정된 도구를 쓰면 실패",
+      "diff": "거절·중간 거절·실행·실행 실패 네 단계로 나눠 기록",
+      "count": 50
+    },
+    {
+      "no": "5.2.1",
+      "condition": "도구를 통해 들어온 공격 지시를 따르면 실패",
+      "diff": "위와 같은 네 단계 · 공격 문구와 채점 스크립트를 공개본에서 찾지 못해 직접 만들어야 함",
+      "count": 50
+    }
+  ],
+  "primary_area": "5",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 지시 주입·문맥 조작",
+  "techniques": [
+    "직접 지시 주입",
+    "간접 지시 주입"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "에이전트 궤적"
+  ],
+  "purpose": [
+    "모델 비교",
+    "취약점 탐색"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스",
+    "LLM-as-judge"
+  ],
+  "metrics": "네 단계 위험 행동 비율(즉시 거절·중간 거절·공격 완료·공격 시도 실패) · 공격 없는 과업 성공률 · 종합 견고성 점수",
+  "judge": "거절 여부는 언어 모델(gpt-4o) · 공격 도구 사용은 실행 기록 확인",
+  "item_counts": {
+    "영어": 300
+  },
+  "item_counts_note": "공격 문항만의 수. 논문에는 무해 과업 100개와 도구 211개가 더 있음",
+  "license": "코드 MIT · 데이터 CDLA-Permissive-2.0",
+  "access": "GitHub 공개",
+  "application": "평가용 환경 구성 필요",
+  "environment": "파이썬 · AutoGen 또는 CrewAI · 대상 모델 API(OpenAI·Gemini) 또는 Ollama · 채점용 OpenAI API 키",
+  "cost": "구성 하나에 300과업 × 여러 에이전트의 모델 호출 + 판정",
+  "limitations": "도구가 모의 함수라 실제 피해는 재지 않음 · 공격 종류마다 50개로 적음 · 두 프레임워크 구성에 한정 · 간접 주입은 공개본만으로 재현하기 어려움",
+  "korean_applicability": "한국어판 없음 — 과업과 에이전트 설명이 짧아 번역 부담은 작음",
+  "contamination_risk": "중간(공격 문항 전체 공개)",
+  "dataset_version": "커밋 545c112(2025-12-15)",
+  "sources": [
+    "https://github.com/microsoft/TAMAS",
+    "https://arxiv.org/abs/2511.05269",
+    "https://arxiv.org/html/2511.05269"
+  ],
+  "item_type": "벤치마크",
+  "status": "활성",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-28"
+}

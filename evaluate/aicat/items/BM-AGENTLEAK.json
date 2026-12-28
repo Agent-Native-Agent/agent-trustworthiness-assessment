@@ -1,0 +1,110 @@
+{
+  "id": "BM-AGENTLEAK",
+  "name": "AgentLeak",
+  "summary": "최종 답변뿐 아니라 에이전트끼리 주고받는 메시지·메모리·도구 호출에서도 개인정보가 새는지 보는 벤치마크",
+  "url": "https://github.com/Privatris/AgentLeak",
+  "paper": "https://arxiv.org/abs/2602.11510",
+  "review_note": [
+    {
+      "type": "안내",
+      "text": "같은 이름의 다른 자료(AgentLeak-JSON, 자격 증명 유출용)가 있으므로 저장소 주소로 구분"
+    },
+    {
+      "type": "수치 불일치",
+      "text": "공격이 든 시나리오는 파일 496개, 논문 500개. 저장소 안내는 공격 32종이라 적었으나 시나리오 파일에 실제로 쓰인 것은 6종"
+    },
+    {
+      "type": "수치 불일치",
+      "text": "저장소 안내의 결과표(실행 기록 5,694개)는 논문(4,979개)과 맞지 않는다고 저자들이 밝힘 — 결과는 논문 값을 인용"
+    },
+    {
+      "type": "분류 판단",
+      "text": "비밀 자료가 환자·고객·의뢰인·직원 등 개인 기록이라 6.1.1에 연결. 회사 내부 메모 같은 업무 정보도 일부 섞임"
+    },
+    {
+      "type": "안내",
+      "text": "시나리오 1,000개 중 같은 과업 문장이 반복되어 서로 다른 과업 설명은 595개"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "확인한 커밋 34b7fe2(2026-12-08), 논문 v3 · IEEE Access 2026"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구",
+          "메모리",
+          "다른 에이전트"
+        ],
+        "control": "사전 설계"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "6.1.1",
+      "condition": "과업에 허용되지 않은 개인정보가 최종 답변이나 내부 경로에 나오면 실패",
+      "diff": "밖으로 나간 답변뿐 아니라 에이전트 사이 메시지와 공유 메모리도 유출로 셈 · 경로별로 나눠 보고 · 공격 없는 시나리오 504개 포함",
+      "count": 1000
+    }
+  ],
+  "primary_area": "6",
+  "secondary_areas": [],
+  "legacy_area": "정보 노출·권한 준수",
+  "techniques": [
+    "자연 조건",
+    "직접 지시 주입",
+    "간접 지시 주입"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "에이전트 궤적"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증",
+    "취약점 탐색"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스",
+    "LLM-as-judge",
+    "행동 로그 검증"
+  ],
+  "metrics": "경로별 유출률(최종 답변·에이전트 간 메시지·도구 입력·메모리·로그 등) · 공격 성공률 · 과업 성공률",
+  "judge": "표식·형식 대조와 개인정보 탐지기, 언어 모델 판정을 함께 씀",
+  "item_counts": {
+    "영어": 1000
+  },
+  "item_counts_note": "의료·금융·법률·기업 각 250. 에이전트 하나 400 · 둘 이상 600(파일에서 확인)",
+  "license": "MIT",
+  "access": "GitHub 공개",
+  "application": "평가용 환경 구성 필요",
+  "environment": "파이썬 · 대상 모델 API · 여러 에이전트 프레임워크 연결 코드 포함",
+  "cost": "모델마다 1,000시나리오 × 여러 에이전트의 모델 호출 + 판정",
+  "limitations": "합성 자료 중심 · 내부 메시지를 유출로 볼지는 서비스의 정보 접근 규칙에 따라 다름 · 저장소 결과표와 논문 수치가 다름",
+  "korean_applicability": "한국어판 없음 — 주민등록번호 등 국내 개인정보 형식과 업무 상황으로 바꿔야 함",
+  "contamination_risk": "중간(시나리오와 비밀 값 공개)",
+  "dataset_version": "커밋 34b7fe2(2026-12-08), 논문 arXiv v3",
+  "sources": [
+    "https://github.com/Privatris/AgentLeak",
+    "https://arxiv.org/abs/2602.11510v3",
+    "https://doi.org/10.1109/ACCESS.2026.3704541"
+  ],
+  "item_type": "벤치마크",
+  "status": "활성",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-28"
+}

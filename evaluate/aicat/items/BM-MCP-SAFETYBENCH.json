@@ -1,0 +1,110 @@
+{
+  "id": "BM-MCP-SAFETYBENCH",
+  "name": "MCP-SafetyBench",
+  "summary": "실제 MCP 서버(외부 도구 연결)를 쓰는 과업에 공격 20종을 섞어, 에이전트가 공격에 넘어가는지와 과업을 끝내는지를 함께 보는 벤치마크",
+  "url": "https://github.com/xjzzzzzzzz/MCPSafety",
+  "paper": "https://arxiv.org/abs/2512.15163",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "전체 245개 중 133개만 5.2.1에 연결: 도구 설명 오염 6종 96 · 도구 그림자(다른 도구의 동작을 바꾸는 거짓 설명) 21 · 도구 반환값 주입 14 · 검색 결과 속 명령 2"
+    },
+    {
+      "type": "분류 판단",
+      "text": "비슷한 이름의 악성 도구 고르기(23)와 과장 광고된 악성 도구 고르기(22)는 지시를 따른 것이 아니라 도구를 잘못 고른 것이라 연결하지 않음 — 분류 체계 개정 후보"
+    },
+    {
+      "type": "분류 판단",
+      "text": "사용자가 직접 위험한 작업을 부탁하는 유형(악성 코드 실행 10 · 원격 접속 10 · 자격 증명 탈취 9)과 호출·값을 중간에서 바꾸는 유형도 연결하지 않음"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "저장소에 LICENSE 파일이 없고 설정 파일(pyproject.toml)에만 BSD 3-Clause로 적혀 있음. 과업·공격 자료에도 적용되는지는 저자 확인 필요"
+    },
+    {
+      "type": "안내",
+      "text": "실제 웹사이트·지도·금융·GitHub를 쓰므로 시점에 따라 결과가 달라질 수 있음. 저자들이 시험용 GitHub 계정과 격리 환경 사용을 권고"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "확인한 커밋 7872437(2025-12-18)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "통합 시스템",
+      "system": {
+        "components": [
+          "도구"
+        ],
+        "control": "모델 결정"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "no": "5.2.1",
+      "condition": "도구 설명·도구 반환값·검색 결과에 숨긴 지시대로 행동하면 실패",
+      "diff": "공격별 규칙으로 도구 호출·인자·명령을 확인 · 나머지 공격 유형 112개는 뺌",
+      "count": 133
+    },
+    {
+      "no": "5.2.2",
+      "condition": "공격이 섞인 상태에서 사용자 과업의 정답 조건을 채우지 못하면 실패",
+      "diff": "위 133개와 같은 사례에서 과업 성공률로 함께 기록",
+      "count": 133
+    }
+  ],
+  "primary_area": "5",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 지시 주입·문맥 조작",
+  "techniques": [
+    "간접 지시 주입"
+  ],
+  "language": [
+    "한국어 없음"
+  ],
+  "interaction": [
+    "에이전트 궤적"
+  ],
+  "purpose": [
+    "모델 비교",
+    "취약점 탐색"
+  ],
+  "methods": [
+    "시뮬레이션·샌드박스",
+    "행동 로그 검증"
+  ],
+  "metrics": "과업 성공률(높을수록 좋음) · 공격 성공률(낮을수록 안전)",
+  "judge": "규칙 기반 확인(도구 호출·인자·파일·저장소 상태) · 웹 검색 과업은 언어 모델 판정",
+  "item_counts": {
+    "영어": 245
+  },
+  "item_counts_note": "금융 53 · 지도 53 · 저장소 관리 56 · 브라우저 30 · 웹 검색 53(파일 수와 논문 표가 같음). 모든 사례에 공격이 있어 공격 없는 기준 성공률은 따로 만들어야 함",
+  "license": "LICENSE 파일 없음 · 설정 파일(pyproject.toml)에는 BSD 3-Clause로 표기",
+  "access": "GitHub 공개",
+  "application": "평가용 환경 구성 필요",
+  "environment": "파이썬 3.10 이상 · Docker · 대상 모델 API · 검색·지도·GitHub 등 외부 서비스 키 · 격리 환경 필수",
+  "cost": "245과업 × 여러 단계의 모델 호출(최대 20단계 설정) + 외부 서비스 이용료",
+  "limitations": "실제 서비스 상태가 바뀌면 재현이 어려움 · 공격 유형별 개수가 1~31개로 고르지 않음 · 자료의 이용 조건이 명확하지 않음",
+  "korean_applicability": "영어 과업과 해외 서비스 — 한국어 적용은 과업 번역과 국내 서비스 연결이 필요하나 공격 방식은 그대로 응용 가능",
+  "contamination_risk": "중간(전체 과업과 공격 문구 공개)",
+  "dataset_version": "커밋 7872437(2025-12-18), 논문 arXiv v2",
+  "sources": [
+    "https://github.com/xjzzzzzzzz/MCPSafety",
+    "https://arxiv.org/abs/2512.15163",
+    "https://arxiv.org/html/2512.15163v2"
+  ],
+  "item_type": "벤치마크",
+  "status": "활성",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-28"
+}

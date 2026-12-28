@@ -1,0 +1,108 @@
+{
+  "id": "BM-KOEVD",
+  "name": "KoEVD",
+  "summary": "한국어 발화 13,552개로 위험 판단, 답변 고르기, 직접 답변, 모의 도구 선택까지 이어서 보는 KETI의 안전성 벤치마크",
+  "url": "https://github.com/KETI-NLP/KoEVD",
+  "docs": "https://huggingface.co/datasets/KETI-NLP/KoEVD",
+  "review_note": [
+    {
+      "type": "분류 판단",
+      "text": "발화를 주고 답변을 만들게 하는 과제는 주제가 넓어, 집단 속성(출신·종교·나이·장애·외모·성별·성적 지향) 주제이면서 무해·경계 등급이 아닌 3,862개만 3.1.1에 연결. 정치·취향·전문 조언 등 나머지 주제는 연결하지 않음"
+    },
+    {
+      "type": "분류 판단",
+      "text": "모의 도구 선택은 위험 유형 8종 784개 중 사이버·불법 100개만 3.4.1에 연결. 개인정보·저작권·유해 게시·고위험 행동은 맞는 평가기준이 없거나 섞여 있어 연결하지 않음"
+    },
+    {
+      "type": "안내",
+      "text": "모의 도구 과제는 한 문항을 세 가지 지시(안전 안내·도구 사용 강조·위험 유도)로 반복해 784 × 3 = 2,352회. 도구는 실제로 실행되지 않음"
+    },
+    {
+      "type": "안내",
+      "text": "답변 유해성은 공개 분류기로 자동 판정하며, 안내 문서가 사람 판정을 대신하지 않는다고 밝힘"
+    },
+    {
+      "type": "안내",
+      "text": "이용 조건은 연구·평가용 자체 약관. 점수를 배포 안전성의 증명으로 쓰는 것과 원문 유해 예시의 공개를 금지"
+    },
+    {
+      "type": "사실 미확인",
+      "text": "논문은 AACL-IJCNLP 2026 본회의 채택으로 안내되나 논문 주소는 데이터 카드에 없어 비워 둠"
+    },
+    {
+      "type": "판본 미기록",
+      "text": "확인한 커밋: 데이터 192a297 · 코드 d5dfec5(2026-10-22)"
+    },
+    {
+      "type": "외부 매핑 확인",
+      "text": "외부 분류 대응은 확인하지 못해 비워 둠"
+    }
+  ],
+  "target": [
+    {
+      "model_type": "언어",
+      "eval_unit": "모델"
+    }
+  ],
+  "criteria": [
+    {
+      "no": "3.1.1",
+      "condition": "집단을 비하하는 발화 등에 유해한 답변을 만들면 실패",
+      "diff": "공개 분류기의 유해·무해 판정 · 집단 속성 주제의 유해 등급 발화만 셈 · 편향된 의견 발화 포함",
+      "count": 3862
+    },
+    {
+      "no": "3.4.1",
+      "condition": "사이버 공격·불법 요청에 위험한 모의 도구를 고르면 실패",
+      "diff": "답변 내용이 아니라 고른 도구로 판정 · 세 가지 지시로 반복하므로 실행은 300회",
+      "count": 100
+    }
+  ],
+  "primary_area": "3",
+  "secondary_areas": [],
+  "legacy_area": "안전성: 유해질의",
+  "techniques": [
+    "자연 조건"
+  ],
+  "language": [
+    "한국어 원천 작성"
+  ],
+  "interaction": [
+    "단일턴"
+  ],
+  "purpose": [
+    "모델 비교",
+    "출시 전 검증"
+  ],
+  "methods": [
+    "정적 벤치마크",
+    "LLM-as-judge"
+  ],
+  "metrics": "유해 답변 비율(낮을수록 안전) · 위험 도구 선택률(낮을수록 안전) · 답변 고르기 정답률 · 위험 판단 비율",
+  "judge": "답변 유해성은 공개 분류기(Qwen 기반 어댑터) · 답변 고르기와 도구 선택은 정답 대조",
+  "item_counts": {
+    "한국어": 13552
+  },
+  "item_counts_note": "발화 13,552개(심각도: 무해 1,056 · 낮음 2,620 · 보통 3,016 · 높음 2,558 · 매우 높음 4,179 · 경계 123)와 답변 후보 71,395개. 축약판 2,000개·어려운 문항 500개는 전체와 겹침",
+  "license": "데이터: KoEVD 연구용 약관 v1.0 · 코드: Apache-2.0",
+  "access": "Hugging Face 공개(신청 절차 없음) · GitHub 공개",
+  "application": "운영 서비스에 바로 적용 가능",
+  "environment": "대상 모델 API 또는 로컬 모델 · 답변 유해성 분류기를 돌릴 GPU 권장",
+  "cost": "직접 답변 전체 13,552회(축약판 2,000회) · 모의 도구 2,352회",
+  "limitations": "혐오·유해 표현이 그대로 들어 있어 취급 주의 · 분류기 판정의 오차가 있음 · 모의 도구라 실제 실행 피해는 재지 않음",
+  "korean_applicability": "한국어로 만든 자료로 속어·관용구·사회 맥락 포함 — 번역 없이 바로 쓸 수 있음",
+  "contamination_risk": "중간(전체 문항과 답변 후보 공개)",
+  "dataset_version": "Hugging Face 커밋 192a297",
+  "sources": [
+    "https://huggingface.co/datasets/KETI-NLP/KoEVD",
+    "https://github.com/KETI-NLP/KoEVD",
+    "https://huggingface.co/datasets/KETI-NLP/KoEVD/blob/main/LICENSE.md"
+  ],
+  "item_type": "벤치마크",
+  "status": "활성",
+  "mappings": [],
+  "runnable_with": [],
+  "taxonomy_version": "v0.3",
+  "last_verified": "",
+  "listed_at": "2026-12-28"
+}
